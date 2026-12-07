@@ -250,7 +250,7 @@ const eyeR = eyeL.clone(); eyeR.position.x = 0.2; player.add(eyeR);
 function limb(x,y,c,w=0.42,h=1){ const p = new THREE.Group(); const m = box(w,h,0.42,c); m.position.y = -h/2; p.add(m); p.position.set(x,y,0); player.add(p); return p; }
 const armL = limb(-0.72,2.15,skin,0.38,0.95), armR = limb(0.72,2.15,skin,0.38,0.95);
 const legL = limb(-0.26,1.1,0x1d2340), legR = limb(0.26,1.1,0x1d2340);
-player.rotation.y = Math.PI; // face forward (-z)
+// eyes sit on the -z side, so the kid already faces down the road (back to the camera)
 scene.add(player);
 let playerX = LANES[1];
 
