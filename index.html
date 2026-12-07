@@ -106,6 +106,7 @@
     <div class="row"><span>🔊 قراءة الأسئلة بصوت</span><button class="switch on" id="voiceSw" aria-label="قراءة الأسئلة"></button></div>
     <button class="go" id="goBtn">ابدأ ▶</button>
     <div class="help">⬅️ ➡️ لتغيير المسار، ⬆️ أسرع، ⬇️ أبطأ<br>بالجوال: اسحب يمين ويسار للمسار، وفوق وتحت للسرعة</div>
+    <div class="help" style="font-size:12px;opacity:.5">الصوت مولّد بواسطة ElevenLabs</div>
   </div>
 </div>
 
@@ -366,6 +367,60 @@ function say(text, onEnd){
   speechSynthesis.speak(u);
 }
 
+// ---------------- Recorded Saudi voice (clips in ./audio, built into words) ----------------
+const CLIP_NAMES = [...Array(20).keys()].map(i=>'n'+i)
+  .concat([20,30,40,50,60,70,80,90].flatMap(t=>['t'+t,'wt'+t]))
+  .concat(['h100','h200','h300','h400','hw100','hw200','hw300','hw400','q','add','sub','mul','div','or',
+           'start','p0','p1','p2','p3','p4','p5','wrong','got','from','endgood','endagain']);
+const clips = {};
+let vctx = null, clipsReady = false, voiceToken = 0, liveSrc = null;
+async function loadClips(){
+  try{
+    vctx = vctx || new (window.AudioContext||window.webkitAudioContext)();
+    await Promise.all(CLIP_NAMES.map(async n => {
+      const r = await fetch(`audio/${n}.mp3`); if (!r.ok) throw new Error(n);
+      clips[n] = await vctx.decodeAudioData(await r.arrayBuffer());
+    }));
+    clipsReady = true;
+  }catch(e){ clipsReady = false; }
+}
+loadClips();
+// number -> clip names, Saudi word order: "مية و" + "خمسة" + "وعشرين"
+function numClips(n){
+  n = Math.round(n);
+  if (n === 0 || n > 499 || n < 0) return n === 0 ? ['n0'] : null;
+  const out = [], h = Math.floor(n/100), r = n % 100;
+  if (h) out.push((r ? 'hw' : 'h') + h*100);
+  if (r){
+    if (r < 20) out.push('n'+r);
+    else { const u = r % 10, t = r - u; if (u) out.push('n'+u, 'wt'+t); else out.push('t'+t); }
+  }
+  return out;
+}
+// plays a list of clip names ('|' = short pause); falls back to the device voice
+function speak(list, fallbackText, onEnd){
+  const finish = (() => { let d=false; return () => { if(!d){ d=true; onEnd && onEnd(); } }; })();
+  if (!state.voice || state.muted){ setTimeout(finish, 1800); return; }
+  if (!clipsReady || list.some(x => x !== '|' && !clips[x])){ say(fallbackText, finish); return; }
+  stopVoice();
+    if (vctx.state === 'suspended') vctx.resume();
+  let t = vctx.currentTime + 0.05;
+  const srcs = [];
+  for (const name of list){
+    if (name === '|'){ t += 0.35; continue; }
+    const s = vctx.createBufferSource(); s.buffer = clips[name]; s.connect(vctx.destination);
+    s.start(t); srcs.push(s); t += clips[name].duration - 0.02;
+  }
+  liveSrc = srcs;
+  setTimeout(finish, (t - vctx.currentTime) * 1000 + 100);
+}
+function stopVoice(){
+  voiceToken++;
+  if (liveSrc) liveSrc.forEach(s => { try{ s.stop(); }catch(e){} });
+  liveSrc = null;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
 // ---------------- Sound effects (Web Audio, no files) ----------------
 let actx = null;
 function beep(freqs, dur=0.12, type='square', vol=0.08){
@@ -426,7 +481,9 @@ function nextQuestion(){
   state.gate = makeGate(q.options);
   state.reading = true;
   const optsSpeech = q.options.join('، ولا ');
-  say(`${q.speech} ... ${optsSpeech}`, ()=>{ state.reading = false; });
+  const qc = ['q', ...(numClips(q.a)||[]), q.op, ...(numClips(q.b)||[]), '|',
+              ...q.options.flatMap((o,i)=> i ? ['or', ...(numClips(o)||[])] : (numClips(o)||[]))];
+  speak(qc, `${q.speech} ... ${optsSpeech}`, ()=>{ state.reading = false; });
   updateHud();
 }
 
@@ -437,13 +494,14 @@ function resolveGate(){
   if (!ok) optEls[chose].classList.add('bad');
   if (ok){
     state.stars++; state.coins += 5; sfx.good(); burst();
-    const praise = ['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][rnd(0,5)];
+    const pi = rnd(0,5);
+    const praise = ['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][pi];
     showToast(`${praise} ⭐<small>+${ar(5)} 🪙</small>`, 'good');
-    say(praise);
+    speak(['p'+pi], praise);
   } else {
     sfx.bad();
     showToast(`الجواب الصح ${ar(q.ans)}<small>ولا يهمك، الجاية لك!</small>`, 'bad', 2200);
-    say(`ولا يهمك، الجواب الصح ${q.ans}`);
+    speak(['wrong', ...(numClips(q.ans)||[])], `ولا يهمك، الجواب الصح ${q.ans}`);
   }
   // fade gate out
   const g = state.gate; state.gate = null;
@@ -468,7 +526,10 @@ function startGame(){
   state.nextQAt = performance.now() + 1500;
   updateHud();
   // unlock speech on iOS (must happen inside a tap)
-  if ('speechSynthesis' in window && state.voice){ const u = new SpeechSynthesisUtterance('يلا نبدأ!'); u.lang = arVoice?arVoice.lang:'ar-SA'; if (arVoice) u.voice = arVoice; u.rate=0.9; speechSynthesis.speak(u); }
+  // unlock audio on iOS (must happen inside a tap), then greet
+  if (vctx && vctx.state === 'suspended') vctx.resume();
+  if (!clipsReady && 'speechSynthesis' in window && state.voice){ const u = new SpeechSynthesisUtterance(''); speechSynthesis.speak(u); }
+  speak(['start'], 'يلا نبدأ!');
 }
 
 function endGame(){
@@ -482,7 +543,8 @@ function endGame(){
   $('endCoins').textContent = `🪙 ${ar(state.coins)} عملة`;
   $('endMsg').textContent = s===3 ? 'خرافي! جرّب مستوى أصعب 🚀' : s===2 ? 'شغل نظيف! شوي تمرين وتصير بطل 💪' : 'بداية حلوة! كل ما لعبت صرت أشطر 🌱';
   $('endScreen').classList.remove('hidden');
-  say(`جبت ${state.stars} من ${TOTAL_Q}. ${s>=2 ? 'كفو عليك!' : 'يلا نعيدها؟'}`);
+  speak(['got', ...(numClips(state.stars)||[]), 'from', ...(numClips(TOTAL_Q)||[]), '|', s>=2 ? 'endgood' : 'endagain'],
+        `جبت ${state.stars} من ${TOTAL_Q}. ${s>=2 ? 'كفو عليك!' : 'يلا نعيدها؟'}`);
 }
 
 // start-screen choices
@@ -492,10 +554,10 @@ $('voiceSw').onclick = () => { state.voice = !state.voice; $('voiceSw').classLis
 $('goBtn').onclick = startGame;
 $('againBtn').onclick = startGame;
 $('menuBtn').onclick = () => { $('endScreen').classList.add('hidden'); $('startScreen').classList.remove('hidden'); };
-$('pauseBtn').onclick = () => { state.paused = true; speechSynthesis?.cancel(); $('pauseScreen').classList.remove('hidden'); };
+$('pauseBtn').onclick = () => { state.paused = true; stopVoice(); $('pauseScreen').classList.remove('hidden'); };
 $('resumeBtn').onclick = () => { state.paused = false; $('pauseScreen').classList.add('hidden'); };
 $('homeBtn').onclick = () => { state.running=false; state.paused=false; $('pauseScreen').classList.add('hidden'); $('pauseBtn').style.display='none'; $('muteBtn').style.display='none'; $('qcard').classList.remove('show'); $('opts').classList.remove('show'); if (state.gate){scene.remove(state.gate); state.gate=null;} $('startScreen').classList.remove('hidden'); };
-$('muteBtn').onclick = () => { state.muted = !state.muted; $('muteBtn').textContent = state.muted?'🔇':'🔊'; if (state.muted) speechSynthesis?.cancel(); };
+$('muteBtn').onclick = () => { state.muted = !state.muted; $('muteBtn').textContent = state.muted?'🔇':'🔊'; if (state.muted) stopVoice(); };
 
 // ---------------- Controls ----------------
 addEventListener('keydown', e => {
