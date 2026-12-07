@@ -239,7 +239,9 @@ function hit(b){
     const pi = rnd(0,5);
     A.sfxSuccess(S.streak >= 3);
     toast(`${['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][pi]} +${ar(pts)}`, 'good', 900);
-    A.speak([A.praiseClip(pi)], 'كفو');
+    if (S.streak === 3) A.speak(['streak3'], 'يا سلام! ثلاث صح ورا بعض');
+    else if (S.streak === 5) A.speak(['streak5'], 'نار! خمس صح ورا بعض');
+    else A.speak([A.praiseClip(pi)], 'كفو');
     A.setIntensity(S.streak >= 5 ? 3 : S.streak >= 3 ? 2 : 1);
     S.lockUntil = performance.now() + 950;
     setTimeout(() => { if (S.running) nextQuestion(); }, 850);
@@ -247,6 +249,7 @@ function hit(b){
     b.wobble = 10; b.shrink = Math.max(.6, b.shrink - .15); setTimeout(()=> b.wobble = 0, 400);
     A.sfxFail(); S.streak = 0; S.wrongTries++; A.setIntensity(1);
     toast('جرّب مرة ثانية 💪', 'bad', 800);
+    if (S.wrongTries === 1) A.speak(['tryagain'], 'جرّب مرة ثانية');
     if (S.wrongTries >= 2) balloons.forEach(x => { if (x.value === S.q.ans) x.hint = true; });
   }
   hud();
@@ -264,7 +267,8 @@ function start(){
   ['start','end','pause'].forEach(id => $(id).classList.add('hidden'));
   $('pauseBtn').style.display = $('muteBtn').style.display = 'block';
   hud(); A.startMusic({level:1}); A.setIntensity(1);
-  A.speak(['start'], 'يلا نبدأ', () => { if (S.running) nextQuestion(); });
+  S.hurried = false;
+  A.speak(['intro_balloons'], 'فقّع البالونة اللي فيها الجواب الصح', () => { if (S.running) nextQuestion(); });
 }
 function end(){
   S.running = false; A.stopMusic(); A.stopVoice();
@@ -277,7 +281,7 @@ function end(){
   $('endBest').textContent = S.best >= 2 ? `أطول سلسلة: ${ar(S.best)} صح ورا بعض 🔥` : '';
   $('end').classList.remove('hidden');
   if (s >= 2) A.sfxFanfare(); else A.sfxFail();
-  setTimeout(() => A.speak(['got', ...A.numClips(S.correct), '|', s>=2 ? 'endgood' : 'endagain'], `جبت ${S.correct}`), s>=2 ? 2600 : 900);
+  A.speak(['timeup'], 'خلص الوقت', () => setTimeout(() => A.speak(['got', ...A.numClips(S.correct), '|', s>=2 ? 'endgood' : 'endagain'], `جبت ${S.correct}`), s>=2 ? 1800 : 300));
 }
 
 // ---------------- Input ----------------
@@ -315,6 +319,7 @@ function loop(now){
   if (active){
     S.t -= dt;
     if (S.t <= 10 && Math.floor(S.t) !== lastTick){ lastTick = Math.floor(S.t); A.sfxTick(); }
+    if (S.t <= 10 && !S.hurried){ S.hurried = true; A.speak(['hurry'], 'يلا بسرعة'); }
     if (S.t <= 0){ S.t = 0; end(); }
     for (const b of balloons) b.y -= b.vy * dt;
     balloons = balloons.filter(b => !b.dead && b.y > -b.r*3);

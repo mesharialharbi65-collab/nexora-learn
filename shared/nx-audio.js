@@ -21,7 +21,8 @@ export const isMuted = () => muted;
 const NAMES = [...Array(20).keys()].map(i=>'n'+i)
   .concat([20,30,40,50,60,70,80,90].flatMap(t=>['t'+t,'wt'+t]))
   .concat(['h100','h200','h300','h400','hw100','hw200','hw300','hw400','q','add','sub','mul','div','or',
-           'start','p0','p1','p2','p3','p4','p5','wrong','got','from','endgood','endagain']);
+           'start','p0','p1','p2','p3','p4','p5','wrong','got','from','endgood','endagain',
+           'find','intro_balloons','intro_camel','yum','nope','streak3','streak5','timeup','levelup','full','hurry','tryagain']);
 const clips = {}; let clipsReady = false, live = [], vtoken = 0;
 export async function loadVoice(base){
   audio();
@@ -203,7 +204,7 @@ export function makeQuestion(opSel, lv, n=3){
   if (opSel === 'count'){ // number recognition for little ones
     const ans = rnd(0, [10, 20, 50][lv-1]);
     const set = new Set([ans]); while (set.size < n) set.add(rnd(0, [10,20,50][lv-1]));
-    return {op:'count', ans, options: shuffle([...set]), text:`${ar(ans)}`, clips: numClips(ans), speech:`${ans}`};
+    return {op:'count', ans, options: shuffle([...set]), text:`${ar(ans)}`, clips: ['find', ...numClips(ans)], speech:`دوّر على ${ans}`};
   }
   const op = opSel === 'mix' ? ['add','sub','mul','div'][rnd(0,3)] : opSel;
   let a,b,ans;

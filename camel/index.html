@@ -242,7 +242,7 @@ function feed(btn){
       buildBelly(); hearts(m);
       const pi = rnd(0,5);
       setMsg(['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][pi] + ' 😋');
-      setTimeout(() => { A.sfxSuccess(S.fed % 5 === 0); A.speak([A.praiseClip(pi)], 'كفو'); }, 350);
+      setTimeout(() => { A.sfxSuccess(S.fed % 5 === 0); A.speak(S.fed % 2 ? ['yum'] : [A.praiseClip(pi)], S.fed % 2 ? 'يمّي! لذيذة' : 'كفو'); }, 350);
       A.setIntensity(S.fed >= 9 ? 3 : S.fed >= 6 ? 2 : S.fed >= 3 ? 1 : 0);
       $('bubble').classList.remove('show');
       setTimeout(() => { if (S.fed >= FULL) finish(); else nextQuestion(); }, 1900);
@@ -255,7 +255,7 @@ function feed(btn){
         setMsg('شوف التمرة اللي تلمع ✨');
         document.querySelectorAll('.date').forEach(d => { if (+d.dataset.v === S.q.ans) d.classList.add('hint'); });
         A.speak(['wrong', ...A.numClips(S.q.ans)], `ولا يهمك، الجواب الصح ${S.q.ans}`);
-      } else setMsg('لا لا، مو هذي 🙈 جرّب مرة ثانية');
+      } else { setMsg('لا لا، مو هذي 🙈 جرّب مرة ثانية'); A.speak(['nope', '|', 'tryagain'], 'لا لا، مو هذي. جرّب مرة ثانية'); }
     }
   }, 600);
 }
@@ -291,12 +291,13 @@ function start(){
   $('pauseBtn').style.visibility = $('muteBtn').style.visibility = 'visible';
   camel.classList.remove('dance'); buildBelly();
   A.startMusic({calm:true, level:0}); A.setIntensity(0);
-  A.speak(['start'], 'يلا نبدأ', () => { if (S.running) nextQuestion(); });
+  A.speak(['intro_camel'], 'جمّول جوعان! أكّله التمرة الصح', () => { if (S.running) nextQuestion(); });
 }
 function finish(){
   S.running = false; $('bubble').classList.remove('show'); $('tray').innerHTML = '';
   camel.classList.add('dance'); setMsg('شبعت! شكراً لك يا بطل 💛');
   A.sfxFanfare();
+  setTimeout(() => A.speak(['full'], 'شبعت! شكراً لك يا بطل'), 1600);
   setTimeout(() => {
     A.stopMusic(); camel.classList.remove('dance');
     const s = S.firstTry >= 9 ? 3 : S.firstTry >= 6 ? 2 : 1;
