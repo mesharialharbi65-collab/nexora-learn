@@ -226,14 +226,14 @@ function start(i){
   L.total = L.items.length;
   EN.preload([...L.u.words.map(w=>w[0]), ...L.u.sents.map(s=>s[0]), ...L.u.gram.flatMap(g=>[...g.o, fullSentence(g)])]);
   show('lesson'); A.startMusic({calm:true, level:0}); A.setIntensity(0);
-  next();
+  $('prompt').textContent = 'وحدة جديدة! يلا نبدأ'; A.sayAr('en_unit', () => next());
 }
 function setProg(){ $('prog').style.width = (L.done / L.total * 100) + '%'; $('hearts').textContent = arNum(L.hearts); }
 
 let answerFn = null, checked = false;
 function resetFoot(){ $('foot').className = 'foot'; $('cta').textContent = 'تحقّق'; $('cta').disabled = true; checked = false; }
 function prompt(t, clip, then){ $('prompt').textContent = t; const me = ++promptTok; A.sayAr(clip, () => { if (me === promptTok && then) setTimeout(then, 150); }); }
-let promptTok = 0;
+let promptTok = 0, tapTold = false;
 
 // option buttons: every English option says ITSELF when tapped
 function wireOptions(container, onSelect){
@@ -255,7 +255,7 @@ function next(){
   const it = L.items[0], st = $('stage');
   st.innerHTML = '';
   if (it.t === 'pic'){
-    prompt('وش اسم هذي بالإنجليزي؟', 'en_pic');
+    prompt('وش اسم هذي بالإنجليزي؟', 'en_pic', () => { if (!tapTold){ tapTold = true; A.sayAr('en_tap'); } });
     const opts = shuffle([it.w, ...others(it.w)]);
     st.innerHTML = `<div class="bigpic">${pic(it.w[2])}</div><div class="opts">${opts.map(o => optBtn(o[0], `<span class="en">${o[0]}</span>`, o[0])).join('')}</div>`;
     let sel; wireOptions(st, v => sel = v);
@@ -408,7 +408,7 @@ $('dGo').onclick = home;
 $('quit').onclick = () => { A.stopMusic(); EN.stop(); A.stopVoice(); home(); };
 
 home();
-A.loadVoice('../audio').then(() => A.loadClips('../audio', ['en_pic','en_listen','en_meaning','en_build','en_match','en_gram','en_prep','en_perfect','en_unit']));
+A.loadVoice('../audio').then(() => A.loadClips('../audio', ['en_pic','en_listen','en_meaning','en_build','en_match','en_gram','en_prep','en_perfect','en_unit','en_tap']));
 EN.initEnglish('../audio/en');
 </script>
 </body>
