@@ -95,7 +95,7 @@
 
 <script type="module">
 import * as A from '../shared/nx-audio.js';
-const $ = id => document.getElementById(id), ar = A.ar;
+const $ = id => document.getElementById(id), ar = n => A.ar(n).replace('.', '٫');
 A.loadVoice('../audio');
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   A.unlock(); document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
@@ -209,8 +209,8 @@ function predict(saysFloat){
   A.sfxWhoosh();
   setTimeout(() => {
     const liq = F.liquid > 1 ? 'الماء المالح (حوالي ١٫٢ غ/سم³)' : 'الماء العذب (١ غ/سم³)';
-    const why = floats ? `كثافة ${o.n} (حوالي ${ar(o.d)} غ/سم³) أقل من كثافة ${liq}، عشان كذا ${floats?'يطفو':'يغطس'}.`
-                       : `كثافة ${o.n} (حوالي ${ar(o.d)} غ/سم³) أكبر من كثافة ${liq}، عشان كذا يغطس.`;
+    const why = floats ? `كثافة ${o.n} (حوالي ${ar(o.d)} غ/سم³) أقل من كثافة ${liq}، عشان كذا الجسم يطفو.`
+                       : `كثافة ${o.n} (حوالي ${ar(o.d)} غ/سم³) أكبر من كثافة ${liq}، عشان كذا الجسم يغطس.`;
     const egg = o.e === '🥚' ? (F.liquid > 1 ? ' جرّبها بالماء العذب: بتغطس!' : ' جرّب تحطها في الماء المالح جدًا: بتطفو! 😮') : '';
     $('res').className = 'result on ' + (ok ? 'good' : 'bad');
     $('res').textContent = (ok ? '✅ توقّعك صح! ' : '💡 قريب! ') + why + egg;
