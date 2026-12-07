@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b1d3a">
+<title>مغامرة الصقر | Nexora Learn</title>
+<meta name="claude:search" content="Arabic role-playing learning adventure: a young Saudi hero and his falcon travel across five regions of Arabia and win turn-based battles against cute desert creatures by answering school questions in math, science, Arabic and English for primary, intermediate and secondary students. Similar to fantasy math battle games.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1e1530;--card:#fffaf2;--gold:#ffc83d;--green:#2fbf71;--red:#ef5350;--sh:0 6px 0 rgba(0,0,0,.22)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:var(--ink);overflow:hidden;background:#2b1d3a}
+  button{font-family:inherit;cursor:pointer}
+  .view{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 16px)}
+  .view.on{display:flex}
+
+  /* ---------- menu ---------- */
+  #menu{background:radial-gradient(ellipse at 50% 0%,#5b3a8a,#2b1d3a 70%)}
+  .logo{color:#fff;font-size:clamp(38px,11vw,58px);font-weight:800;line-height:1;text-align:center;text-shadow:0 5px 0 #120b1c;margin-top:6px}
+  .logo small{display:block;font-size:17px;font-weight:600;color:#f3d9a4;text-shadow:none;margin-top:6px}
+  .panel{background:var(--card);border-radius:26px;padding:16px;width:min(96vw,480px);box-shadow:0 10px 0 rgba(0,0,0,.3);margin-top:14px}
+  .sec{font-weight:800;margin:4px 0 8px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chip{border:0;border-radius:16px;padding:10px 4px;font-size:17px;font-weight:800;background:#f1e8ff;color:var(--ink);box-shadow:0 4px 0 #d3c1f0;min-height:48px}
+  .chip b{font-size:24px;display:block;line-height:1.1}
+  .chip.on{background:var(--gold);box-shadow:0 4px 0 #c99400}
+  .go{margin-top:14px;width:100%;border:0;border-radius:18px;padding:12px;font-size:25px;font-weight:800;color:#fff;background:var(--green);box-shadow:0 6px 0 #1d8a51}
+  .ghost{display:block;text-align:center;margin-top:10px;font-weight:800;color:#f3d9a4;text-decoration:none}
+  .go:active,.chip:active{transform:translateY(3px)}
+  .note{font-size:13px;opacity:.6;text-align:center;margin-top:8px}
+
+  /* ---------- map ---------- */
+  #map{background:linear-gradient(180deg,#f7d9a0,#e9b56b)}
+  .mapTitle{font-size:26px;font-weight:800;text-align:center}
+  .mapSub{text-align:center;opacity:.7;margin-bottom:6px}
+  .trail{position:relative;width:min(96vw,460px);flex:1;min-height:520px}
+  .trail svg.path{position:absolute;inset:0;width:100%;height:100%}
+  .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:0}
+  .node .disc{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25);border:5px solid #fff}
+  .node.done .disc{background:var(--gold);border-color:#fff2c4}
+  .node.next .disc{animation:pulse 1.2s infinite;border-color:var(--green)}
+  .node.lock{opacity:.5;filter:grayscale(.8)}
+  .node span{font-weight:800;font-size:15px;background:rgba(255,255,255,.85);padding:0 10px;border-radius:10px}
+  @keyframes pulse{50%{transform:scale(1.08)}}
+
+  /* ---------- battle ---------- */
+  #battle{padding:0;justify-content:space-between}
+  .arena{position:relative;width:100%;flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 64px) 4vw 10px;overflow:hidden}
+  .bar{position:absolute;top:calc(env(safe-area-inset-top) + 10px);display:flex;flex-direction:column;gap:4px;width:44%}
+  .bar.foe{left:3vw} .bar.me{right:3vw}
+  .bar .name{font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);font-size:16px}
+  .hp{height:16px;border-radius:10px;background:rgba(0,0,0,.3);overflow:hidden;border:2px solid rgba(255,255,255,.7)}
+  .hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ee081,#2fbf71);transition:width .4s}
+  .hearts{font-size:20px;letter-spacing:2px}
+  .who{width:42%;max-width:240px;position:relative}
+  .who svg{width:100%;display:block;overflow:visible}
+  .foeWrap.hit{animation:hit .45s}
+  .heroWrap.hit{animation:hit .45s}
+  @keyframes hit{20%{transform:translateX(-10px);filter:brightness(2)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}}
+  .falcon{position:absolute;width:30%;top:-6%;right:58%;transition:transform .45s cubic-bezier(.5,-.4,.6,1.2);z-index:3}
+  .falcon.strike{transform:translate(-210%,30%) rotate(-20deg) scale(1.1)}
+  .dmg{position:absolute;font-weight:800;font-size:30px;color:#fff;text-shadow:0 3px 0 #b3261e;animation:float 1s forwards;pointer-events:none;z-index:5}
+  @keyframes float{to{transform:translateY(-70px);opacity:0}}
+  .ground{position:absolute;left:-10%;right:-10%;bottom:-40px;height:120px;border-radius:50% 50% 0 0;background:#d9a066;z-index:0}
+  .who,.falcon{z-index:2}
+
+  .qbox{width:100%;background:var(--card);border-radius:26px 26px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);box-shadow:0 -6px 0 rgba(0,0,0,.15)}
+  .qtop{display:flex;align-items:flex-start;gap:8px}
+  .qtext{flex:1;font-size:clamp(19px,5vw,25px);font-weight:800;line-height:1.35;min-height:2.6em}
+  .qtext.en{direction:ltr;text-align:left}
+  .read{border:0;background:#f1e8ff;border-radius:12px;width:44px;height:44px;font-size:20px;flex:none}
+  .answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+  .ans{border:0;border-radius:16px;padding:12px 8px;min-height:58px;font-size:clamp(17px,4.6vw,22px);font-weight:800;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);line-height:1.25}
+  .ans.en{direction:ltr}
+  .ans:nth-child(1){background:#e76f51}.ans:nth-child(2){background:#2a9d8f}.ans:nth-child(3){background:#8d5ad6}.ans:nth-child(4){background:#e9a23b}
+  .ans.right{background:var(--green)!important;outline:4px solid #fff}
+  .ans.wrong{background:#9e9e9e!important;opacity:.7}
+  .ans:disabled{cursor:default}
+  .explain{margin-top:10px;padding:8px 12px;border-radius:14px;background:#eef9f1;font-weight:600;display:none}
+  .explain.bad{background:#fdecea}
+  .explain.show{display:block}
+  .topBtns{position:absolute;top:calc(env(safe-area-inset-top) + 54px);left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:6}
+  .round{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.9);font-weight:800;box-shadow:var(--sh)}
+
+  .modal{position:fixed;inset:0;z-index:30;background:rgba(20,10,35,.6);display:none;align-items:center;justify-content:center;padding:18px}
+  .modal.on{display:flex}
+  .modal .panel{text-align:center}
+  .big{font-size:34px;font-weight:800;line-height:1.1}
+  .badge{font-size:64px;margin:6px 0}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ MENU ============ -->
+<section class="view on" id="menu">
+  <div class="logo">مغامرة الصقر 🦅<small>جاوب صح، والصقر يهاجم! حرّر مناطق الجزيرة من الوحوش</small></div>
+  <div class="panel">
+    <div class="sec">المادة</div>
+    <div class="grid" id="subjects"></div>
+    <div class="sec" style="margin-top:12px">المرحلة</div>
+    <div class="grid three" id="stages"></div>
+    <button class="go" id="toMap">يلا نبدأ المغامرة ▶</button>
+  </div>
+  <a class="ghost" href="../games/">↩ كل الألعاب</a>
+  <div class="note" style="color:#fff">الصوت مولّد بواسطة ElevenLabs</div>
+</section>
+
+<!-- ============ MAP ============ -->
+<section class="view" id="map">
+  <div class="mapTitle" id="mapTitle"></div>
+  <div class="mapSub">اختر المنطقة اللي عليها السهم وتحدّ وحشها</div>
+  <div class="trail" id="trail"></div>
+  <button class="chip" id="backMenu" style="width:min(96vw,460px)">↩ غيّر المادة أو المرحلة</button>
+</section>
+
+<!-- ============ BATTLE ============ -->
+<section class="view" id="battle">
+  <div class="arena" id="arena">
+    <div class="bar foe"><div class="name" id="foeName"></div><div class="hp"><i id="foeHp"></i></div></div>
+    <div class="bar me"><div class="name">أنت والصقر</div><div class="hearts" id="hearts"></div></div>
+    <div class="topBtns"><button class="round" id="flee" aria-label="رجوع للخريطة">↩</button><button class="round" id="mute" aria-label="الصوت">🔊</button></div>
+    <div class="ground"></div>
+    <div class="who heroWrap" id="heroWrap"></div>
+    <div class="who foeWrap" id="foeWrap"></div>
+  </div>
+  <div class="qbox">
+    <div class="qtop"><div class="qtext" id="qtext"></div><button class="read" id="readQ" aria-label="اقرأ السؤال">🔊</button></div>
+    <div class="answers" id="answers"></div>
+    <div class="explain" id="explain"></div>
+  </div>
+</section>
+
+<div class="modal" id="result"><div class="panel">
+  <div class="badge" id="rBadge"></div>
+  <div class="big" id="rTitle"></div>
+  <p id="rText" style="font-size:18px"></p>
+  <button class="go" id="rGo"></button>
+  <button class="chip" id="rMap" style="width:100%;margin-top:10px">الخريطة</button>
+</div></div>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js';
+import { BANK, SUBJECTS, STAGES, pickQuestions } from '../shared/bank.js';
+const $ = id => document.getElementById(id);
+
+// ---------------- Regions & creatures ----------------
+const REGIONS = [
+  {name:'نجد',        icon:'🏜️', foe:'الضب المشاكس',   body:'#c9a46a', belly:'#efd9a8', kind:'lizard', hp:3, sky:['#ffd9a0','#f7a96b']},
+  {name:'الحجاز',     icon:'⛰️', foe:'العقرب الأزرق',   body:'#4f7ccf', belly:'#a9c4f5', kind:'scorpion', hp:4, sky:['#bfe3ff','#8fc6f0']},
+  {name:'عسير',       icon:'🌿', foe:'قرد الجبل',       body:'#8a6a5a', belly:'#d8bfae', kind:'monkey', hp:4, sky:['#c8f0d2','#7fcf9a']},
+  {name:'الشرقية',    icon:'🌊', foe:'سرطان الخليج',    body:'#e8604c', belly:'#ffb1a3', kind:'crab', hp:5, sky:['#b9ecff','#6fc3e8']},
+  {name:'الربع الخالي',icon:'☀️', foe:'عملاق الرمال',  body:'#d9a54f', belly:'#f3d08a', kind:'golem', hp:6, sky:['#ffcf8a','#e5793b']}
+];
+
+// cute creature SVGs, all drawn in code
+function foeSVG(r){
+  const b = r.body, l = r.belly;
+  const eyes = `<g><ellipse cx="80" cy="70" rx="13" ry="15" fill="#fff"/><ellipse cx="120" cy="70" rx="13" ry="15" fill="#fff"/>
+    <circle cx="83" cy="73" r="7" fill="#1e1530"/><circle cx="117" cy="73" r="7" fill="#1e1530"/><circle cx="85" cy="70" r="2.5" fill="#fff"/><circle cx="119" cy="70" r="2.5" fill="#fff"/>
+    <path d="M66 52 l22 8 M134 52 l-22 8" stroke="#1e1530" stroke-width="5" stroke-linecap="round"/></g>`;
+  const mouth = `<path d="M86 100 q14 10 28 0" stroke="#1e1530" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M92 101 l4 6 4-6 M104 101 l4 6 4-6" fill="#fff"/>`;
+  let extra = '';
+  if (r.kind==='lizard') extra = `<path d="M150 140 q50 10 40 50" stroke="${b}" stroke-width="16" fill="none" stroke-linecap="round"/><g fill="${l}"><circle cx="70" cy="40" r="6"/><circle cx="100" cy="32" r="6"/><circle cx="130" cy="40" r="6"/></g>`;
+  if (r.kind==='scorpion') extra = `<path d="M150 150 q60 -10 40 -90 q-10 -20 -30 -6" stroke="${b}" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M158 56 l-14 -10 6 18z" fill="#1e1530"/><g fill="${b}"><ellipse cx="36" cy="120" rx="22" ry="14"/><ellipse cx="164" cy="120" rx="0" ry="0"/></g>`;
+  if (r.kind==='monkey') extra = `<g fill="${b}"><circle cx="48" cy="66" r="20"/><circle cx="152" cy="66" r="20"/></g><g fill="${l}"><circle cx="48" cy="66" r="10"/><circle cx="152" cy="66" r="10"/></g><path d="M150 160 q50 0 36 -60" stroke="${b}" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+  if (r.kind==='crab') extra = `<g fill="${b}"><path d="M30 110 q-20 -40 10 -60 q10 20 -6 30 q14 6 10 24z"/><path d="M170 110 q20 -40 -10 -60 q-10 20 6 30 q-14 6 -10 24z"/></g><g stroke="${b}" stroke-width="7" stroke-linecap="round"><path d="M60 170 l-20 20 M80 176 l-10 22 M140 170 l20 20 M120 176 l10 22"/></g>`;
+  if (r.kind==='golem') extra = `<g fill="#b8862f"><rect x="20" y="100" width="34" height="54" rx="12"/><rect x="146" y="100" width="34" height="54" rx="12"/></g><g fill="#f3d08a" opacity=".7"><circle cx="70" cy="140" r="5"/><circle cx="130" cy="150" r="4"/><circle cx="104" cy="130" r="3"/></g><path d="M70 28 l12 -18 10 16 10 -16 10 16 10 -18 8 22" fill="#b8862f"/>`;
+  return `<svg viewBox="0 0 200 210">${r.kind==='scorpion'||r.kind==='lizard'||r.kind==='monkey'?extra:''}
+    <ellipse cx="100" cy="200" rx="70" ry="9" fill="rgba(0,0,0,.18)"/>
+    <path d="M30 120 Q30 30 100 30 Q170 30 170 120 Q170 196 100 196 Q30 196 30 120Z" fill="${b}" stroke="rgba(0,0,0,.25)" stroke-width="4"/>
+    <ellipse cx="100" cy="150" rx="46" ry="38" fill="${l}"/>
+    ${r.kind==='crab'||r.kind==='golem'?extra:''}${eyes}${mouth}</svg>`;
+}
+const HERO = `<svg viewBox="0 0 200 230">
+  <ellipse cx="100" cy="222" rx="60" ry="8" fill="rgba(0,0,0,.18)"/>
+  <path d="M60 220 L66 130 Q100 112 134 130 L140 220Z" fill="#fff" stroke="#d9d9d9" stroke-width="3"/>
+  <path d="M100 132 v60" stroke="#e6e6e6" stroke-width="3"/>
+  <circle cx="100" cy="86" r="34" fill="#e7b48a"/>
+  <path d="M60 86 Q58 40 100 38 Q142 40 140 86 L150 150 Q132 128 128 100 Q100 70 72 100 Q68 128 50 150Z" fill="#fff" stroke="#e1e1e1" stroke-width="2"/>
+  <g fill="#c62828" opacity=".85"><path d="M64 60 h72 v6 h-72z"/><path d="M66 72 h68 v4 h-68z"/></g>
+  <ellipse cx="100" cy="44" rx="40" ry="10" fill="#1e1530"/>
+  <circle cx="88" cy="88" r="4" fill="#1e1530"/><circle cx="112" cy="88" r="4" fill="#1e1530"/>
+  <path d="M90 104 q10 7 20 0" stroke="#7a3e1d" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="126" y="140" width="40" height="16" rx="8" fill="#8b5a2b"/>
+</svg>`;
+const FALCON = `<svg viewBox="0 0 120 100" class="falconSvg">
+  <path d="M20 60 Q50 20 92 40 Q110 48 112 62 Q90 58 80 66 Q60 86 30 80Z" fill="#8a6a4a" stroke="#5a4028" stroke-width="3"/>
+  <path d="M40 58 Q60 30 92 44" stroke="#e8d3b5" stroke-width="4" fill="none" opacity=".6"/>
+  <circle cx="98" cy="50" r="12" fill="#d7c2a2" stroke="#5a4028" stroke-width="3"/>
+  <circle cx="101" cy="48" r="4" fill="#1e1530"/><circle cx="102" cy="47" r="1.4" fill="#fff"/>
+  <path d="M108 52 q10 2 6 10 q-4 -4 -8 -4z" fill="#ffb703" stroke="#5a4028" stroke-width="2"/>
+  <path d="M20 60 l-16 6 14 4z" fill="#5a4028"/>
+</svg>`;
+
+// ---------------- State ----------------
+const S = { subject:'math', stage:'p', region:0, foeHp:0, foeMax:1, hearts:3, streak:0, queue:[], q:null, locked:false };
+const KEY = 'nx_falcon_progress';
+const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } };
+const save = p => { try{ localStorage.setItem(KEY, JSON.stringify(p)); }catch(e){} };
+const progKey = () => S.subject + '_' + S.stage;
+const unlocked = () => (load()[progKey()] || 0);
+
+// ---------------- Menu ----------------
+function buildMenu(){
+  $('subjects').innerHTML = Object.entries(SUBJECTS).map(([k,v]) => `<button class="chip ${k===S.subject?'on':''}" data-s="${k}"><b>${v.icon}</b>${v.name}</button>`).join('');
+  $('stages').innerHTML = Object.entries(STAGES).map(([k,v]) => `<button class="chip ${k===S.stage?'on':''}" data-st="${k}">${v}</button>`).join('');
+  $('subjects').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.subject = b.dataset.s; buildMenu(); });
+  $('stages').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.stage = b.dataset.st; buildMenu(); });
+}
+function show(id){ document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id)); }
+
+// ---------------- Map ----------------
+function buildMap(){
+  $('mapTitle').textContent = `${SUBJECTS[S.subject].icon} ${SUBJECTS[S.subject].name} — ${STAGES[S.stage]}`;
+  const pts = [[50,90],[24,70],[70,52],[30,32],[60,12]];
+  const done = unlocked();
+  let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i=1;i<pts.length;i++) d += ` L${pts[i][0]} ${pts[i][1]}`;
+  $('trail').innerHTML = `<svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 2.5" fill="none" vector-effect="non-scaling-stroke" style="stroke-width:6px"/></svg>` +
+    REGIONS.map((r,i) => {
+      const st = i < done ? 'done' : i === done ? 'next' : 'lock';
+      return `<button class="node ${st}" data-i="${i}" style="left:${pts[i][0]}%;top:${pts[i][1]}%" ${st==='lock'?'disabled':''}>
+        <div class="disc">${st==='done'?'🏅':r.icon}</div><span>${r.name}</span></button>`;
+    }).join('');
+  $('trail').querySelectorAll('.node').forEach(n => n.onclick = () => startBattle(+n.dataset.i));
+}
+
+// ---------------- Battle ----------------
+function nextQueue(){
+  let qs = pickQuestions(S.subject, S.stage);
+  if (S.subject === 'math'){ // add endless generated arithmetic for variety
+    const lv = {p:1, m:2, s:3}[S.stage];
+    for (let i=0;i<6;i++){ const g = A.makeQuestion('mix', lv, 4); qs.push({q:`كم يساوي ${g.text.replace(' = ؟','')} ؟`, o:g.options.map(A.ar), a:g.options.indexOf(g.ans), e:`${g.text.replace('؟', A.ar(g.ans))}`}); }
+    qs.sort(() => Math.random() - .5);
+  }
+  return qs;
+}
+function startBattle(i){
+  A.unlock();
+  const r = REGIONS[i]; S.region = i; S.foeMax = r.hp; S.foeHp = r.hp; S.hearts = 3; S.streak = 0; S.queue = nextQueue();
+  $('arena').style.background = `linear-gradient(180deg, ${r.sky[0]}, ${r.sky[1]})`;
+  $('foeName').textContent = r.foe; $('foeWrap').innerHTML = foeSVG(r);
+  $('heroWrap').innerHTML = HERO + `<div class="falcon" id="falcon">${FALCON}</div>`;
+  updateBars(); show('battle');
+  A.startMusic({level:1}); A.setIntensity(1);
+  nextQ();
+}
+function updateBars(){
+  $('foeHp').style.width = (S.foeHp / S.foeMax * 100) + '%';
+  $('hearts').textContent = '❤️'.repeat(S.hearts) + '🤍'.repeat(3 - S.hearts);
+}
+function nextQ(){
+  if (!S.queue.length) S.queue = nextQueue();
+  S.q = S.queue.shift(); S.locked = false;
+  const en = S.subject === 'english';
+  $('qtext').textContent = S.q.q; $('qtext').classList.toggle('en', en && /^[A-Za-z"'(]/.test(S.q.q));
+  $('explain').className = 'explain';
+  $('answers').innerHTML = S.q.o.map((o,i) => `<button class="ans ${en && /^[A-Za-z"'(]/.test(o) ? 'en':''}" data-i="${i}">${o}</button>`).join('');
+  $('answers').querySelectorAll('.ans').forEach(b => b.onclick = () => answer(+b.dataset.i, b));
+  if (S.stage === 'p') readQuestion();
+}
+function readQuestion(){
+  const t = S.q.q, en = /[A-Za-z]/.test(t) && !/[؀-ۿ]{3,}/.test(t.replace(/"[^"]*"/g,''));
+  if (!('speechSynthesis' in window)) return;
+  A.stopVoice();
+  const u = new SpeechSynthesisUtterance(t.replace(/_+/g, en ? 'blank' : 'فراغ'));
+  const vs = speechSynthesis.getVoices();
+  const v = en ? (vs.find(v=>/^en(-|_)(US|GB)/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang))) : (vs.find(v=>/^ar(-|_)SA/i.test(v.lang)) || vs.find(v=>/^ar/i.test(v.lang)));
+  u.lang = v ? v.lang : (en ? 'en-US' : 'ar-SA'); if (v) u.voice = v; u.rate = en ? 0.85 : 0.9;
+  speechSynthesis.speak(u);
+}
+function answer(i, btn){
+  if (S.locked) return; S.locked = true;
+  const ok = i === S.q.a, btns = $('answers').querySelectorAll('.ans');
+  btns.forEach((b,k) => { b.disabled = true; if (k === S.q.a) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+  const ex = $('explain'); ex.textContent = (ok ? '✅ ' : '💡 ') + S.q.e; ex.className = 'explain show' + (ok ? '' : ' bad');
+  if (ok){
+    S.streak++; const pi = Math.floor(Math.random()*6);
+    const falcon = $('falcon'); falcon.classList.add('strike'); A.sfxWhoosh();
+    setTimeout(() => {
+      falcon.classList.remove('strike');
+      const dmg = S.streak >= 3 ? 2 : 1; S.foeHp = Math.max(0, S.foeHp - dmg);
+      $('foeWrap').classList.remove('hit'); void $('foeWrap').offsetWidth; $('foeWrap').classList.add('hit');
+      popDmg($('foeWrap'), dmg >= 2 ? '−٢ 🔥' : '−١'); A.sfxSuccess(dmg >= 2); updateBars();
+      A.speak(S.streak === 3 ? ['streak3'] : S.streak === 5 ? ['streak5'] : [A.praiseClip(pi)], 'كفو');
+      A.setIntensity(S.streak >= 5 ? 3 : S.streak >= 3 ? 2 : 1);
+      if (S.foeHp <= 0) setTimeout(win, 1100); else setTimeout(nextQ, 1900);
+    }, 420);
+  } else {
+    S.streak = 0; A.setIntensity(1);
+    setTimeout(() => {
+      S.hearts--; $('heroWrap').classList.remove('hit'); void $('heroWrap').offsetWidth; $('heroWrap').classList.add('hit');
+      popDmg($('heroWrap'), '−❤️'); A.sfxFail(); updateBars();
+      A.speak(['tryagain'], 'جرّب مرة ثانية');
+      if (S.hearts <= 0) setTimeout(lose, 1600); else setTimeout(nextQ, 3200); // more time to read the explanation
+    }, 350);
+  }
+}
+function popDmg(el, t){ const d = document.createElement('div'); d.className = 'dmg'; d.textContent = t; d.style.left = '40%'; d.style.top = '20%'; el.appendChild(d); setTimeout(()=>d.remove(), 1000); }
+function win(){
+  A.sfxFanfare(); A.stopMusic();
+  const p = load(); p[progKey()] = Math.max(p[progKey()] || 0, S.region + 1); save(p);
+  const last = S.region === REGIONS.length - 1;
+  $('rBadge').textContent = last ? '👑' : '🏅';
+  $('rTitle').textContent = last ? 'حرّرت الجزيرة كلها!' : `حرّرت ${REGIONS[S.region].name}!`;
+  $('rText').textContent = last ? 'أنت بطل المغامرة 🦅 جرّب مادة أو مرحلة ثانية!' : `هزمت ${REGIONS[S.region].foe}. المنطقة الجاية: ${REGIONS[S.region+1].name}`;
+  $('rGo').textContent = last ? 'العب من جديد' : 'المنطقة الجاية ▶';
+  $('rGo').onclick = () => { $('result').classList.remove('on'); if (last) { show('map'); buildMap(); } else startBattle(S.region + 1); };
+  $('result').classList.add('on');
+  setTimeout(() => A.speak(['endgood'], 'كفو عليك'), 2300);
+}
+function lose(){
+  A.stopMusic();
+  $('rBadge').textContent = '💪'; $('rTitle').textContent = 'ولا يهمك!';
+  $('rText').textContent = `${REGIONS[S.region].foe} فاز هالمرة. راجع الشرح وارجع له أقوى!`;
+  $('rGo').textContent = 'جرّب مرة ثانية 🔁'; $('rGo').onclick = () => { $('result').classList.remove('on'); startBattle(S.region); };
+  $('result').classList.add('on');
+  A.speak(['endagain'], 'يلا نعيدها');
+}
+
+// ---------------- Wiring ----------------
+$('toMap').onclick = () => { A.unlock(); buildMap(); show('map'); };
+$('backMenu').onclick = () => { buildMenu(); show('menu'); };
+$('flee').onclick = () => { A.stopMusic(); A.stopVoice(); buildMap(); show('map'); };
+$('rMap').onclick = () => { $('result').classList.remove('on'); A.stopMusic(); buildMap(); show('map'); };
+$('readQ').onclick = readQuestion;
+$('mute').onclick = () => { A.setMuted(!A.isMuted()); $('mute').textContent = A.isMuted() ? '🔇' : '🔊'; };
+buildMenu();
+A.loadVoice('../audio');
+</script>
+</body>
+</html>
