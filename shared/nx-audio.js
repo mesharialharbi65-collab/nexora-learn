@@ -35,6 +35,24 @@ export async function loadVoice(base){
   }catch(e){ clipsReady = false; }
   return clipsReady;
 }
+// extra recorded clips (e.g. new instruction lines); missing ones are simply skipped
+export async function loadClips(base, names){
+  audio();
+  await Promise.all(names.map(async n => { try{ const r = await fetch(`${base}/${n}.mp3`); if (r.ok) clips[n] = await ctx.decodeAudioData(await r.arrayBuffer()); }catch(e){} }));
+}
+export const hasClip = n => !!clips[n];
+// Saudi line only: plays the recorded clip if we have it, otherwise stays silent (no robotic fallback)
+export function sayAr(name, onEnd){ if (clips[name]) speakClips([name], onEnd); else onEnd && setTimeout(onEnd, 50); }
+function speakClips(list, onEnd){
+  if (muted){ onEnd && setTimeout(onEnd, 300); return; }
+  audio(); stopVoice(); musicBus.gain.setTargetAtTime(0.18, ctx.currentTime, 0.08);
+  let t = ctx.currentTime + 0.05;
+  for (const n of list){ const s = ctx.createBufferSource(); s.buffer = clips[n]; s.connect(voiceBus); s.start(t); live.push(s); t += clips[n].duration - 0.02; }
+  setTimeout(() => { musicBus.gain.setTargetAtTime(0.55, ctx.currentTime, 0.25); onEnd && onEnd(); }, (t - ctx.currentTime) * 1000 + 80);
+}
+export function voiceOut(){ audio(); return voiceBus; }
+export function duck(on){ audio(); musicBus.gain.setTargetAtTime(on ? 0.15 : 0.55, ctx.currentTime, 0.1); }
+
 export function numClips(n){
   n = Math.round(n);
   if (n === 0) return ['n0'];

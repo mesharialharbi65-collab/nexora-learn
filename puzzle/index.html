@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#151d36">
+<title>مكينة الجمل | Nexora Learn</title>
+<meta name="claude:search" content="A puzzle game that teaches English grammar to Saudi first-intermediate students (SuperGoal 1): drag coloured word blocks into the slots of a sentence machine; colours and pictures guide early levels and fade away until students build sentences on grammar alone. Every block speaks itself in an American voice.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14213d;--panel:#e9eef5;--steel1:#dfe7f1;--steel2:#9fb0c6;--gold:#ffc83d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100dvh;overflow:hidden;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:#fff;
+  background:radial-gradient(ellipse at 50% -10%,#3b4f8f 0,#1c274a 45%,#111831 100%)}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
+button{font-family:inherit;cursor:pointer}
+.en{font-family:'Nunito',sans-serif;direction:ltr;unicode-bidi:isolate}
+.view{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px)}
+.view.on{display:flex}
+img.pic,img.ico{display:block}
+
+/* ---------- home ---------- */
+.top{width:min(100%,620px);display:flex;justify-content:space-between;align-items:center}
+.top a{color:#a9c1ff;font-weight:800;text-decoration:none}
+.pill{background:rgba(255,255,255,.12);border-radius:999px;padding:3px 12px;font-weight:800}
+.title{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.title h1{margin:0;font-size:clamp(30px,9vw,44px);line-height:1;text-shadow:0 4px 0 #0a1026}
+.title .gear{width:52px;animation:spin 6s linear infinite}
+.lead{opacity:.8;text-align:center;font-size:15px;max-width:520px}
+.units{width:min(100%,620px);display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}
+.units::-webkit-scrollbar{display:none}
+.ut{flex:none;border:0;border-radius:16px;padding:6px 10px;background:rgba(255,255,255,.1);color:#fff;font-weight:800;display:flex;flex-direction:column;align-items:center;min-width:70px}
+.ut img{width:30px;height:30px}
+.ut.on{background:var(--gold);color:#3a2a00;box-shadow:0 4px 0 #b88a00}
+.uname{font-size:20px;font-weight:800;margin:4px 0 0;text-align:center}
+.uname small{display:block;font:800 13px Nunito;opacity:.7;direction:ltr}
+.levels{width:min(100%,520px);display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:16px 4px}
+.lv{aspect-ratio:1;border:0;border-radius:22px;background:linear-gradient(180deg,#5b7cfa,#3d5be0);box-shadow:0 7px 0 #2a3fa8;color:#fff;font:900 26px Nunito;position:relative;display:grid;place-items:center}
+.lv.lock{background:#3a4568;box-shadow:0 7px 0 #262e48;color:#6f7ba3}
+.lv .st{position:absolute;bottom:-14px;left:0;right:0;font-size:14px;letter-spacing:-2px}
+.lv.c{background:linear-gradient(180deg,#a78bfa,#7c3aed);box-shadow:0 7px 0 #5b21b6}
+.legend{width:min(100%,520px);display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:13px;opacity:.85;margin-top:6px}
+.legend span{display:flex;align-items:center;gap:4px}.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.foot{font-size:11px;opacity:.45;text-align:center;margin-top:auto;padding-top:14px}
+
+/* ---------- play ---------- */
+#play{justify-content:flex-start;gap:10px}
+.hud{width:min(100%,640px);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.round{border:0;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font-size:20px}
+.lvname{font-weight:800;text-align:center;line-height:1.2}
+.lvname small{display:block;opacity:.7;font-size:13px}
+.hintcard{width:min(100%,640px);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.15);border-radius:18px;padding:8px 12px;min-height:58px}
+.hintcard .mw{width:56px;flex:none}
+.hintcard .txt{font-size:19px;font-weight:800;line-height:1.35}
+.hintcard .txt small{display:block;font-size:14px;font-weight:600;opacity:.8}
+
+.machine{width:min(100%,640px);border-radius:26px;background:linear-gradient(180deg,var(--steel1),var(--steel2));box-shadow:inset 0 3px 0 rgba(255,255,255,.7),inset 0 -6px 0 rgba(0,0,0,.18),0 14px 30px rgba(0,0,0,.45);padding:12px 12px 16px;position:relative;color:var(--ink)}
+.machine::before,.machine::after{content:'';position:absolute;top:12px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#7b8aa3);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.machine::before{left:12px}.machine::after{right:12px}
+.mtop{display:flex;align-items:center;justify-content:space-between;padding:0 18px 8px}
+.gears{display:flex;gap:2px;align-items:center}
+.gears svg{width:40px;animation:spin 8s linear infinite}.gears svg+svg{width:28px;animation-direction:reverse;margin-top:14px}
+.machine.run .gears svg{animation-duration:.7s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.plate{font:900 13px Nunito;letter-spacing:2px;background:#2b3a67;color:#ffd76a;padding:3px 10px;border-radius:8px;box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
+.lamps{display:flex;gap:6px}.lamps i{width:14px;height:14px;border-radius:50%;background:#56627a;box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
+.machine.run .lamps i{animation:lamp .3s infinite alternate}.machine.run .lamps i:nth-child(2){animation-delay:.1s}.machine.run .lamps i:nth-child(3){animation-delay:.2s}
+.machine.bad .lamps i:first-child{background:#ef4444;box-shadow:0 0 12px #ef4444}
+@keyframes lamp{from{background:#22c55e;box-shadow:0 0 12px #22c55e}to{background:#ffd60a;box-shadow:0 0 12px #ffd60a}}
+.slots{direction:ltr;display:flex;flex-wrap:wrap;gap:8px 8px;justify-content:center;align-items:flex-end;background:#2a3557;border-radius:18px;padding:16px 10px 12px;box-shadow:inset 0 6px 14px rgba(0,0,0,.55);min-height:96px}
+.slot{min-width:64px;height:58px;border-radius:14px;border:3px dashed var(--sc,#7d8bb0);background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;position:relative;transition:background .2s}
+.slot.hover{background:rgba(255,255,255,.18)}
+.slot .lab{position:absolute;top:-15px;font:800 11px 'Baloo Bhaijaan 2';color:var(--sc);white-space:nowrap;direction:rtl}
+.slot.filled{border-style:solid;border-color:transparent;background:none;min-width:0}
+.slot.wrong{animation:shake .45s}
+.slot.right .blk{box-shadow:0 0 0 3px #22c55e,0 5px 0 rgba(0,0,0,.25)}
+.punct{font:900 34px Nunito;color:#ffd76a;align-self:center}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.chute{position:absolute;right:-6px;bottom:22px;width:22px;height:46px;border-radius:0 10px 10px 0;background:linear-gradient(90deg,#8193ac,#62728c)}
+
+.tray{direction:ltr;width:min(100%,640px);display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:14px 6px;min-height:90px}
+.blk{--bc:#10b981;position:relative;border:0;border-radius:14px;padding:6px 14px;height:54px;display:flex;align-items:center;gap:6px;font:900 22px Nunito;color:#fff;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--bc) 78%,#fff),var(--bc));box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 5px 0 color-mix(in srgb,var(--bc) 60%,#000);text-shadow:0 2px 0 rgba(0,0,0,.25);touch-action:none;white-space:nowrap}
+.blk.plain{--bc:#e7d8bb;color:#3b2f1b;text-shadow:none}
+.blk img{width:30px;height:30px}
+.blk.drag{position:fixed;z-index:50;pointer-events:none;transform:scale(1.08);box-shadow:0 14px 24px rgba(0,0,0,.45)}
+.blk.ghost{opacity:.25}
+.controls{width:min(100%,640px);display:flex;gap:10px;justify-content:center}
+.ctl{border:0;border-radius:16px;padding:10px 16px;font-weight:800;font-size:17px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;gap:6px}
+.ctl:disabled{opacity:.35}
+
+/* win sheet */
+.sheet{position:fixed;inset:auto 0 0 0;transform:translateY(110%);transition:transform .45s cubic-bezier(.2,1.3,.4,1);background:#fff;color:var(--ink);border-radius:28px 28px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:20;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.sheet.on{transform:none}
+.stars{font-size:44px;letter-spacing:4px}
+.stars span{display:inline-block;animation:starIn .5s cubic-bezier(.3,1.7,.5,1) backwards}
+.stars span:nth-child(2){animation-delay:.15s}.stars span:nth-child(3){animation-delay:.3s}
+.stars .off{filter:grayscale(1);opacity:.3}
+@keyframes starIn{from{transform:scale(0) rotate(-90deg)}}
+.card{direction:ltr;display:flex;align-items:center;gap:10px;background:#f5f7ff;border:2px solid #dfe5ff;border-radius:16px;padding:8px 14px;font:900 22px Nunito}
+.card img{width:40px;height:40px}
+.go{border:0;border-radius:18px;padding:12px 30px;font-size:21px;font-weight:800;color:#fff;background:#22c55e;box-shadow:0 5px 0 #15803d;width:min(100%,420px)}
+.ar{font-size:16px;opacity:.75}
+</style>
+<style id="mcss"></style>
+</head>
+<body>
+
+<section class="view on" id="home">
+  <div class="top"><a href="../games/">↩ الألعاب</a><div class="pill">⭐ <span id="totStars">٠</span></div></div>
+  <div class="title"><svg class="gear" viewBox="0 0 100 100"><path fill="#ffd76a" d="M43 4h14l2 12a36 36 0 0 1 9 4l10-7 10 10-7 10a36 36 0 0 1 4 9l12 2v14l-12 2a36 36 0 0 1-4 9l7 10-10 10-10-7a36 36 0 0 1-9 4l-2 12H43l-2-12a36 36 0 0 1-9-4l-10 7-10-10 7-10a36 36 0 0 1-4-9L3 57V43l12-2a36 36 0 0 1 4-9l-7-10 10-10 10 7a36 36 0 0 1 9-4z"/><circle cx="50" cy="50" r="15" fill="#1c274a"/></svg><h1>مكينة الجمل</h1></div>
+  <div class="lead">حط كل قطعة في مكانها وخلّ المكينة تشتغل! الألوان والصور تساعدك في البداية، وبعدين تختفي وتعتمد على نفسك.</div>
+  <div class="units" id="units"></div>
+  <div class="uname" id="uname"></div>
+  <div class="levels" id="levels"></div>
+  <div class="legend" id="legend"></div>
+  <div class="foot">منهج SuperGoal 1 · الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي: ElevenLabs</div>
+</section>
+
+<section class="view" id="play">
+  <div class="hud"><button class="round" id="back" aria-label="رجوع">↩</button><div class="lvname" id="lvname"></div><button class="round" id="mute" aria-label="الصوت">🔊</button></div>
+  <div class="hintcard"><div class="mw" id="mascot"></div><div class="txt" id="hint"></div></div>
+  <div class="machine" id="machine">
+    <div class="mtop"><div class="gears"><svg viewBox="0 0 100 100"><path fill="#55657f" d="M43 4h14l2 12a36 36 0 0 1 9 4l10-7 10 10-7 10a36 36 0 0 1 4 9l12 2v14l-12 2a36 36 0 0 1-4 9l7 10-10 10-10-7a36 36 0 0 1-9 4l-2 12H43l-2-12a36 36 0 0 1-9-4l-10 7-10-10 7-10a36 36 0 0 1-4-9L3 57V43l12-2a36 36 0 0 1 4-9l-7-10 10-10 10 7a36 36 0 0 1 9-4z"/><circle cx="50" cy="50" r="14" fill="#c9d3e0"/></svg><svg viewBox="0 0 100 100"><path fill="#7a8aa3" d="M43 4h14l2 12a36 36 0 0 1 9 4l10-7 10 10-7 10a36 36 0 0 1 4 9l12 2v14l-12 2a36 36 0 0 1-4 9l7 10-10 10-10-7a36 36 0 0 1-9 4l-2 12H43l-2-12a36 36 0 0 1-9-4l-10 7-10-10 7-10a36 36 0 0 1-4-9L3 57V43l12-2a36 36 0 0 1 4-9l-7-10 10-10 10 7a36 36 0 0 1 9-4z"/><circle cx="50" cy="50" r="14" fill="#c9d3e0"/></svg></div>
+      <div class="plate">SENTENCE MACHINE</div><div class="lamps"><i></i><i></i><i></i></div></div>
+    <div class="slots" id="slots"></div>
+    <div class="chute"></div>
+  </div>
+  <div class="tray" id="tray"></div>
+  <div class="controls">
+    <button class="ctl" id="listen">🔊 اسمع الجملة</button>
+    <button class="ctl" id="hintBtn">💡 ساعدني</button>
+    <button class="ctl" id="reset">↺ من جديد</button>
+  </div>
+</section>
+
+<div class="sheet" id="win">
+  <div class="stars" id="wStars"></div>
+  <div style="font-size:26px;font-weight:800" id="wTitle"></div>
+  <div class="card" id="wCard"></div>
+  <div class="ar" id="wAr"></div>
+  <button class="go" id="wNext">المرحلة الجاية ▶</button>
+</div>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js';
+import * as EN from '../shared/en-voice.js';
+import { UNITS } from '../shared/sg1.js';
+import { CLASSES, classify, wclass } from '../shared/sg-pos.js';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js';
+const $ = id => document.getElementById(id);
+$('mcss').textContent = MASCOT_CSS; $('mascot').innerHTML = MASCOT;
+
+// ---------- levels from the book ----------
+const tok = s => s.replace(/[.!?]+$/,'').replace(/,/g,'').split(' ');
+function levelsFor(u){
+  const L = [];
+  u.sents.forEach(s => L.push({s: s[0], ar: s[1]}));
+  u.gram.forEach(g => {
+    const parts = g.q.split(/(?<=[.?!])\s+/);
+    const part = parts.find(p => p.includes('___'));
+    const s = part.replace('___', g.o[g.a]);
+    L.push({s, gram: g, traps: g.o.filter((_,k) => k !== g.a)});
+  });
+  return L.filter(l => tok(l.s).length <= 8).slice(0, 11);
+}
+const stageOf = i => i < 3 ? 'A' : i < 6 ? 'B' : 'C';
+// generic traps for sentences that don't come from a grammar question
+const SWAP = {is:['are','am'], are:['is','am'], am:['is','are'], was:['were'], were:['was'], a:['an'], an:['a'], this:['these'], these:['this'], that:['those'], he:['she'], she:['he'], his:['her'], her:['his'], in:['on','at'], on:['in','at'], at:['in','on'], have:['has'], has:['have'], do:['does'], does:['do'], my:['your'], can:["can't"]};
+
+// ---------- progress ----------
+const KEY = 'nx_sg1_machine';
+const P = (() => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })();
+P.stars ??= {}; P.unit ??= 0;
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} };
+const sKey = (u,i) => u + '_' + i;
+
+// ---------- home ----------
+function home(){
+  const tot = Object.values(P.stars).reduce((a,b) => a+b, 0); $('totStars').textContent = arNum(tot);
+  $('units').innerHTML = UNITS.map((u,i) => `<button class="ut ${i===P.unit?'on':''}" data-i="${i}">${pic(u.icon,'ico')}<span>${arNum(u.n)}</span></button>`).join('');
+  $('units').querySelectorAll('.ut').forEach(b => b.onclick = () => { P.unit = +b.dataset.i; save(); home(); });
+  const u = UNITS[P.unit], lv = levelsFor(u);
+  $('uname').innerHTML = `الوحدة ${arNum(u.n)}: ${u.ar}<small>${u.t}</small>`;
+  $('levels').innerHTML = lv.map((l,i) => {
+    const st = P.stars[sKey(u.n,i)] || 0, open = i === 0 || P.stars[sKey(u.n,i-1)];
+    return `<button class="lv ${open?'':'lock'} ${stageOf(i)==='C'?'c':''}" data-i="${i}" ${open?'':'disabled'}>${open?arNum(i+1):'🔒'}<span class="st">${st?'⭐'.repeat(st):''}</span></button>`;
+  }).join('');
+  $('levels').querySelectorAll('.lv').forEach(b => b.onclick = () => play(+b.dataset.i));
+  $('legend').innerHTML = Object.values(CLASSES).map(c => `<span><i style="background:${c.c}"></i>${c.ar}</span>`).join('');
+  $('units').querySelector('.on')?.scrollIntoView({inline:'center', block:'nearest'});
+  show('home');
+}
+const show = id => document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+
+// ---------- play ----------
+const G = {};
+function play(i){
+  A.unlock();
+  const u = UNITS[P.unit], lv = levelsFor(u)[i];
+  const words = tok(lv.s), cls = classify(words), stage = stageOf(i);
+  const picOf = w => { const m = u.words.find(x => x[0].toLowerCase() === w.toLowerCase() && x[2] && x[2][0] !== '@'); return m ? m[2] : null; };
+  let blocks = words.map((w,k) => ({t: w, c: cls[k], p: stage === 'A' ? picOf(w) : null}));
+  // traps
+  const nTrap = stage === 'A' ? 0 : stage === 'B' ? 1 : 2;
+  let traps = [];
+  if (lv.traps) traps = shuffle(lv.traps).filter(t => t.split(' ').length === 1);
+  else words.forEach(w => (SWAP[w.toLowerCase()] || []).forEach(x => traps.push(/^[A-Z]/.test(w) ? x[0].toUpperCase() + x.slice(1) : x)));
+  traps = shuffle([...new Set(traps)].filter(t => !words.includes(t))).slice(0, nTrap);
+  blocks = blocks.concat(traps.map(t => ({t, c: wclass(t), p: null, trap: true})));
+  Object.assign(G, {i, u, lv, words, cls, stage, blocks, slots: words.map(() => null), tray: shuffle(blocks.map((_,k) => k)), mistakes: 0, hints: 0, done: false});
+  $('lvname').innerHTML = `الوحدة ${arNum(u.n)} · مرحلة ${arNum(i+1)}<small>${stage==='A'?'الألوان والصور تساعدك':stage==='B'?'الألوان بس… وفيه قطعة زيادة!':'بدون مساعدة — قواعد خالصة 💪'}</small>`;
+  $('hint').innerHTML = lv.ar ? `${lv.ar}<small>رتّب الجملة بالإنجليزي</small>` : `كمّل الجملة صح<small>انتبه للقطع الزايدة!</small>`;
+  $('listen').disabled = true; $('win').classList.remove('on');
+  $('machine').className = 'machine';
+  render(); show('play');
+  A.startMusic({calm:true, level:1}); A.setIntensity(stage === 'C' ? 2 : 1);
+  if (i === 0) A.sayAr('pz_intro');
+  EN.preload([lv.s, ...blocks.map(b => b.t)]);
+}
+
+function blockHTML(k, inSlot){
+  const b = G.blocks[k], colored = G.stage !== 'C';
+  const col = colored ? CLASSES[b.c].c : null;
+  return `<button class="blk ${colored?'':'plain'}" data-b="${k}" style="${col?`--bc:${col}`:''}">${b.p ? pic(b.p,'pic') : ''}<span>${b.t}</span></button>`;
+}
+function render(anim){
+  const before = {}; if (anim) document.querySelectorAll('.blk[data-b]').forEach(e => before[e.dataset.b] = e.getBoundingClientRect());
+  const end = (G.lv.s.match(/[.!?]$/) || [''])[0];
+  $('slots').innerHTML = G.slots.map((k,si) => {
+    const c = CLASSES[G.cls[si]], show = G.stage !== 'C';
+    return `<div class="slot ${k!==null?'filled':''}" data-s="${si}" style="${show?`--sc:${c.c}`:''}">${G.stage==='A' && k===null ? `<span class="lab">${c.ar}</span>` : ''}${k!==null ? blockHTML(k, true) : ''}</div>`;
+  }).join('') + (end ? `<span class="punct">${end}</span>` : '');
+  $('tray').innerHTML = G.tray.map(k => blockHTML(k)).join('');
+  document.querySelectorAll('.blk[data-b]').forEach(e => {
+    attachDrag(e);
+    const r0 = before[e.dataset.b]; if (!r0) return;
+    const r1 = e.getBoundingClientRect(), dx = r0.left - r1.left, dy = r0.top - r1.top;
+    if (dx || dy) e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}], {duration:260, easing:'cubic-bezier(.3,1.3,.5,1)'});
+  });
+  $('slots').querySelectorAll('.slot:not(.filled)').forEach(s => s.onclick = null);
+}
+
+// tap = speak + move; drag = drop on a chosen slot
+function attachDrag(el){
+  const k = +el.dataset.b;
+  el.onpointerdown = e => {
+    if (G.done) return;
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, r = el.getBoundingClientRect();
+    let dragging = false, clone = null, over = null;
+    const move = ev => {
+      if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8){
+        dragging = true; clone = el.cloneNode(true); clone.classList.add('drag'); document.body.appendChild(clone); el.classList.add('ghost');
+        EN.say(G.blocks[k].t);
+      }
+      if (!dragging) return;
+      clone.style.left = (ev.clientX - r.width/2) + 'px'; clone.style.top = (ev.clientY - r.height/2) + 'px';
+      const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.slot');
+      if (over !== t){ over?.classList.remove('hover'); over = t; over?.classList.add('hover'); }
+    };
+    const up = ev => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (!dragging){ tap(k); return; }
+      clone.remove(); el.classList.remove('ghost'); over?.classList.remove('hover');
+      const slot = over ? +over.dataset.s : null;
+      if (slot !== null) placeAt(k, slot);
+      else if (G.slots.includes(k)) toTray(k);
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  };
+}
+function tap(k){
+  EN.say(G.blocks[k].t); A.sfxPop();
+  if (G.slots.includes(k)) toTray(k);
+  else { const s = G.slots.indexOf(null); if (s >= 0) placeAt(k, s); }
+}
+function placeAt(k, s){
+  const from = G.slots.indexOf(k);
+  const prev = G.slots[s];
+  if (from >= 0) G.slots[from] = prev; else { G.tray = G.tray.filter(x => x !== k); if (prev !== null) G.tray.push(prev); }
+  G.slots[s] = k; render(true); A.sfxTick();
+  if (!G.slots.includes(null)) setTimeout(check, 260);
+}
+function toTray(k){ const s = G.slots.indexOf(k); if (s >= 0) G.slots[s] = null; if (!G.tray.includes(k)) G.tray.push(k); render(true); }
+
+function check(){
+  const wrong = G.slots.map((k,s) => G.blocks[k].t !== G.words[s]);
+  if (!wrong.some(Boolean)) return win();
+  G.mistakes++; A.sfxFail(); mood($('mascot').parentElement, 'sad');
+  $('machine').classList.add('bad'); setTimeout(() => $('machine').classList.remove('bad'), 900);
+  $('slots').querySelectorAll('.slot').forEach((el,s) => { if (wrong[s]){ el.classList.add('wrong'); } else el.classList.add('right'); });
+  setTimeout(() => { G.slots.forEach((k,s) => { if (wrong[s]){ G.slots[s] = null; G.tray.push(k); } }); render(true); }, 650);
+  $('listen').disabled = false;
+  if (G.lv.gram) $('hint').innerHTML = `${G.lv.gram.e}<small>جرّب مرة ثانية</small>`;
+  else $('hint').innerHTML = `${G.lv.ar}<small>القطع اللي باللون الأخضر في مكانها الصح</small>`;
+  A.speak(['tryagain'], '');
+}
+function hint(){
+  if (G.done) return;
+  const s = G.slots.findIndex((k,si) => k === null || G.blocks[k].t !== G.words[si]); if (s < 0) return;
+  const k = G.blocks.findIndex((b,bi) => b.t === G.words[s] && !b.trap && (G.slots.indexOf(bi) < 0 || G.blocks[G.slots[G.slots.indexOf(bi)]].t !== G.words[G.slots.indexOf(bi)]));
+  if (k < 0) return;
+  G.hints++; if (G.slots[s] !== null) toTray(G.slots[s]);
+  EN.say(G.blocks[k].t); placeAt(k, s);
+}
+function win(){
+  G.done = true;
+  const stars = G.mistakes === 0 && G.hints === 0 ? 3 : G.mistakes + G.hints <= 1 ? 2 : 1;
+  const key = sKey(G.u.n, G.i); P.stars[key] = Math.max(P.stars[key] || 0, stars); save();
+  $('machine').classList.add('run'); A.sfxSuccess(true); mood($('mascot').parentElement, 'happy');
+  $('slots').querySelectorAll('.slot').forEach((el,s) => setTimeout(() => { el.classList.add('right'); burst(el, ['✨']); }, s * 90));
+  setTimeout(() => EN.say(G.lv.s, {onEnd: () => A.speak([A.praiseClip(Math.floor(Math.random()*6))], '')}), 300);
+  setTimeout(() => {
+    const p = G.blocks.map(b => b.p || G.u.words.find(w => w[0].toLowerCase() === b.t.toLowerCase() && w[2] && w[2][0] !== '@')?.[2]).find(Boolean);
+    $('wStars').innerHTML = [1,2,3].map(n => `<span class="${n<=stars?'':'off'}">⭐</span>`).join('');
+    $('wTitle').textContent = stars === 3 ? 'مكينة شغّالة 100٪!' : stars === 2 ? 'ممتاز!' : 'زين! تقدر تجيب ٣ نجوم';
+    $('wCard').innerHTML = (p ? pic(p,'pic') : '') + `<span>${G.lv.s}</span>`;
+    $('wAr').textContent = G.lv.ar || '';
+    const last = G.i >= levelsFor(G.u).length - 1;
+    $('wNext').textContent = last ? 'الوحدة الجاية ▶' : 'المرحلة الجاية ▶';
+    $('wNext').onclick = () => { $('win').classList.remove('on'); if (last){ P.unit = Math.min(UNITS.length-1, P.unit+1); save(); home(); } else play(G.i + 1); };
+    $('win').classList.add('on'); if (stars === 3) confetti(90);
+    A.sfxFanfare();
+  }, 1500);
+}
+
+$('listen').onclick = () => EN.say(G.lv.s);
+$('hintBtn').onclick = hint;
+$('reset').onclick = () => { if (G.done) return; G.slots.forEach((k,s) => { if (k !== null){ G.tray.push(k); G.slots[s] = null; } }); render(true); };
+$('back').onclick = () => { A.stopMusic(); EN.stop(); $('win').classList.remove('on'); home(); };
+$('mute').onclick = () => { A.setMuted(!A.isMuted()); $('mute').textContent = A.isMuted() ? '🔇' : '🔊'; };
+
+home();
+A.loadVoice('../audio').then(() => A.loadClips('../audio', ['pz_intro']));
+EN.initEnglish('../audio/en');
+</script>
+</body>
+</html>

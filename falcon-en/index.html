@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b1d3a">
+<title>مغامرة الصقر — إنجليزي | Nexora Learn</title>
+<meta name="claude:search" content="A role-playing English adventure for Saudi first-intermediate students: a young Saudi hero and his falcon cross four regions of Arabia, one SuperGoal 1 unit per battle, and defeat desert creatures by answering picture, listening, meaning and grammar questions. Every answer option speaks itself in an American voice before you attack.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1e1530;--card:#fffaf2;--gold:#ffc83d;--green:#22c55e;--red:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100dvh;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:var(--ink);overflow:hidden;background:#24163a}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.en{font-family:'Nunito',sans-serif;direction:ltr;unicode-bidi:isolate}
+.view{position:fixed;inset:0;display:none;flex-direction:column;align-items:center}
+.view.on{display:flex}
+
+/* ---------- map ---------- */
+#map{overflow-y:auto;background:linear-gradient(180deg,#ffd9a0 0%,#f2b56b 40%,#d98b4a 100%);padding-bottom:30px}
+.mtop{position:sticky;top:0;z-index:4;width:100%;display:flex;justify-content:center;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:linear-gradient(180deg,rgba(255,217,160,.95),rgba(255,217,160,.6))}
+.mtop .in{width:min(100%,560px);display:flex;justify-content:space-between;align-items:center}
+.mtop a{color:#6b3a10;font-weight:800;text-decoration:none}
+.coins{background:#fff;border-radius:999px;padding:2px 12px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.logo{text-align:center;color:#fff;font-size:clamp(32px,9vw,48px);font-weight:800;line-height:1;text-shadow:0 4px 0 #8a3d0e,0 8px 18px rgba(0,0,0,.25);margin-top:8px}
+.logo small{display:block;font-size:16px;color:#5b2a06;text-shadow:none;margin-top:6px;font-weight:700}
+.region{width:min(100%,520px);margin-top:22px;border-radius:26px;padding:14px 10px 18px;position:relative;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+.region h3{margin:0 0 8px;text-align:center;color:#fff;font-size:22px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.nodes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nd{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0}
+.nd .disc{width:66px;height:66px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.22);border:4px solid #fff;position:relative}
+.nd .disc img{width:36px;height:36px}
+.nd.boss .disc{width:74px;height:74px;border-color:#ffd166;background:#fff4d6}
+.nd.boss .disc::after{content:'👑';position:absolute;top:-16px;font-size:20px}
+.nd.done .disc{background:var(--gold);border-color:#fff2c4}
+.nd.next .disc{animation:pulse 1.2s infinite;border-color:var(--green)}
+.nd span{font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.4);line-height:1.1;text-align:center}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.mfoot{font-size:11px;color:#5b2a06;opacity:.7;text-align:center;margin-top:18px;padding:0 16px}
+
+/* ---------- battle ---------- */
+#battle{justify-content:space-between;overflow:hidden}
+.arena{position:relative;width:100%;flex:1;min-height:0;overflow:hidden}
+.sky{position:absolute;inset:0}
+.sun{position:absolute;width:90px;height:90px;border-radius:50%;top:12%;left:12%;background:radial-gradient(circle,#fff6c9,#ffd166 60%,rgba(255,209,102,0) 72%);animation:glow 3s ease-in-out infinite alternate}
+@keyframes glow{to{transform:scale(1.1)}}
+.cloud{position:absolute;height:28px;border-radius:30px;background:rgba(255,255,255,.75);animation:drift linear infinite}
+.cloud::before{content:'';position:absolute;width:50%;height:150%;left:15%;bottom:30%;border-radius:50%;background:inherit}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.dunes{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%}
+.bars{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:3vw;right:3vw;display:flex;justify-content:space-between;gap:10px;z-index:5}
+.hb{width:46%;display:flex;flex-direction:column;gap:3px}
+.hb .nm{font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp{height:16px;border-radius:10px;background:rgba(0,0,0,.35);overflow:hidden;border:2px solid rgba(255,255,255,.8)}
+.hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#86efac,#22c55e);transition:width .45s}
+.hp.foe i{background:linear-gradient(90deg,#fca5a5,#ef4444)}
+.hearts{font-size:18px;letter-spacing:1px}
+.tools{position:absolute;top:calc(env(safe-area-inset-top) + 58px);left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:6}
+.rb{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.9);font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.who{position:absolute;bottom:8%;width:min(36vw,22dvh);max-width:220px;z-index:2}
+.who svg{width:100%;display:block;overflow:visible}
+.heroW{right:6vw;animation:idle 2.2s ease-in-out infinite}
+.foeW{left:6vw;animation:idle 1.8s ease-in-out infinite}
+.foeW.boss{width:min(44vw,27dvh);max-width:270px}
+@keyframes idle{50%{transform:translateY(-6px)}}
+.hit{animation:hit .45s!important}
+@keyframes hit{20%{transform:translateX(-12px);filter:brightness(2.2)}40%{transform:translateX(12px)}60%{transform:translateX(-6px)}}
+.falcon{position:absolute;width:34%;top:-8%;right:52%;transition:transform .42s cubic-bezier(.5,-.4,.6,1.2);z-index:3}
+.falcon.strike{transform:translate(-260%,40%) rotate(-18deg) scale(1.15)}
+.falcon.super{transform:translate(-260%,40%) rotate(-18deg) scale(1.5);filter:drop-shadow(0 0 14px #ffb703)}
+.dmg{position:absolute;font:900 32px Nunito;color:#fff;text-shadow:0 3px 0 #b91c1c,0 0 10px rgba(0,0,0,.4);animation:float 1s forwards;pointer-events:none;z-index:6}
+@keyframes float{to{transform:translateY(-80px) scale(1.2);opacity:0}}
+.shake{animation:scr .35s}
+@keyframes scr{25%{transform:translate(5px,-3px)}50%{transform:translate(-5px,3px)}75%{transform:translate(3px,2px)}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
+.flash.on{animation:fl .3s}
+@keyframes fl{30%{opacity:.7}}
+.combo{position:absolute;top:calc(env(safe-area-inset-top) + 104px);left:50%;transform:translateX(-50%) scale(0);background:linear-gradient(90deg,#ff9f1c,#ff3d3d);color:#fff;font-weight:800;border-radius:999px;padding:2px 14px;transition:transform .25s cubic-bezier(.3,1.6,.5,1);z-index:6;white-space:nowrap}
+.combo.on{transform:translateX(-50%) scale(1)}
+canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+
+.qbox{width:100%;background:var(--card);border-radius:26px 26px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);box-shadow:0 -8px 0 rgba(0,0,0,.15);display:flex;flex-direction:column;align-items:center}
+.qin{width:min(100%,600px)}
+.qtop{display:flex;align-items:center;gap:10px}
+.qpic{width:64px;height:64px;flex:none;display:grid;place-items:center}
+.qpic img,.qpic .pic{width:100%;height:100%}
+.numcard{display:grid!important;place-items:center;background:#eef6ff;border-radius:14px;border:2px solid #cfe0f5}.numcard b{font:900 26px Nunito;color:#2563eb}
+.swatch{display:block;border-radius:50%;background:var(--c)}
+.qtext{flex:1;font-size:clamp(18px,5vw,23px);font-weight:800;line-height:1.35}
+.qtext .en{font-size:1.08em}
+.qtext u{text-decoration:none;border-bottom:3px solid #9ca3af;display:inline-block;min-width:54px;color:#7c3aed}
+.spk{border:0;background:#ede9fe;border-radius:14px;width:48px;height:48px;font-size:22px;flex:none}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.ans{border:0;border-radius:16px;padding:10px 8px;min-height:54px;font-size:clamp(17px,4.6vw,21px);font-weight:800;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);line-height:1.2;position:relative;transition:transform .1s,outline .1s}
+.ans .s{position:absolute;top:4px;left:7px;font-size:11px;opacity:.7}
+.ans:nth-child(1){background:#e76f51}.ans:nth-child(2){background:#2a9d8f}.ans:nth-child(3){background:#8d5ad6}.ans:nth-child(4){background:#e9a23b}
+.ans.sel{outline:4px solid #1e1530;transform:translateY(-3px)}
+.ans.right{background:var(--green)!important;outline:4px solid #fff}
+.ans.wrong{background:#9ca3af!important;opacity:.75}
+.attack{margin-top:10px;width:100%;border:0;border-radius:18px;padding:11px;font-size:22px;font-weight:800;color:#fff;background:linear-gradient(180deg,#f97316,#ea580c);box-shadow:0 5px 0 #9a3412}
+.attack:disabled{background:#d6d3d1;box-shadow:0 5px 0 #a8a29e}
+.explain{margin-top:8px;padding:7px 12px;border-radius:14px;background:#ecfdf5;font-weight:700;display:none;font-size:16px}
+.explain.bad{background:#fef2f2}.explain.show{display:block}
+
+.modal{position:fixed;inset:0;z-index:30;background:rgba(20,10,35,.6);display:none;align-items:center;justify-content:center;padding:18px}
+.modal.on{display:flex}
+.panel{background:var(--card);border-radius:26px;padding:18px;width:min(94vw,440px);text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.3)}
+.big{font-size:30px;font-weight:800;line-height:1.15}
+.badge{font-size:60px;margin:4px 0}
+.go{margin-top:12px;width:100%;border:0;border-radius:18px;padding:12px;font-size:22px;font-weight:800;color:#fff;background:var(--green);box-shadow:0 6px 0 #15803d}
+.chip{margin-top:10px;width:100%;border:0;border-radius:16px;padding:10px;font-size:17px;font-weight:800;background:#f1e8ff;box-shadow:0 4px 0 #d3c1f0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="view on" id="map">
+  <div class="mtop"><div class="in"><a href="../games/">↩ الألعاب</a><div class="coins">🪙 <span id="coins">٠</span></div></div></div>
+  <div class="logo">مغامرة الصقر 🦅<small>إنجليزي أول متوسط — كل معركة وحدة من كتاب SuperGoal 1</small></div>
+  <div id="regions" style="width:100%;display:flex;flex-direction:column;align-items:center;padding:0 10px"></div>
+  <div class="mfoot">اضغط أي جواب عشان تسمع نطقه، وبعدين اضغط «هجوم» · الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي: ElevenLabs</div>
+</section>
+
+<section class="view" id="battle">
+  <div class="arena" id="arena">
+    <div class="sky" id="sky"></div>
+    <div class="sun"></div>
+    <div class="cloud" style="top:14%;width:90px;animation-duration:38s"></div>
+    <div class="cloud" style="top:26%;width:60px;animation-duration:52s;animation-delay:-20s"></div>
+    <svg class="dunes" viewBox="0 0 400 200" preserveAspectRatio="none" id="dunes"></svg>
+    <div class="bars"><div class="hb"><div class="nm" id="foeName"></div><div class="hp foe"><i id="foeHp"></i></div></div><div class="hb"><div class="nm">أنت والصقر</div><div class="hearts" id="hearts"></div></div></div>
+    <div class="tools"><button class="rb" id="flee" aria-label="الخريطة">↩</button><button class="rb" id="mute" aria-label="الصوت">🔊</button></div>
+    <div class="combo" id="combo"></div>
+    <div class="who heroW" id="heroW"></div>
+    <div class="who foeW" id="foeW"></div>
+    <canvas id="fx"></canvas>
+    <div class="flash" id="flash"></div>
+  </div>
+  <div class="qbox"><div class="qin">
+    <div class="qtop"><div class="qpic" id="qpic"></div><div class="qtext" id="qtext"></div><button class="spk" id="qspk" aria-label="اسمع">🔊</button></div>
+    <div class="answers" id="answers"></div>
+    <div class="explain" id="explain"></div>
+    <button class="attack" id="attack" disabled>⚔️ هجوم!</button>
+  </div></div>
+</section>
+
+<div class="modal" id="result"><div class="panel">
+  <div class="badge" id="rBadge"></div><div class="big" id="rTitle"></div>
+  <p id="rText" style="font-size:17px"></p>
+  <button class="go" id="rGo"></button><button class="chip" id="rMap">الخريطة</button>
+</div></div>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js';
+import * as EN from '../shared/en-voice.js';
+import { UNITS, fullSentence } from '../shared/sg1.js';
+import { pic, confetti, arNum, shuffle } from '../shared/sg-ui.js';
+const $ = id => document.getElementById(id);
+
+// ---------- world ----------
+const REGIONS = [
+  {name:'نجد', units:[0,1,2,3], sky:['#ffe3b0','#f7a96b'], dune:['#e9b46a','#d99a4e','#c7843a']},
+  {name:'الحجاز', units:[4,5,6,7], sky:['#cdeaff','#8fc6f0'], dune:['#c9a27a','#a8805c','#8d6a4a']},
+  {name:'الشرقية', units:[8,9,10,11], sky:['#c4f1ff','#5fbfe6'], dune:['#f1d9a8','#5fb8d9','#3c9fc8']},
+  {name:'الربع الخالي', units:[12,13,14,15], sky:['#ffd08a','#e5793b'], dune:['#f0b55a','#e09a3e','#c97b28']}
+];
+const FOES = [
+  {kind:'lizard', name:'الضب المشاكس', body:'#c9a46a', belly:'#efd9a8'},
+  {kind:'scorpion', name:'العقرب الأزرق', body:'#4f7ccf', belly:'#a9c4f5'},
+  {kind:'monkey', name:'قرد الجبل', body:'#8a6a5a', belly:'#d8bfae'},
+  {kind:'crab', name:'سرطان الخليج', body:'#e8604c', belly:'#ffb1a3'},
+  {kind:'golem', name:'عملاق الرمال', body:'#d9a54f', belly:'#f3d08a'}
+];
+const foeFor = ui => { const boss = ui % 4 === 3; const f = boss ? FOES[4] : FOES[ui % 4]; return {...f, boss, hp: boss ? 7 : 5, name: boss ? 'زعيم ' + REGIONS[Math.floor(ui/4)].name : f.name}; };
+
+function foeSVG(r){
+  const b = r.body, l = r.belly;
+  const eyes = `<ellipse cx="80" cy="70" rx="13" ry="15" fill="#fff"/><ellipse cx="120" cy="70" rx="13" ry="15" fill="#fff"/><circle cx="83" cy="73" r="7" fill="#1e1530"/><circle cx="117" cy="73" r="7" fill="#1e1530"/><circle cx="85" cy="70" r="2.5" fill="#fff"/><circle cx="119" cy="70" r="2.5" fill="#fff"/><path d="M66 52 l22 8 M134 52 l-22 8" stroke="#1e1530" stroke-width="5" stroke-linecap="round"/>`;
+  const mouth = `<path d="M86 100 q14 10 28 0" stroke="#1e1530" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M92 101 l4 6 4-6 M104 101 l4 6 4-6" fill="#fff"/>`;
+  let back = '', front = '';
+  if (r.kind==='lizard') back = `<path d="M150 140 q50 10 40 50" stroke="${b}" stroke-width="16" fill="none" stroke-linecap="round"/><g fill="${l}"><circle cx="70" cy="40" r="6"/><circle cx="100" cy="32" r="6"/><circle cx="130" cy="40" r="6"/></g>`;
+  if (r.kind==='scorpion') back = `<path d="M150 150 q60 -10 40 -90 q-10 -20 -30 -6" stroke="${b}" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M158 56 l-14 -10 6 18z" fill="#1e1530"/><ellipse cx="36" cy="120" rx="22" ry="14" fill="${b}"/>`;
+  if (r.kind==='monkey') back = `<g fill="${b}"><circle cx="48" cy="66" r="20"/><circle cx="152" cy="66" r="20"/></g><g fill="${l}"><circle cx="48" cy="66" r="10"/><circle cx="152" cy="66" r="10"/></g><path d="M150 160 q50 0 36 -60" stroke="${b}" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+  if (r.kind==='crab') front = `<g fill="${b}"><path d="M30 110 q-20 -40 10 -60 q10 20 -6 30 q14 6 10 24z"/><path d="M170 110 q20 -40 -10 -60 q-10 20 6 30 q-14 6 -10 24z"/></g><g stroke="${b}" stroke-width="7" stroke-linecap="round"><path d="M60 170 l-20 20 M80 176 l-10 22 M140 170 l20 20 M120 176 l10 22"/></g>`;
+  if (r.kind==='golem') front = `<g fill="#b8862f"><rect x="20" y="100" width="34" height="54" rx="12"/><rect x="146" y="100" width="34" height="54" rx="12"/></g><g fill="#f3d08a" opacity=".7"><circle cx="70" cy="140" r="5"/><circle cx="130" cy="150" r="4"/></g>`;
+  const crown = r.boss ? `<path d="M70 34 l10 -22 12 16 8 -20 8 20 12 -16 10 22z" fill="#ffd166" stroke="#c99400" stroke-width="3"/><circle cx="100" cy="20" r="4" fill="#ef4444"/>` : '';
+  return `<svg viewBox="0 0 200 210">${back}<ellipse cx="100" cy="202" rx="70" ry="8" fill="rgba(0,0,0,.2)"/>
+    <path d="M30 120 Q30 30 100 30 Q170 30 170 120 Q170 196 100 196 Q30 196 30 120Z" fill="${b}" stroke="rgba(0,0,0,.25)" stroke-width="4"/>
+    <ellipse cx="100" cy="150" rx="46" ry="38" fill="${l}"/>${front}${eyes}${mouth}${crown}</svg>`;
+}
+const HERO = `<svg viewBox="0 0 200 230">
+  <ellipse cx="100" cy="222" rx="60" ry="8" fill="rgba(0,0,0,.2)"/>
+  <path d="M60 220 L66 130 Q100 112 134 130 L140 220Z" fill="#fff" stroke="#d9d9d9" stroke-width="3"/>
+  <path d="M100 132 v60" stroke="#e6e6e6" stroke-width="3"/>
+  <circle cx="100" cy="86" r="34" fill="#e7b48a"/>
+  <path d="M60 86 Q58 40 100 38 Q142 40 140 86 L150 150 Q132 128 128 100 Q100 70 72 100 Q68 128 50 150Z" fill="#fff" stroke="#e1e1e1" stroke-width="2"/>
+  <g fill="#d32f2f" opacity=".9"><path d="M64 58 h72 v6 h-72z"/><path d="M66 70 h68 v4 h-68z"/></g>
+  <ellipse cx="100" cy="44" rx="40" ry="10" fill="#1e1530"/>
+  <circle cx="88" cy="88" r="4" fill="#1e1530"/><circle cx="112" cy="88" r="4" fill="#1e1530"/>
+  <path d="M90 104 q10 7 20 0" stroke="#7a3e1d" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="126" y="140" width="40" height="16" rx="8" fill="#8b5a2b"/></svg>`;
+const FALCON = `<svg viewBox="0 0 120 100">
+  <path d="M20 60 Q50 20 92 40 Q110 48 112 62 Q90 58 80 66 Q60 86 30 80Z" fill="#8a6a4a" stroke="#5a4028" stroke-width="3"/>
+  <path d="M40 58 Q60 30 92 44" stroke="#e8d3b5" stroke-width="4" fill="none" opacity=".6"/>
+  <circle cx="98" cy="50" r="12" fill="#d7c2a2" stroke="#5a4028" stroke-width="3"/>
+  <circle cx="101" cy="48" r="4" fill="#1e1530"/><circle cx="102" cy="47" r="1.4" fill="#fff"/>
+  <path d="M108 52 q10 2 6 10 q-4 -4 -8 -4z" fill="#ffb703" stroke="#5a4028" stroke-width="2"/>
+  <path d="M20 60 l-16 6 14 4z" fill="#5a4028"/></svg>`;
+
+// ---------- progress ----------
+const KEY = 'nx_sg1_falcon';
+const P = (() => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })();
+P.won ??= {}; P.coins ??= 0;
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} };
+
+function buildMap(){
+  $('coins').textContent = arNum(P.coins);
+  const next = UNITS.findIndex(u => !P.won[u.n]);
+  $('regions').innerHTML = REGIONS.map(R => `<div class="region" style="background:linear-gradient(160deg,${R.dune[1]},${R.dune[2]})"><h3>${R.name}</h3><div class="nodes">${
+    R.units.map(ui => { const u = UNITS[ui], f = foeFor(ui), st = P.won[u.n] ? 'done' : ui === next ? 'next' : '';
+      return `<button class="nd ${st} ${f.boss?'boss':''}" data-u="${ui}"><div class="disc">${P.won[u.n] ? '🏅' : pic(u.icon,'')}</div><span>وحدة ${arNum(u.n)}<br>${u.ar}</span></button>`; }).join('')
+  }</div></div>`).join('');
+  $('regions').querySelectorAll('.nd').forEach(b => b.onclick = () => startBattle(+b.dataset.u));
+  show('map');
+}
+const show = id => document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+
+// ---------- questions from one unit ----------
+function makeQueue(u){
+  const q = [], pw = u.words.filter(w => w[2]);
+  const pickOthers = (w, n=3, needPic=false) => shuffle(u.words.filter(x => x[0] !== w[0] && x[1] !== w[1] && (!needPic || x[2]))).slice(0,n);
+  shuffle(pw).slice(0,4).forEach(w => q.push({type:'pic', w, opts: shuffle([w, ...pickOthers(w)]).map(x => x[0]), right: w[0], say: w[0]}));
+  shuffle(pw).slice(0,3).forEach(w => q.push({type:'listen', w, opts: shuffle([w, ...pickOthers(w)]).map(x => x[0]), right: w[0], say: w[0]}));
+  shuffle(u.words).slice(0,3).forEach(w => q.push({type:'meaning', w, opts: shuffle([w, ...pickOthers(w)]).map(x => x[1]), right: w[1], say: w[0], ar: true}));
+  u.gram.forEach(g => q.push({type:'gram', g, opts: shuffle(g.o.slice()), right: g.o[g.a], say: fullSentence(g), e: g.e}));
+  return shuffle(q);
+}
+
+// ---------- battle ----------
+const S = {};
+function startBattle(ui){
+  A.unlock();
+  const u = UNITS[ui], R = REGIONS[Math.floor(ui/4)], f = foeFor(ui);
+  Object.assign(S, {ui, u, R, f, foeHp: f.hp, hearts: 3, streak: 0, queue: makeQueue(u), q: null, sel: null, locked: false, right: 0, asked: 0});
+  $('sky').style.background = `linear-gradient(180deg,${R.sky[0]},${R.sky[1]})`;
+  $('dunes').innerHTML = `<path d="M0 90 Q80 40 170 80 T400 70 V200 H0Z" fill="${R.dune[0]}"/><path d="M0 130 Q120 90 220 120 T400 110 V200 H0Z" fill="${R.dune[1]}"/><path d="M0 165 Q140 140 260 160 T400 150 V200 H0Z" fill="${R.dune[2]}"/>
+    <g transform="translate(330 70)"><rect x="-3" y="0" width="6" height="40" fill="#7a5230"/><path d="M0 0 q-24 -6 -30 8 q14 -8 30 -4 q-20 6 -22 20 q12 -14 22 -12 q20 -2 24 16 q-2 -18 -20 -20 q24 -6 30 4 q-8 -16 -34 -12z" fill="#2f8f4e"/></g>`;
+  $('foeName').textContent = f.name; $('foeW').className = 'who foeW' + (f.boss ? ' boss' : ''); $('foeW').innerHTML = foeSVG(f);
+  $('heroW').innerHTML = HERO + `<div class="falcon" id="falcon">${FALCON}</div>`;
+  bars(); show('battle'); sizeFx();
+  A.startMusic({level: f.boss ? 2 : 1}); A.setIntensity(f.boss ? 2 : 1);
+  EN.preload([...u.words.map(w=>w[0]), ...u.gram.flatMap(g => [...g.o, fullSentence(g)])]);
+  A.sayAr('fa_intro', () => nextQ());
+}
+function bars(){ $('foeHp').style.width = (S.foeHp / S.f.hp * 100) + '%'; $('hearts').textContent = '❤️'.repeat(S.hearts) + '🤍'.repeat(3 - S.hearts); }
+
+function nextQ(){
+  if (!S.queue.length) S.queue = makeQueue(S.u);
+  const q = S.q = S.queue.shift(); S.sel = null; S.locked = false;
+  $('explain').className = 'explain'; $('attack').disabled = true; $('attack').textContent = '⚔️ هجوم!';
+  $('qpic').innerHTML = ''; $('qspk').style.display = 'none';
+  if (q.type === 'pic'){ $('qpic').innerHTML = pic(q.w[2]); $('qtext').textContent = 'وش اسم هذي بالإنجليزي؟'; }
+  if (q.type === 'listen'){ $('qtext').textContent = 'اسمع، وش الكلمة؟'; $('qspk').style.display = ''; setTimeout(() => EN.say(q.say), 400); }
+  if (q.type === 'meaning'){ $('qtext').innerHTML = `وش معنى <span class="en">${q.w[0]}</span>؟`; $('qspk').style.display = ''; setTimeout(() => EN.say(q.w[0]), 400); }
+  if (q.type === 'gram'){ $('qtext').innerHTML = `<span class="en">${q.g.q.replace('___','<u id="gap">&nbsp;</u>')}</span>${q.g.h?` <small style="opacity:.7">${q.g.h}</small>`:''}`; }
+  $('answers').innerHTML = q.opts.map((o,i) => `<button class="ans ${q.ar?'':'en'}" data-i="${i}">${q.ar?'':'<span class="s">🔊</span>'}${o}</button>`).join('');
+  $('answers').querySelectorAll('.ans').forEach(b => b.onclick = () => select(+b.dataset.i, b));
+}
+// tap an option: it gets selected and says ITSELF (not the answer)
+function select(i, b){
+  if (S.locked) return;
+  $('answers').querySelectorAll('.ans').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+  S.sel = S.q.opts[i];
+  if (!S.q.ar) EN.say(S.sel);
+  if (S.q.type === 'gram') $('gap').textContent = S.sel;
+  $('attack').disabled = false;
+}
+$('qspk').onclick = () => EN.say(S.q.type === 'meaning' ? S.q.w[0] : S.q.say);
+$('attack').onclick = () => {
+  if (S.locked || S.sel === null) return; S.locked = true; S.asked++;
+  const q = S.q, ok = S.sel === q.right;
+  $('attack').disabled = true;
+  $('answers').querySelectorAll('.ans').forEach(b => { b.disabled = true; const v = q.opts[+b.dataset.i]; if (v === q.right) b.classList.add('right'); else if (v === S.sel) b.classList.add('wrong'); });
+  const ex = $('explain');
+  if (q.type === 'gram') ex.innerHTML = (ok ? '✅ ' : '💡 ') + `<span class="en">${q.say}</span><br>${q.e}`;
+  else if (q.type === 'meaning') ex.innerHTML = (ok ? '✅ ' : '💡 ') + `<span class="en">${q.w[0]}</span> = ${q.w[1]}`;
+  else ex.innerHTML = (ok ? '✅ ' : '💡 الجواب: ') + `<span class="en">${q.right}</span> = ${q.w[1]}`;
+  ex.className = 'explain show' + (ok ? '' : ' bad');
+  ok ? hitFoe() : hitHero();
+};
+function hitFoe(){
+  S.streak++; S.right++;
+  const sup = S.streak >= 3, f = $('falcon');
+  f.classList.add(sup ? 'super' : 'strike'); A.sfxWhoosh();
+  setTimeout(() => {
+    f.classList.remove('strike','super');
+    const dmg = sup ? 2 : 1; S.foeHp = Math.max(0, S.foeHp - dmg);
+    flashHit($('foeW')); sparks(sup);
+    pop($('foeW'), sup ? `−${arNum(2)} 🔥` : `−${arNum(1)}`); A.sfxSuccess(sup); bars();
+    if (S.streak >= 3){ $('combo').textContent = `🔥 ضربة نارية × ${arNum(S.streak)}`; $('combo').classList.add('on'); }
+    A.setIntensity(S.streak >= 5 ? 3 : S.streak >= 3 ? 2 : 1);
+    EN.say(S.q.say, {onEnd: () => {
+      if (S.foeHp <= 0) return setTimeout(win, 300);
+      A.speak(S.streak === 3 ? ['streak3'] : S.streak === 5 ? ['streak5'] : [A.praiseClip(Math.floor(Math.random()*6))], '', () => setTimeout(nextQ, 500));
+    }});
+  }, 430);
+}
+function hitHero(){
+  S.streak = 0; $('combo').classList.remove('on'); A.setIntensity(1);
+  setTimeout(() => {
+    S.hearts--; flashHit($('heroW')); pop($('heroW'), '💔'); A.sfxFail(); bars();
+    $('arena').classList.remove('shake'); void $('arena').offsetWidth; $('arena').classList.add('shake');
+    EN.say(S.q.say, {onEnd: () => {
+      if (S.hearts <= 0) return setTimeout(lose, 500);
+      A.speak(['tryagain'], '', () => setTimeout(nextQ, 1600));
+    }});
+  }, 350);
+}
+function flashHit(el){ el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); }
+function pop(el, t){ const d = document.createElement('div'); d.className = 'dmg'; d.textContent = t; d.style.left = '35%'; d.style.top = '10%'; el.appendChild(d); setTimeout(() => d.remove(), 1000); }
+
+// spark particles on the creature
+const fx = $('fx'), cx = fx.getContext('2d'); let parts = [], anim = 0;
+function sizeFx(){ const r = fx.getBoundingClientRect(), d = Math.min(2, devicePixelRatio||1); fx.width = r.width*d; fx.height = r.height*d; cx.setTransform(d,0,0,d,0,0); }
+addEventListener('resize', sizeFx);
+function sparks(big){
+  const a = $('arena').getBoundingClientRect(), f = $('foeW').getBoundingClientRect();
+  const x0 = f.left - a.left + f.width/2, y0 = f.top - a.top + f.height*0.45;
+  for (let i = 0; i < (big ? 60 : 30); i++){ const an = Math.random()*Math.PI*2, sp = 2 + Math.random()*(big ? 9 : 6);
+    parts.push({x:x0, y:y0, vx:Math.cos(an)*sp, vy:Math.sin(an)*sp - 2, life: 40 + Math.random()*20, c: big ? ['#ffb703','#fb5607','#ffd60a'][i%3] : ['#fff','#ffe066','#a0e7ff'][i%3], r: 2 + Math.random()*3}); }
+  if (!anim) loop();
+}
+function loop(){
+  const w = fx.width, h = fx.height; cx.clearRect(0,0,w,h);
+  parts = parts.filter(p => p.life-- > 0);
+  parts.forEach(p => { p.vy += .25; p.x += p.vx; p.y += p.vy; cx.globalAlpha = Math.min(1, p.life/20); cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); });
+  cx.globalAlpha = 1;
+  anim = parts.length ? requestAnimationFrame(loop) : 0;
+}
+
+function win(){
+  A.sfxFanfare(); A.stopMusic(); confetti();
+  const coins = 10 + S.right * 2 + (S.f.boss ? 20 : 0);
+  P.won[S.u.n] = true; P.coins += coins; save();
+  const last = S.ui === UNITS.length - 1;
+  $('rBadge').textContent = S.f.boss ? '👑' : '🏅';
+  $('rTitle').textContent = S.f.boss ? `حرّرت ${S.R.name}!` : `هزمت ${S.f.name}!`;
+  $('rText').innerHTML = `خلّصت الوحدة ${arNum(S.u.n)} (${S.u.ar}) · 🪙 +${arNum(coins)}<br>جاوبت ${arNum(S.right)} من ${arNum(S.asked)} صح`;
+  $('rGo').textContent = last ? 'العب من جديد' : 'المعركة الجاية ▶';
+  $('rGo').onclick = () => { $('result').classList.remove('on'); last ? buildMap() : startBattle(S.ui + 1); };
+  $('result').classList.add('on');
+  setTimeout(() => A.speak(['endgood'], ''), 1800);
+}
+function lose(){
+  A.stopMusic();
+  $('rBadge').textContent = '💪'; $('rTitle').textContent = 'ولا يهمك!';
+  $('rText').textContent = `${S.f.name} فاز هالمرة. راجع الشرح وارجع له أقوى!`;
+  $('rGo').textContent = 'جرّب مرة ثانية 🔁'; $('rGo').onclick = () => { $('result').classList.remove('on'); startBattle(S.ui); };
+  $('result').classList.add('on'); A.speak(['endagain'], '');
+}
+
+$('flee').onclick = () => { A.stopMusic(); A.stopVoice(); EN.stop(); buildMap(); };
+$('rMap').onclick = () => { $('result').classList.remove('on'); A.stopMusic(); buildMap(); };
+$('mute').onclick = () => { A.setMuted(!A.isMuted()); $('mute').textContent = A.isMuted() ? '🔇' : '🔊'; };
+buildMap();
+A.loadVoice('../audio').then(() => A.loadClips('../audio', ['fa_intro']));
+EN.initEnglish('../audio/en');
+</script>
+</body>
+</html>
