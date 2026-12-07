@@ -154,8 +154,8 @@ const clouds = Array.from({length:5}, (_,i) => ({x:Math.random(), y:.08+Math.ran
 // ---------------- Balloons ----------------
 const COLORS = ['#ff5d8f','#3a86ff','#2fbf71','#ffb703','#9b5de5','#ff7b54','#00bbf9'];
 let balloons = [], parts = [];
-function laneCount(){ return Math.max(4, Math.min(6, Math.floor(W/105))); }
-function radius(){ return Math.max(30, Math.min(W/laneCount()*0.42, H*0.075)); }
+function laneCount(){ return W < 430 ? 4 : Math.max(4, Math.min(6, Math.floor(W/120))); }
+function radius(){ return Math.max(34, Math.min(W/laneCount()*0.45, H*0.08)); }
 function spawn(value, opts={}){
   const n = laneCount(), lw = W/n, r = radius() * (opts.gold ? 0.9 : 1);
   // pick the lane whose newest balloon is highest up (most room below)
