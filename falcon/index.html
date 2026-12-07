@@ -54,7 +54,7 @@
   .hp{height:16px;border-radius:10px;background:rgba(0,0,0,.3);overflow:hidden;border:2px solid rgba(255,255,255,.7)}
   .hp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7ee081,#2fbf71);transition:width .4s}
   .hearts{font-size:20px;letter-spacing:2px}
-  .who{width:42%;max-width:240px;position:relative}
+  .who{width:min(42%,26dvh);max-width:240px;position:relative}
   .who svg{width:100%;display:block;overflow:visible}
   .foeWrap.hit{animation:hit .45s}
   .heroWrap.hit{animation:hit .45s}
@@ -70,6 +70,7 @@
   .qtop{display:flex;align-items:flex-start;gap:8px}
   .qtext{flex:1;font-size:clamp(19px,5vw,25px);font-weight:800;line-height:1.35;min-height:2.6em}
   .qtext.en{direction:ltr;text-align:left}
+  .qtext{unicode-bidi:plaintext}
   .read{border:0;background:#f1e8ff;border-radius:12px;width:44px;height:44px;font-size:20px;flex:none}
   .answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
   .ans{border:0;border-radius:16px;padding:12px 8px;min-height:58px;font-size:clamp(17px,4.6vw,22px);font-weight:800;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);line-height:1.25}
