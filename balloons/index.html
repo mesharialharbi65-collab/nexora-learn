@@ -154,23 +154,33 @@ const clouds = Array.from({length:5}, (_,i) => ({x:Math.random(), y:.08+Math.ran
 // ---------------- Balloons ----------------
 const COLORS = ['#ff5d8f','#3a86ff','#2fbf71','#ffb703','#9b5de5','#ff7b54','#00bbf9'];
 let balloons = [], parts = [];
-function radius(){ return Math.max(34, Math.min(W, H) * 0.085); }
+function laneCount(){ return Math.max(4, Math.min(6, Math.floor(W/105))); }
+function radius(){ return Math.max(30, Math.min(W/laneCount()*0.42, H*0.075)); }
 function spawn(value, opts={}){
-  const r = radius() * (opts.gold ? 0.9 : 1);
-  // keep balloons apart horizontally
-  let bx, tries = 0;
-  do { bx = r + Math.random()*(W - 2*r); tries++; } while (tries < 12 && balloons.some(b => Math.abs(b.x - bx) < r*2.1 && b.y > H*.55));
-  const speedBase = [38, 48, 58][S.lv-1] * (H/800);
-  balloons.push({ x:bx, y:H + r + Math.random()*H*.25, r, value, color: opts.gold ? '#ffd23f' : COLORS[rnd(0,COLORS.length-1)],
-    gold: !!opts.gold, vy: speedBase*(0.85+Math.random()*0.4)*(1+S.streak*0.03), sway: Math.random()*6, wobble:0, shrink:1, dead:false });
+  const n = laneCount(), lw = W/n, r = radius() * (opts.gold ? 0.9 : 1);
+  // pick the lane whose newest balloon is highest up (most room below)
+  let best = 0, bestY = -Infinity;
+  for (let i=0;i<n;i++){
+    const inLane = balloons.filter(b => !b.dead && b.lane === i);
+    const lowest = inLane.length ? Math.max(...inLane.map(b => b.y)) : -Infinity;
+    const room = -lowest + Math.random()*20;
+    if (room > bestY){ bestY = room; best = i; }
+  }
+  const inLane = balloons.filter(b => !b.dead && b.lane === best);
+  const lowest = inLane.length ? Math.max(...inLane.map(b => b.y)) : -Infinity;
+  const y = Math.max(H + r*1.2, lowest + r*3.2);
+  const speedBase = [26, 33, 40][S.lv-1] * (H/800);
+  balloons.push({ x: lw*(best+0.5) + (Math.random()-0.5)*lw*0.15, y, r, lane: best, value,
+    color: opts.gold ? '#ffd23f' : COLORS[rnd(0,COLORS.length-1)],
+    gold: !!opts.gold, vy: speedBase*(0.9+Math.random()*0.25)*(1+Math.min(S.streak,8)*0.03), sway: Math.random()*6, wobble:0, shrink:1, dead:false });
 }
 function fillBalloons(){
   if (!S.q) return;
-  const want = Math.max(4, Math.min(6, Math.floor(W/110)));
+  const want = laneCount();
   const live = balloons.filter(b => !b.dead && !b.fading);
-  const hasCorrect = live.some(b => b.value === S.q.ans && !b.gold && b.y > b.r);
+  const hasCorrect = live.some(b => b.value === S.q.ans && !b.gold && b.y > H*0.3);
   if (!hasCorrect) spawn(S.q.ans);
-  while (balloons.filter(b=>!b.dead && !b.fading).length < want){
+  while (balloons.filter(b=>!b.dead && !b.fading && b.y > H*0.25).length < want){
     const pool = S.q.options.filter(v => v !== S.q.ans);
     let v = pool.length ? pool[rnd(0,pool.length-1)] : S.q.ans + rnd(1,5);
     if (Math.random() < 0.25) v = S.q.ans + [ -3,-2,2,3,10 ][rnd(0,4)];
@@ -212,6 +222,7 @@ function nextQuestion(){
   $('q').classList.add('show');
   balloons.forEach(b => { if (!b.dead){ b.vy *= 2.2; b.fading = true; } });  // old balloons fly away fast
   fillBalloons();
+  balloons.forEach(b => { if (!b.fading && b.y > H) b.y = H*0.62 + (b.y - H)*0.5; });
   A.speak(S.q.clips, S.q.speech);
 }
 function hit(b){
@@ -322,8 +333,8 @@ resize();
 A.loadVoice('../audio');
 requestAnimationFrame(loop);
 // idle balloons behind the menu
-for (let i=0;i<5;i++) balloons.push({x:Math.random()*innerWidth, y:innerHeight*Math.random(), r:radius(), value:rnd(1,9), color:COLORS[i], vy:30, sway:i, wobble:0, shrink:1});
-setInterval(() => { if (!S.running && balloons.length < 6) balloons.push({x:Math.random()*W, y:H+60, r:radius(), value:rnd(1,9), color:COLORS[rnd(0,6)], vy:30+Math.random()*20, sway:Math.random()*6, wobble:0, shrink:1}); }, 1500);
+for (let i=0;i<5;i++) balloons.push({x:Math.random()*innerWidth, y:innerHeight*Math.random(), r:radius(), lane:-1, value:rnd(1,9), color:COLORS[i], vy:30, sway:i, wobble:0, shrink:1});
+setInterval(() => { if (!S.running && balloons.length < 6) balloons.push({x:Math.random()*W, y:H+60, r:radius(), lane:-1, value:rnd(1,9), color:COLORS[rnd(0,6)], vy:30+Math.random()*20, sway:Math.random()*6, wobble:0, shrink:1}); }, 1500);
 // idle balloons also need to move while on the menu
 setInterval(() => { if (!S.running) for (const b of balloons) b.y -= b.vy*0.05; balloons = balloons.filter(b => b.y > -b.r*3); }, 50);
 </script>
