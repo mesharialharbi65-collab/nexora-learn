@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#5ec2ff">
+<title>فقّع البالونات | Nexora Learn</title>
+<meta name="claude:search" content="Arabic kids math game: balloons with numbers float up over a Saudi desert town, and the child pops the balloon holding the right answer before time runs out. Streaks make the Gulf-style drum music more exciting. Similar to classic balloon-pop learning games.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1d2340;--card:#fff;--green:#2fbf71;--red:#ff5d5d;--gold:#ffc83d;--blue:#3a86ff;--shadow:0 6px 0 rgba(0,0,0,.16)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:var(--ink);background:#5ec2ff;touch-action:manipulation}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hud{position:fixed;left:0;right:0;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+  .row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .pill{background:var(--card);border-radius:14px;padding:3px 12px;font-weight:800;font-size:18px;box-shadow:var(--shadow);min-width:62px;text-align:center;white-space:nowrap}
+  .timer{flex:1;height:16px;background:rgba(255,255,255,.6);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+  .timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff7b54,#ffc83d);transition:width .25s linear}
+  .q{background:var(--card);border-radius:20px;padding:6px 24px 2px;box-shadow:var(--shadow);font-size:clamp(30px,9vw,46px);font-weight:800;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+  .q.show{transform:scale(1)}
+  .q small{display:block;font-size:14px;opacity:.55;margin-bottom:-6px;text-align:center}
+  .streak{font-size:18px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);height:24px}
+  .toast{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(0);z-index:7;background:var(--card);border-radius:22px;padding:10px 24px;font-size:clamp(24px,7vw,36px);font-weight:800;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none;white-space:nowrap}
+  .toast.show{transform:translate(-50%,-50%) scale(1)} .toast.good{color:var(--green)} .toast.bad{color:var(--red)}
+  .btn-round{position:fixed;z-index:6;top:calc(env(safe-area-inset-top) + 54px);width:42px;height:42px;border-radius:12px;border:0;background:var(--card);box-shadow:var(--shadow);font-size:18px;font-weight:800;display:none;cursor:pointer}
+  #pauseBtn{left:12px} #muteBtn{right:12px}
+  .screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(180deg,rgba(94,194,255,.5),rgba(255,140,90,.65))}
+  .screen.hidden{display:none}
+  .panel{background:var(--card);border-radius:28px;padding:20px 18px;width:min(94vw,430px);box-shadow:0 12px 0 rgba(0,0,0,.16);text-align:center;max-height:94vh;overflow:auto}
+  .title{font-size:clamp(34px,10vw,46px);font-weight:800;line-height:1.05;color:#ff5d8f;text-shadow:0 4px 0 #b8325c}
+  .sub{opacity:.7;margin:4px 0 10px}
+  .sec{font-weight:800;margin:10px 0 6px;text-align:right}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .chip{border:0;border-radius:14px;padding:8px 2px;font:800 16px 'Baloo Bhaijaan 2',sans-serif;background:#eef3ff;color:var(--ink);box-shadow:0 4px 0 #c9d6f5;cursor:pointer}
+  .chip b{display:block;font-size:22px;line-height:1.1}
+  .chip.on{background:var(--gold);box-shadow:0 4px 0 #d39b00}
+  .go{margin-top:16px;width:100%;border:0;border-radius:18px;padding:12px;font:800 26px 'Baloo Bhaijaan 2',sans-serif;color:#fff;background:var(--green);box-shadow:0 6px 0 #1f8f53;cursor:pointer}
+  .ghost{margin-top:10px;width:100%;border:0;border-radius:16px;padding:9px;font:800 17px 'Baloo Bhaijaan 2',sans-serif;background:#eef3ff;box-shadow:0 4px 0 #c9d6f5;cursor:pointer;color:var(--ink);text-decoration:none;display:block}
+  .go:active,.chip:active,.ghost:active{transform:translateY(3px)}
+  .help{font-size:13px;opacity:.6;margin-top:8px}
+  .stars{font-size:46px;letter-spacing:4px}
+  .big{font-size:22px;font-weight:800}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <div class="row">
+    <div class="pill">🎈 <span id="score">٠</span></div>
+    <div class="timer"><i id="time"></i></div>
+    <div class="pill">⭐ <span id="correct">٠</span></div>
+  </div>
+  <div class="q" id="q"><small id="qlbl">فقّع الجواب الصح</small><span id="qtext"></span></div>
+  <div class="streak" id="streak"></div>
+</div>
+<button class="btn-round" id="pauseBtn" aria-label="إيقاف">II</button>
+<button class="btn-round" id="muteBtn" aria-label="الصوت">🔊</button>
+<div class="toast" id="toast"></div>
+
+<div class="screen" id="start">
+  <div class="panel">
+    <div class="title">فقّع البالونات 🎈</div>
+    <div class="sub">فقّع البالونة اللي فيها الجواب الصح قبل لا يخلص الوقت!</div>
+    <div class="sec">وش نلعب؟</div>
+    <div class="grid" id="ops">
+      <button class="chip on" data-op="count"><b>١٢٣</b>الأرقام</button>
+      <button class="chip" data-op="add"><b>+</b>جمع</button>
+      <button class="chip" data-op="sub"><b>−</b>طرح</button>
+      <button class="chip" data-op="mul"><b>×</b>ضرب</button>
+      <button class="chip" data-op="div"><b>÷</b>قسمة</button>
+      <button class="chip" data-op="mix"><b>🎲</b>منوّع</button>
+    </div>
+    <div class="sec">المستوى</div>
+    <div class="grid" id="lvs">
+      <button class="chip on" data-lv="1">سهل</button>
+      <button class="chip" data-lv="2">متوسط</button>
+      <button class="chip" data-lv="3">صعب</button>
+    </div>
+    <button class="go" id="go">يلا نبدأ ▶</button>
+    <a class="ghost" href="../games/">↩ كل الألعاب</a>
+    <div class="help">البالونة الذهبية ✨ تعطيك ٥ ثواني زيادة<br>الصوت مولّد بواسطة ElevenLabs</div>
+  </div>
+</div>
+
+<div class="screen hidden" id="pause">
+  <div class="panel"><div class="title" style="font-size:36px">استراحة ☕</div>
+    <button class="go" id="resume">كمّل ▶</button>
+    <button class="ghost" id="home">القائمة</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="end">
+  <div class="panel">
+    <div class="title" style="font-size:38px" id="endTitle">خلص الوقت!</div>
+    <div class="stars" id="endStars"></div>
+    <div class="big" id="endScore"></div>
+    <div class="sub" id="endBest"></div>
+    <button class="go" id="again">مرة ثانية 🔁</button>
+    <button class="ghost" id="menu">غيّر اللعبة أو المستوى</button>
+  </div>
+</div>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js';
+const {ar, rnd} = A;
+
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize(){ DPR = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; g.setTransform(DPR,0,0,DPR,0,0); buildScenery(); }
+addEventListener('resize', resize);
+
+const ROUND = 60;
+const S = { op:'count', lv:1, running:false, paused:false, t:ROUND, score:0, correct:0, total:0, streak:0, best:0, wrongTries:0, q:null, lockUntil:0 };
+const $ = id => document.getElementById(id);
+
+// ---------------- Scenery: sky, sun, clouds, dunes, palms, Najdi houses ----------------
+let scenery = null;
+function buildScenery(){
+  const c = document.createElement('canvas'); c.width = W*DPR; c.height = H*DPR; const x = c.getContext('2d'); x.scale(DPR,DPR);
+  const sky = x.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#5ec2ff'); sky.addColorStop(.7,'#bfe8ff'); sky.addColorStop(1,'#ffe3b3');
+  x.fillStyle = sky; x.fillRect(0,0,W,H);
+  x.fillStyle = 'rgba(255,220,120,.9)'; x.beginPath(); x.arc(W*.82, H*.2, Math.min(W,H)*.07, 0, 7); x.fill();
+  const base = H*.86;
+  // far dunes
+  x.fillStyle = '#f3c98b'; x.beginPath(); x.moveTo(0,base-20);
+  for (let i=0;i<=W;i+=20) x.lineTo(i, base-30 - Math.sin(i/90)*18 - Math.sin(i/37)*6); x.lineTo(W,H); x.lineTo(0,H); x.fill();
+  // Najdi mud houses (triangle crenellations)
+  const hx = [W*.1, W*.24, W*.66];
+  hx.forEach((hx0,k) => {
+    const w = 70 + k*14, h = 48 + (k%2)*22, y = base - 18 - h;
+    x.fillStyle = '#d9a066'; x.fillRect(hx0, y, w, h+20);
+    x.fillStyle = '#c98a52'; for (let i=0;i<w;i+=12){ x.beginPath(); x.moveTo(hx0+i, y); x.lineTo(hx0+i+6, y-10); x.lineTo(hx0+i+12, y); x.fill(); }
+    x.fillStyle = '#7a4b2a'; x.fillRect(hx0+w/2-8, y+h-12, 16, 32);
+    x.fillStyle = '#5a3a20'; for (let i=10;i<w-10;i+=18) x.fillRect(hx0+i, y+12, 7, 7);
+  });
+  // palms
+  const palm = (px, s) => {
+    x.strokeStyle = '#8a5a2b'; x.lineWidth = 7*s; x.lineCap='round';
+    x.beginPath(); x.moveTo(px, base); x.quadraticCurveTo(px+10*s, base-60*s, px+4*s, base-110*s); x.stroke();
+    x.fillStyle = '#2f9e44';
+    for (let a=0;a<6;a++){ const ang = -Math.PI/2 + (a-2.5)*0.55; x.save(); x.translate(px+4*s, base-110*s); x.rotate(ang); x.beginPath(); x.ellipse(28*s,0,32*s,8*s,0.35,0,7); x.fill(); x.restore(); }
+    x.fillStyle = '#b5651d'; for (let k=0;k<3;k++){ x.beginPath(); x.arc(px+(k-1)*6*s+4*s, base-104*s, 4*s, 0, 7); x.fill(); }
+  };
+  palm(W*.4, 1); palm(W*.92, .85); palm(W*.03, .7);
+  // near dune
+  x.fillStyle = '#e8b16b'; x.beginPath(); x.moveTo(0,base);
+  for (let i=0;i<=W;i+=20) x.lineTo(i, base - Math.sin(i/140+1)*12); x.lineTo(W,H); x.lineTo(0,H); x.fill();
+  scenery = c;
+}
+const clouds = Array.from({length:5}, (_,i) => ({x:Math.random(), y:.08+Math.random()*.25, s:.6+Math.random()*.6, v:.004+Math.random()*.006}));
+
+// ---------------- Balloons ----------------
+const COLORS = ['#ff5d8f','#3a86ff','#2fbf71','#ffb703','#9b5de5','#ff7b54','#00bbf9'];
+let balloons = [], parts = [];
+function radius(){ return Math.max(34, Math.min(W, H) * 0.085); }
+function spawn(value, opts={}){
+  const r = radius() * (opts.gold ? 0.9 : 1);
+  // keep balloons apart horizontally
+  let bx, tries = 0;
+  do { bx = r + Math.random()*(W - 2*r); tries++; } while (tries < 12 && balloons.some(b => Math.abs(b.x - bx) < r*2.1 && b.y > H*.55));
+  const speedBase = [38, 48, 58][S.lv-1] * (H/800);
+  balloons.push({ x:bx, y:H + r + Math.random()*H*.25, r, value, color: opts.gold ? '#ffd23f' : COLORS[rnd(0,COLORS.length-1)],
+    gold: !!opts.gold, vy: speedBase*(0.85+Math.random()*0.4)*(1+S.streak*0.03), sway: Math.random()*6, wobble:0, shrink:1, dead:false });
+}
+function fillBalloons(){
+  if (!S.q) return;
+  const want = Math.max(4, Math.min(6, Math.floor(W/110)));
+  const live = balloons.filter(b => !b.dead && !b.fading);
+  const hasCorrect = live.some(b => b.value === S.q.ans && !b.gold && b.y > b.r);
+  if (!hasCorrect) spawn(S.q.ans);
+  while (balloons.filter(b=>!b.dead && !b.fading).length < want){
+    const pool = S.q.options.filter(v => v !== S.q.ans);
+    let v = pool.length ? pool[rnd(0,pool.length-1)] : S.q.ans + rnd(1,5);
+    if (Math.random() < 0.25) v = S.q.ans + [ -3,-2,2,3,10 ][rnd(0,4)];
+    if (v < 0 || v === S.q.ans) v = S.q.ans + rnd(1,4);
+    spawn(v, {gold: Math.random() < 0.06 && S.t < ROUND-5});
+  }
+}
+function drawBalloon(b, time){
+  const r = b.r * b.shrink, sw = Math.sin(time*1.6 + b.sway) * 6 + (b.wobble ? Math.sin(time*40)*b.wobble : 0);
+  const x = b.x + sw, y = b.y;
+  // string
+  g.strokeStyle = 'rgba(40,40,60,.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + r*1.12);
+  g.bezierCurveTo(x - 8, y + r*1.5, x + 8, y + r*1.9, x - 2, y + r*2.3); g.stroke();
+  // body
+  const gr = g.createRadialGradient(x - r*.35, y - r*.4, r*.1, x, y, r*1.15);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(.18, b.color); gr.addColorStop(1, shade(b.color, -40));
+  g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r*.92, r*1.08, 0, 0, Math.PI*2); g.fill();
+  // knot
+  g.fillStyle = shade(b.color, -40); g.beginPath(); g.moveTo(x-6, y + r*1.12); g.lineTo(x+6, y + r*1.12); g.lineTo(x, y + r*1.02); g.fill();
+  if (b.gold){ g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; g.setLineDash([6,6]); g.beginPath(); g.ellipse(x, y, r*1.02, r*1.18, 0, 0, Math.PI*2); g.stroke(); g.setLineDash([]); }
+  if (b.hint){ g.strokeStyle = `rgba(255,255,255,${.5+.5*Math.sin(time*8)})`; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, r*1.05, r*1.2, 0, 0, Math.PI*2); g.stroke(); }
+  // number
+  g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 4;
+  g.font = `800 ${Math.round(r*(String(b.value).length>2?0.62:0.78))}px "Baloo Bhaijaan 2", sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const label = b.gold ? '⏱' : ar(b.value);
+  g.strokeText(label, x, y + 2); g.fillText(label, x, y + 2);
+}
+function shade(hex, amt){ const n = parseInt(hex.slice(1),16); const c = v => Math.max(0,Math.min(255,v+amt)); return `rgb(${c(n>>16)},${c((n>>8)&255)},${c(n&255)})`; }
+function burst(x, y, color, n=22){
+  for (let i=0;i<n;i++) parts.push({x, y, vx:(Math.random()-.5)*420, vy:(Math.random()-.8)*420, life:.9, color: Math.random()<.4 ? '#fff' : color, s: 4+Math.random()*6, rot:Math.random()*6});
+}
+
+// ---------------- Game flow ----------------
+function nextQuestion(){
+  S.q = A.makeQuestion(S.op, S.lv, 4); S.wrongTries = 0; S.total++;
+  $('qtext').textContent = S.q.op === 'count' ? S.q.text : S.q.text;
+  $('qlbl').textContent = S.q.op === 'count' ? 'دوّر على الرقم وفقّعه' : 'فقّع الجواب الصح';
+  $('q').classList.add('show');
+  balloons.forEach(b => { if (!b.dead){ b.vy *= 2.2; b.fading = true; } });  // old balloons fly away fast
+  fillBalloons();
+  A.speak(S.q.clips, S.q.speech);
+}
+function hit(b){
+  if (performance.now() < S.lockUntil) return;
+  if (b.gold){
+    b.dead = true; burst(b.x, b.y, '#ffd23f', 30); A.sfxCoin(); A.sfxPop();
+    S.t = Math.min(ROUND, S.t + 5); toast('+٥ ثواني ⏱', 'good', 900); return;
+  }
+  if (b.fading) return;
+  if (b.value === S.q.ans){
+    b.dead = true; burst(b.x, b.y, b.color, 28); A.sfxPop();
+    S.streak++; S.best = Math.max(S.best, S.streak); S.correct++;
+    const pts = 10 * (S.streak >= 5 ? 3 : S.streak >= 3 ? 2 : 1); S.score += pts;
+    const pi = rnd(0,5);
+    A.sfxSuccess(S.streak >= 3);
+    toast(`${['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][pi]} +${ar(pts)}`, 'good', 900);
+    A.speak([A.praiseClip(pi)], 'كفو');
+    A.setIntensity(S.streak >= 5 ? 3 : S.streak >= 3 ? 2 : 1);
+    S.lockUntil = performance.now() + 950;
+    setTimeout(() => { if (S.running) nextQuestion(); }, 850);
+  } else {
+    b.wobble = 10; b.shrink = Math.max(.6, b.shrink - .15); setTimeout(()=> b.wobble = 0, 400);
+    A.sfxFail(); S.streak = 0; S.wrongTries++; A.setIntensity(1);
+    toast('جرّب مرة ثانية 💪', 'bad', 800);
+    if (S.wrongTries >= 2) balloons.forEach(x => { if (x.value === S.q.ans) x.hint = true; });
+  }
+  hud();
+}
+function hud(){
+  $('score').textContent = ar(S.score); $('correct').textContent = ar(S.correct);
+  $('streak').textContent = S.streak >= 2 ? `🔥 ${ar(S.streak)} ورا بعض` + (S.streak>=5 ? ' ×٣' : S.streak>=3 ? ' ×٢' : '') : '';
+}
+function toast(t, cls, ms){ const e = $('toast'); e.className = 'toast '+cls; e.textContent = t; requestAnimationFrame(()=>e.classList.add('show')); clearTimeout(e._h); e._h = setTimeout(()=>e.classList.remove('show'), ms); }
+
+function start(){
+  A.unlock();
+  Object.assign(S, {running:true, paused:false, t:ROUND, score:0, correct:0, total:0, streak:0, best:0});
+  balloons = []; parts = [];
+  ['start','end','pause'].forEach(id => $(id).classList.add('hidden'));
+  $('pauseBtn').style.display = $('muteBtn').style.display = 'block';
+  hud(); A.startMusic({level:1}); A.setIntensity(1);
+  A.speak(['start'], 'يلا نبدأ', () => { if (S.running) nextQuestion(); });
+}
+function end(){
+  S.running = false; A.stopMusic(); A.stopVoice();
+  $('pauseBtn').style.display = $('muteBtn').style.display = 'none'; $('q').classList.remove('show');
+  const acc = S.total ? S.correct / S.total : 0;
+  const s = S.correct >= 12 && acc > .7 ? 3 : S.correct >= 7 ? 2 : S.correct >= 3 ? 1 : 0;
+  $('endTitle').textContent = s >= 2 ? 'خرافي! 🎉' : 'خلص الوقت! ⏰';
+  $('endStars').textContent = '⭐'.repeat(s) + '☆'.repeat(3-s);
+  $('endScore').textContent = `فقّعت ${ar(S.correct)} جواب صح — ${ar(S.score)} نقطة`;
+  $('endBest').textContent = S.best >= 2 ? `أطول سلسلة: ${ar(S.best)} صح ورا بعض 🔥` : '';
+  $('end').classList.remove('hidden');
+  if (s >= 2) A.sfxFanfare(); else A.sfxFail();
+  setTimeout(() => A.speak(['got', ...A.numClips(S.correct), '|', s>=2 ? 'endgood' : 'endagain'], `جبت ${S.correct}`), s>=2 ? 2600 : 900);
+}
+
+// ---------------- Input ----------------
+cv.addEventListener('pointerdown', e => {
+  if (!S.running || S.paused) return;
+  const px = e.clientX, py = e.clientY, time = performance.now()/1000;
+  // top-most balloon first
+  for (let i = balloons.length-1; i >= 0; i--){
+    const b = balloons[i]; if (b.dead) continue;
+    const bx = b.x + Math.sin(time*1.6 + b.sway)*6;
+    const dx = (px - bx)/(b.r*.95), dy = (py - b.y)/(b.r*1.1);
+    if (dx*dx + dy*dy < 1.25){ hit(b); return; }
+  }
+});
+document.querySelectorAll('#ops .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#ops .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.op = b.dataset.op; });
+document.querySelectorAll('#lvs .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#lvs .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.lv = +b.dataset.lv; });
+$('go').onclick = start; $('again').onclick = start;
+$('menu').onclick = () => { $('end').classList.add('hidden'); $('start').classList.remove('hidden'); };
+$('pauseBtn').onclick = () => { S.paused = true; A.stopMusic(); A.stopVoice(); $('pause').classList.remove('hidden'); };
+$('resume').onclick = () => { S.paused = false; $('pause').classList.add('hidden'); A.startMusic({level:1}); A.setIntensity(S.streak>=5?3:S.streak>=3?2:1); };
+$('home').onclick = () => { S.running = false; S.paused = false; A.stopMusic(); $('pause').classList.add('hidden'); $('q').classList.remove('show'); $('pauseBtn').style.display = $('muteBtn').style.display = 'none'; balloons = []; $('start').classList.remove('hidden'); };
+$('muteBtn').onclick = () => { A.setMuted(!A.isMuted()); $('muteBtn').textContent = A.isMuted() ? '🔇' : '🔊'; };
+
+// ---------------- Loop ----------------
+let last = performance.now(), lastTick = 0;
+function loop(now){
+  const dt = Math.min((now - last)/1000, .05); last = now; const time = now/1000;
+  g.drawImage(scenery, 0, 0, W, H);
+  for (const c of clouds){
+    c.x += c.v*dt; if (c.x > 1.2) c.x = -.2;
+    g.fillStyle = 'rgba(255,255,255,.85)'; const cx = c.x*W, cy = c.y*H, s = c.s*40;
+    g.beginPath(); g.arc(cx, cy, s, 0, 7); g.arc(cx+s*.9, cy+s*.2, s*.8, 0, 7); g.arc(cx-s*.9, cy+s*.25, s*.7, 0, 7); g.fill();
+  }
+  const active = S.running && !S.paused;
+  if (active){
+    S.t -= dt;
+    if (S.t <= 10 && Math.floor(S.t) !== lastTick){ lastTick = Math.floor(S.t); A.sfxTick(); }
+    if (S.t <= 0){ S.t = 0; end(); }
+    for (const b of balloons) b.y -= b.vy * dt;
+    balloons = balloons.filter(b => !b.dead && b.y > -b.r*3);
+    if (S.q && performance.now() > S.lockUntil) fillBalloons();
+    $('time').style.width = (S.t/ROUND*100) + '%';
+  }
+  for (const b of balloons) drawBalloon(b, time);
+  for (let i=parts.length-1;i>=0;i--){
+    const p = parts[i]; p.life -= dt; p.vy += 700*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.rot += dt*8;
+    if (p.life <= 0){ parts.splice(i,1); continue; }
+    g.save(); g.globalAlpha = Math.min(1, p.life*1.5); g.translate(p.x,p.y); g.rotate(p.rot); g.fillStyle = p.color; g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6); g.restore();
+  }
+  requestAnimationFrame(loop);
+}
+resize();
+A.loadVoice('../audio');
+requestAnimationFrame(loop);
+// idle balloons behind the menu
+for (let i=0;i<5;i++) balloons.push({x:Math.random()*innerWidth, y:innerHeight*Math.random(), r:radius(), value:rnd(1,9), color:COLORS[i], vy:30, sway:i, wobble:0, shrink:1});
+setInterval(() => { if (!S.running && balloons.length < 6) balloons.push({x:Math.random()*W, y:H+60, r:radius(), value:rnd(1,9), color:COLORS[rnd(0,6)], vy:30+Math.random()*20, sway:Math.random()*6, wobble:0, shrink:1}); }, 1500);
+// idle balloons also need to move while on the menu
+setInterval(() => { if (!S.running) for (const b of balloons) b.y -= b.vy*0.05; balloons = balloons.filter(b => b.y > -b.r*3); }, 50);
+</script>
+</body>
+</html>

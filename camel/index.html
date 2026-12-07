@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffb36b">
+<title>جمّول الجوعان | Nexora Learn</title>
+<meta name="claude:search" content="Calm Arabic kids learning game: a cute hungry camel in the Saudi desert asks a math or number question, and the child feeds it the date fruit that shows the right answer until its belly is full. No timer, gentle hints, Gulf-style music. Similar to feed-the-monster style learning games.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#3b2412;--card:#fffaf0;--green:#2fbf71;--red:#e85d4f;--gold:#ffc83d;--shadow:0 6px 0 rgba(80,40,0,.18)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:var(--ink);touch-action:manipulation}
+  body{background:linear-gradient(180deg,#ffcf8a 0%,#ffb36b 38%,#f6a35e 55%,#f2c27d 56%,#e9b06a 100%)}
+  .scene{position:fixed;inset:0;overflow:hidden}
+  .sun{position:absolute;width:26vmin;height:26vmin;border-radius:50%;background:radial-gradient(circle,#fff6c2,#ffd36b 60%,rgba(255,200,90,0) 72%);top:8vh;left:8vw}
+  .dunes{position:absolute;left:0;right:0;bottom:0;height:52vh}
+  .tent{position:absolute;right:4vw;bottom:44vh;width:30vmin}
+  .palm{position:absolute;left:3vw;bottom:42vh;width:18vmin}
+
+  .stage{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto auto;justify-items:center;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 14px)}
+  .top{width:100%;display:flex;justify-content:space-between;align-items:center}
+  .btn-round{width:44px;height:44px;border-radius:12px;border:0;background:var(--card);box-shadow:var(--shadow);font-size:18px;font-weight:800;cursor:pointer;visibility:hidden}
+  .belly{display:flex;gap:3px;background:var(--card);padding:5px 10px;border-radius:16px;box-shadow:var(--shadow)}
+  .belly span{width:18px;height:22px;border-radius:50%;background:#e8d9c4;transition:background .3s,transform .3s}
+  .belly span.on{background:radial-gradient(circle at 35% 30%,#c77b3c,#6b3410 70%);transform:scale(1.15)}
+
+  .camelWrap{position:relative;align-self:end;width:min(78vw,52vh);margin-bottom:-2vh}
+  .bubble{position:absolute;top:-4%;left:50%;transform:translateX(-62%) scale(0);background:#fff;border-radius:22px;padding:6px 20px 2px;font-size:clamp(28px,8vw,44px);font-weight:800;box-shadow:var(--shadow);white-space:nowrap;transition:transform .3s cubic-bezier(.3,1.6,.5,1);z-index:3}
+  .bubble.show{transform:translateX(-62%) scale(1)}
+  .bubble::after{content:"";position:absolute;bottom:-14px;right:22%;border:10px solid transparent;border-top:16px solid #fff}
+  .bubble small{display:block;font-size:14px;opacity:.55;margin-bottom:-6px;text-align:center}
+  svg.camel{width:100%;display:block;overflow:visible}
+  .camel .body{animation:breathe 3s ease-in-out infinite;transform-origin:50% 80%}
+  .camel .head{transform-origin:310px 120px;transition:transform .3s}
+  .camel .jaw{transform-origin:356px 100px}
+  .camel.chew .jaw{animation:chew .22s ease-in-out 6}
+  .camel.no .head{animation:no .5s ease-in-out}
+  .camel.happy .head{animation:nod .4s ease-in-out 2}
+  .camel.dance{animation:dance .45s ease-in-out infinite}
+  .camel .eyeLid{animation:blink 4.5s infinite;transform-origin:368px 64px}
+  .camel.open .jaw{transform:rotate(18deg)}
+  @keyframes breathe{50%{transform:scaleY(1.02)}}
+  @keyframes chew{50%{transform:rotate(14deg)}}
+  @keyframes no{20%{transform:rotate(-9deg)}40%{transform:rotate(9deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(5deg)}}
+  @keyframes nod{50%{transform:rotate(8deg) translateY(4px)}}
+  @keyframes dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-12px) rotate(-3deg)}75%{transform:translateY(-12px) rotate(3deg)}}
+  @keyframes blink{0%,94%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+
+  .msg{min-height:34px;font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(90,40,0,.35);text-align:center}
+  .tray{position:relative;display:flex;gap:clamp(8px,3vw,18px);justify-content:center;align-items:center;padding:14px 18px 18px;border-radius:50%/40%;background:radial-gradient(ellipse at 50% 35%,#f7d36a,#d9a520 70%,#a8790e);box-shadow:0 8px 0 #8a6208, inset 0 -6px 0 rgba(0,0,0,.12);min-width:min(92vw,460px)}
+  .date{position:relative;width:clamp(62px,19vw,92px);height:clamp(76px,23vw,112px);border:0;padding:0;background:none;cursor:grab;touch-action:none;transition:transform .15s}
+  .date svg{width:100%;height:100%;filter:drop-shadow(0 4px 0 rgba(60,25,0,.35))}
+  .date b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,7vw,36px);font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);padding-top:6%}
+  .date:active{transform:scale(1.08)}
+  .date.hint{animation:hint 1s ease-in-out infinite}
+  .date.gone{visibility:hidden}
+  @keyframes hint{50%{transform:translateY(-8px) scale(1.1);filter:drop-shadow(0 0 12px #fff)}}
+  .flyer{position:fixed;z-index:20;pointer-events:none;transition:transform .55s cubic-bezier(.5,-.3,.6,1),opacity .2s}
+  .heart{position:fixed;z-index:21;pointer-events:none;font-size:28px;animation:up 1.2s ease-out forwards}
+  @keyframes up{to{transform:translateY(-120px) scale(1.4);opacity:0}}
+
+  .screen{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(255,170,90,.55)}
+  .screen.hidden{display:none}
+  .panel{background:var(--card);border-radius:28px;padding:20px 18px;width:min(94vw,430px);box-shadow:0 12px 0 rgba(80,40,0,.2);text-align:center;max-height:94vh;overflow:auto}
+  .title{font-size:clamp(34px,10vw,46px);font-weight:800;line-height:1.05;color:#c2571a;text-shadow:0 4px 0 #f3c48f}
+  .sub{opacity:.75;margin:4px 0 10px}
+  .sec{font-weight:800;margin:10px 0 6px;text-align:right}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .chip{border:0;border-radius:14px;padding:8px 2px;font:800 16px 'Baloo Bhaijaan 2',sans-serif;background:#f6ead8;color:var(--ink);box-shadow:0 4px 0 #e0c9a6;cursor:pointer}
+  .chip b{display:block;font-size:22px;line-height:1.1}
+  .chip.on{background:var(--gold);box-shadow:0 4px 0 #d39b00}
+  .go{margin-top:16px;width:100%;border:0;border-radius:18px;padding:12px;font:800 26px 'Baloo Bhaijaan 2',sans-serif;color:#fff;background:var(--green);box-shadow:0 6px 0 #1f8f53;cursor:pointer}
+  .ghost{margin-top:10px;width:100%;border:0;border-radius:16px;padding:9px;font:800 17px 'Baloo Bhaijaan 2',sans-serif;background:#f6ead8;box-shadow:0 4px 0 #e0c9a6;cursor:pointer;color:var(--ink);text-decoration:none;display:block}
+  .go:active,.chip:active,.ghost:active{transform:translateY(3px)}
+  .help{font-size:13px;opacity:.6;margin-top:8px}
+  .stars{font-size:46px;letter-spacing:4px}
+  .big{font-size:22px;font-weight:800}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <div class="sun"></div>
+  <svg class="palm" viewBox="0 0 100 160"><path d="M52 160 Q58 100 50 52" stroke="#8a5a2b" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <g fill="#2f8f3e"><ellipse cx="30" cy="46" rx="30" ry="8" transform="rotate(20 30 46)"/><ellipse cx="72" cy="46" rx="30" ry="8" transform="rotate(-20 72 46)"/><ellipse cx="34" cy="36" rx="26" ry="7" transform="rotate(-25 34 36)"/><ellipse cx="68" cy="36" rx="26" ry="7" transform="rotate(25 68 36)"/><ellipse cx="50" cy="30" rx="8" ry="22"/></g>
+    <g fill="#b5651d"><circle cx="45" cy="56" r="4"/><circle cx="53" cy="58" r="4"/><circle cx="49" cy="63" r="4"/></g></svg>
+  <svg class="tent" viewBox="0 0 200 110"><path d="M5 105 L25 30 L100 12 L175 30 L195 105 Z" fill="#2b211c"/>
+    <g fill="#f3e6d0"><rect x="22" y="55" width="156" height="6"/><rect x="18" y="72" width="164" height="6"/></g>
+    <g fill="#b3261e"><path d="M30 55 l8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6 v6 H30z"/></g>
+    <path d="M80 105 L100 50 L120 105 Z" fill="#14100d"/><path d="M100 12 v-10" stroke="#2b211c" stroke-width="4"/></svg>
+  <svg class="dunes" viewBox="0 0 400 200" preserveAspectRatio="none"><path d="M0 60 Q80 20 160 55 T320 40 T400 50 V200 H0Z" fill="#f2c27d"/><path d="M0 110 Q100 70 210 105 T400 95 V200 H0Z" fill="#e9b06a"/></svg>
+</div>
+
+<div class="stage">
+  <div class="top">
+    <button class="btn-round" id="pauseBtn" aria-label="إيقاف">II</button>
+    <div class="belly" id="belly" title="بطن جمّول"></div>
+    <button class="btn-round" id="muteBtn" aria-label="الصوت">🔊</button>
+  </div>
+
+  <div class="camelWrap" id="camelWrap">
+    <div class="bubble" id="bubble"><small id="blbl">أبي التمرة اللي فيها</small><span id="qtext"></span></div>
+    <svg class="camel" id="camel" viewBox="0 0 420 300" aria-label="جمّول">
+      <!-- legs -->
+      <g fill="#c98a4b" stroke="#9b6431" stroke-width="3">
+        <rect x="110" y="190" width="22" height="95" rx="10"/><rect x="150" y="195" width="22" height="90" rx="10"/>
+        <rect x="235" y="190" width="22" height="95" rx="10"/><rect x="272" y="195" width="22" height="90" rx="10"/>
+      </g>
+      <g fill="#7a4b22"><ellipse cx="121" cy="287" rx="16" ry="7"/><ellipse cx="161" cy="287" rx="16" ry="7"/><ellipse cx="246" cy="287" rx="16" ry="7"/><ellipse cx="283" cy="287" rx="16" ry="7"/></g>
+      <g class="body">
+        <!-- tail -->
+        <path d="M70 150 Q48 175 58 205" stroke="#9b6431" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <!-- body + hump -->
+        <path d="M80 160 Q75 110 120 105 Q150 40 200 45 Q245 50 255 105 Q300 110 305 160 Q300 215 195 215 Q90 215 80 160 Z" fill="#dda15e" stroke="#9b6431" stroke-width="4"/>
+        <ellipse cx="185" cy="80" rx="40" ry="18" fill="#e9b877" opacity=".7"/>
+        <!-- Sadu saddle blanket -->
+        <g transform="translate(130 112)">
+          <rect width="120" height="62" rx="10" fill="#b3261e" stroke="#6e1712" stroke-width="3"/>
+          <rect y="22" width="120" height="18" fill="#1f1a17"/>
+          <g fill="#f3e6d0"><path d="M0 22 l10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9z"/><path d="M0 40 l10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9z"/></g>
+          <g fill="#ffc83d"><circle cx="15" cy="62" r="5"/><circle cx="45" cy="62" r="5"/><circle cx="75" cy="62" r="5"/><circle cx="105" cy="62" r="5"/></g>
+        </g>
+      </g>
+      <!-- neck + head -->
+      <g class="head">
+        <path d="M285 140 Q300 95 320 70 L348 78 Q330 110 318 160 Z" fill="#dda15e" stroke="#9b6431" stroke-width="4"/>
+        <ellipse cx="350" cy="72" rx="44" ry="30" fill="#dda15e" stroke="#9b6431" stroke-width="4"/>
+        <ellipse cx="332" cy="44" rx="9" ry="13" fill="#c98a4b" stroke="#9b6431" stroke-width="3" transform="rotate(-20 332 44)"/>
+        <g class="jaw"><path d="M356 86 Q380 104 398 92 Q394 108 370 110 Q352 106 350 92Z" fill="#c98a4b" stroke="#9b6431" stroke-width="3"/></g>
+        <ellipse cx="388" cy="80" rx="10" ry="8" fill="#e9b877"/><circle cx="392" cy="78" r="2.6" fill="#5a3517"/>
+        <circle cx="368" cy="62" r="9" fill="#fff"/><circle cx="371" cy="63" r="5.5" fill="#2b1a0e"/><circle cx="373" cy="61" r="1.8" fill="#fff"/>
+        <ellipse class="eyeLid" cx="368" cy="62" rx="10" ry="10" fill="#dda15e"/>
+        <path d="M358 50 Q368 45 378 50" stroke="#5a3517" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="380" cy="94" rx="7" ry="4" fill="#ff9a8b" opacity=".6"/>
+        <!-- little ghutra-style tassel -->
+        <path d="M318 46 q6 -18 26 -14" stroke="#b3261e" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </g>
+      <circle id="mouthPt" cx="384" cy="96" r="2" fill="none"/>
+    </svg>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <div class="tray" id="tray"></div>
+</div>
+
+<div class="screen" id="start">
+  <div class="panel">
+    <div class="title">جمّول الجوعان 🐪</div>
+    <div class="sub">جمّول جوعان! أكّله التمرة اللي فيها الجواب الصح لين يشبع.</div>
+    <div class="sec">وش نلعب؟</div>
+    <div class="grid" id="ops">
+      <button class="chip on" data-op="count"><b>١٢٣</b>الأرقام</button>
+      <button class="chip" data-op="add"><b>+</b>جمع</button>
+      <button class="chip" data-op="sub"><b>−</b>طرح</button>
+      <button class="chip" data-op="mul"><b>×</b>ضرب</button>
+      <button class="chip" data-op="div"><b>÷</b>قسمة</button>
+      <button class="chip" data-op="mix"><b>🎲</b>منوّع</button>
+    </div>
+    <div class="sec">المستوى</div>
+    <div class="grid" id="lvs">
+      <button class="chip on" data-lv="1">سهل</button>
+      <button class="chip" data-lv="2">متوسط</button>
+      <button class="chip" data-lv="3">صعب</button>
+    </div>
+    <button class="go" id="go">يلا نأكّل جمّول ▶</button>
+    <a class="ghost" href="../games/">↩ كل الألعاب</a>
+    <div class="help">اضغط على التمرة أو اسحبها لفم جمّول · بدون وقت، خذ راحتك 😊<br>الصوت مولّد بواسطة ElevenLabs</div>
+  </div>
+</div>
+
+<div class="screen hidden" id="pause">
+  <div class="panel"><div class="title" style="font-size:36px">استراحة ☕</div>
+    <button class="go" id="resume">كمّل ▶</button>
+    <button class="ghost" id="home">القائمة</button>
+  </div>
+</div>
+
+<div class="screen hidden" id="end">
+  <div class="panel">
+    <div class="title" style="font-size:38px">جمّول شبع! 🐪💛</div>
+    <div class="stars" id="endStars"></div>
+    <div class="big" id="endScore"></div>
+    <div class="sub" id="endMsg"></div>
+    <button class="go" id="again">نأكّله مرة ثانية 🔁</button>
+    <button class="ghost" id="menu">غيّر اللعبة أو المستوى</button>
+  </div>
+</div>
+
+<template id="dateTpl">
+  <svg viewBox="0 0 60 76"><path d="M30 8 C10 8 5 30 6 46 C8 66 20 74 30 74 C40 74 52 66 54 46 C55 30 50 8 30 8Z" fill="url(#dg)" stroke="#4a210a" stroke-width="2.5"/>
+    <path d="M30 8 q-2 -6 4 -7" stroke="#6b4a1f" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="21" cy="28" rx="5" ry="10" fill="#fff" opacity=".22" transform="rotate(15 21 28)"/>
+    <defs><radialGradient id="dg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#c77b3c"/><stop offset=".6" stop-color="#7a3a12"/><stop offset="1" stop-color="#4f2208"/></radialGradient></defs></svg>
+</template>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js';
+const {ar, rnd} = A;
+const $ = id => document.getElementById(id);
+const FULL = 10;
+const S = { op:'count', lv:1, running:false, paused:false, fed:0, firstTry:0, tries:0, q:null, busy:false };
+const camel = $('camel');
+
+function buildBelly(){ $('belly').innerHTML = Array.from({length:FULL}, (_,i) => `<span class="${i<S.fed?'on':''}"></span>`).join(''); }
+function setMsg(t){ $('msg').textContent = t || ''; }
+function anim(cls, ms){ camel.classList.remove(cls); void camel.getBoundingClientRect(); camel.classList.add(cls); setTimeout(()=>camel.classList.remove(cls), ms); }
+
+function nextQuestion(){
+  S.q = A.makeQuestion(S.op, S.lv, 4); S.tries = 0; S.busy = false;
+  $('qtext').textContent = S.q.text;
+  $('blbl').textContent = S.q.op === 'count' ? 'أبي التمرة اللي فيها' : 'كم تطلع؟';
+  $('bubble').classList.add('show');
+  setMsg('');
+  const tray = $('tray'); tray.innerHTML = '';
+  S.q.options.forEach(v => {
+    const b = document.createElement('button'); b.className = 'date'; b.dataset.v = v;
+    b.setAttribute('aria-label', `تمرة ${v}`);
+    b.innerHTML = $('dateTpl').innerHTML + `<b>${ar(v)}</b>`;
+    attachDrag(b); tray.appendChild(b);
+  });
+  camel.classList.add('open'); setTimeout(()=>camel.classList.remove('open'), 700);
+  A.speak(S.q.clips, S.q.speech);
+}
+
+function mouthRect(){ return $('mouthPt').getBoundingClientRect(); }
+function feed(btn){
+  if (S.busy || !S.running || S.paused) return;
+  S.busy = true; S.tries++;
+  const v = +btn.dataset.v, ok = v === S.q.ans;
+  const r = btn.getBoundingClientRect(), m = mouthRect();
+  const fly = btn.cloneNode(true); fly.className = 'date flyer';
+  Object.assign(fly.style, {left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+  document.body.appendChild(fly); btn.classList.add('gone');
+  camel.classList.add('open'); A.sfxWhoosh();
+  requestAnimationFrame(() => { fly.style.transform = `translate(${m.left - r.left - r.width/2}px, ${m.top - r.top - r.height/2}px) scale(.35)`; });
+  setTimeout(() => {
+    camel.classList.remove('open');
+    if (ok){
+      fly.remove(); A.sfxChomp(); anim('chew', 1400);
+      S.fed++; if (S.tries === 1) S.firstTry++;
+      buildBelly(); hearts(m);
+      const pi = rnd(0,5);
+      setMsg(['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][pi] + ' 😋');
+      setTimeout(() => { A.sfxSuccess(S.fed % 5 === 0); A.speak([A.praiseClip(pi)], 'كفو'); }, 350);
+      A.setIntensity(S.fed >= 9 ? 3 : S.fed >= 6 ? 2 : S.fed >= 3 ? 1 : 0);
+      $('bubble').classList.remove('show');
+      setTimeout(() => { if (S.fed >= FULL) finish(); else nextQuestion(); }, 1900);
+    } else {
+      anim('no', 600); A.sfxFail();
+      // the date bounces back to the tray
+      fly.style.transition = 'transform .45s cubic-bezier(.3,1.4,.5,1)'; fly.style.transform = 'translate(0,0) scale(1)';
+      setTimeout(() => { fly.remove(); btn.classList.remove('gone'); S.busy = false; }, 470);
+      if (S.tries >= 2){
+        setMsg('شوف التمرة اللي تلمع ✨');
+        document.querySelectorAll('.date').forEach(d => { if (+d.dataset.v === S.q.ans) d.classList.add('hint'); });
+        A.speak(['wrong', ...A.numClips(S.q.ans)], `ولا يهمك، الجواب الصح ${S.q.ans}`);
+      } else setMsg('لا لا، مو هذي 🙈 جرّب مرة ثانية');
+    }
+  }, 600);
+}
+function hearts(m){
+  for (let i=0;i<4;i++){ const h = document.createElement('div'); h.className = 'heart'; h.textContent = ['💛','😋','⭐','💛'][i];
+    h.style.left = (m.left - 20 + (i-1.5)*26) + 'px'; h.style.top = (m.top - 30) + 'px'; h.style.animationDelay = (i*0.1)+'s';
+    document.body.appendChild(h); setTimeout(()=>h.remove(), 1500); }
+}
+// tap to feed, or drag the date to the camel
+function attachDrag(btn){
+  let sx, sy, moved = false, ghost = null;
+  btn.addEventListener('pointerdown', e => { if (S.busy) return; sx = e.clientX; sy = e.clientY; moved = false; btn.setPointerCapture(e.pointerId); });
+  btn.addEventListener('pointermove', e => {
+    if (sx === undefined) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx,dy) > 10) moved = true;
+    if (moved) btn.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`;
+  });
+  btn.addEventListener('pointerup', e => {
+    if (sx === undefined) return;
+    const wasMoved = moved; sx = undefined; btn.style.transform = '';
+    if (!wasMoved){ feed(btn); return; }
+    const c = $('camelWrap').getBoundingClientRect();
+    if (e.clientY < c.bottom && e.clientY > c.top - 40) feed(btn);
+  });
+  btn.addEventListener('pointercancel', () => { sx = undefined; btn.style.transform = ''; });
+}
+
+function start(){
+  A.unlock();
+  Object.assign(S, {running:true, paused:false, fed:0, firstTry:0, busy:false});
+  ['start','end','pause'].forEach(id => $(id).classList.add('hidden'));
+  $('pauseBtn').style.visibility = $('muteBtn').style.visibility = 'visible';
+  camel.classList.remove('dance'); buildBelly();
+  A.startMusic({calm:true, level:0}); A.setIntensity(0);
+  A.speak(['start'], 'يلا نبدأ', () => { if (S.running) nextQuestion(); });
+}
+function finish(){
+  S.running = false; $('bubble').classList.remove('show'); $('tray').innerHTML = '';
+  camel.classList.add('dance'); setMsg('شبعت! شكراً لك يا بطل 💛');
+  A.sfxFanfare();
+  setTimeout(() => {
+    A.stopMusic(); camel.classList.remove('dance');
+    const s = S.firstTry >= 9 ? 3 : S.firstTry >= 6 ? 2 : 1;
+    $('endStars').textContent = '⭐'.repeat(s) + '☆'.repeat(3-s);
+    $('endScore').textContent = `${ar(S.firstTry)} من ${ar(FULL)} من أول محاولة`;
+    $('endMsg').textContent = s===3 ? 'جمّول يقول: أنت أحسن صديق! جرّب مستوى أصعب 🚀' : s===2 ? 'شغل نظيف! جمّول مبسوط منك 😄' : 'جمّول شبع بفضلك! كل مرة تصير أشطر 🌱';
+    $('end').classList.remove('hidden');
+    A.speak(['got', ...A.numClips(S.firstTry), 'from', ...A.numClips(FULL), '|', s>=2 ? 'endgood' : 'endagain'], `جبت ${S.firstTry} من ${FULL}`);
+  }, 3200);
+}
+
+document.querySelectorAll('#ops .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#ops .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.op = b.dataset.op; });
+document.querySelectorAll('#lvs .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#lvs .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.lv = +b.dataset.lv; });
+$('go').onclick = start; $('again').onclick = start;
+$('menu').onclick = () => { $('end').classList.add('hidden'); $('start').classList.remove('hidden'); };
+$('pauseBtn').onclick = () => { S.paused = true; A.stopMusic(); A.stopVoice(); $('pause').classList.remove('hidden'); };
+$('resume').onclick = () => { S.paused = false; $('pause').classList.add('hidden'); A.startMusic({calm:true}); A.setIntensity(S.fed >= 9 ? 3 : S.fed >= 6 ? 2 : S.fed >= 3 ? 1 : 0); };
+$('home').onclick = () => { S.running = false; S.paused = false; A.stopMusic(); $('pause').classList.add('hidden'); $('bubble').classList.remove('show'); $('tray').innerHTML=''; $('pauseBtn').style.visibility = $('muteBtn').style.visibility = 'hidden'; $('start').classList.remove('hidden'); };
+$('muteBtn').onclick = () => { A.setMuted(!A.isMuted()); $('muteBtn').textContent = A.isMuted() ? '🔇' : '🔊'; };
+
+buildBelly();
+A.loadVoice('../audio');
+</script>
+</body>
+</html>
