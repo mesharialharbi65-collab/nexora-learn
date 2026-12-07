@@ -170,10 +170,10 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js';
-import * as EN from '../shared/en-voice.js';
-import { UNITS, PREPS, fullSentence, prepSentence } from '../shared/sg1.js';
-import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js';
+import * as A from '../shared/nx-audio.js?v=5';
+import * as EN from '../shared/en-voice.js?v=5';
+import { UNITS, PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=5';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=5';
 const $ = id => document.getElementById(id);
 $('mcss').textContent = MASCOT_CSS;
 ['homeMascot','lsMascot','doneMascot'].forEach(id => $(id).innerHTML = MASCOT);

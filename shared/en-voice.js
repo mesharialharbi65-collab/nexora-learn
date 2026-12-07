@@ -2,8 +2,8 @@
 // 1) a recorded clip in audio/en/<id>.mp3 if the manifest lists it (studio-quality, same voice everywhere)
 // 2) otherwise the clearest American voice the device has (Edge "Aria/Jenny Natural", Chrome "Google US English", iPhone "Samantha")
 // Every call says exactly the text it is given — an option says itself, never the answer.
-import * as A from './nx-audio.js';
-import { clipId } from './sg1.js';
+import * as A from './nx-audio.js?v=5';
+import { clipId } from './sg1.js?v=5';
 
 let manifest = new Set(), base = '../audio/en';
 const buffers = new Map();

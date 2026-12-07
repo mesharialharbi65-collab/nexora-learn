@@ -94,7 +94,7 @@
 </main>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js';
+import * as A from '../shared/nx-audio.js?v=5';
 const $ = id => document.getElementById(id), ar = n => A.ar(n).replace('.', '٫');
 A.loadVoice('../audio');
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
