@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#123b5c">
+<title>مختبر نكسورا | Nexora Learn</title>
+<meta name="claude:search" content="Interactive Arabic science lab for students with two simulations: heat and cool water to watch particles change between ice, liquid and steam, and drop everyday objects into fresh or salty water to predict whether they float or sink by density. Guided challenges with sound. Similar to interactive physics and chemistry simulations.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#10263a;--card:#fff;--blue:#1d7fd8;--green:#2fbf71;--red:#ef5350;--gold:#ffc83d;--line:#dbe7f0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;min-height:100%;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:var(--ink);background:#eef5fb}
+  button{font-family:inherit;cursor:pointer}
+  header{background:linear-gradient(135deg,#123b5c,#1d7fd8);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 14px;text-align:center}
+  header h1{margin:0;font-size:clamp(30px,8vw,42px);line-height:1.1}
+  header p{margin:2px 0 10px;opacity:.85}
+  .tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .tabs button{border:0;border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;background:rgba(255,255,255,.18);color:#fff}
+  .tabs button.on{background:#fff;color:var(--ink)}
+  main{max-width:860px;margin:0 auto;padding:14px 12px calc(env(safe-area-inset-bottom) + 20px)}
+  .sim{display:none}.sim.on{display:block}
+  .challenge{background:#fff8e1;border:2px solid #ffe2a1;border-radius:18px;padding:10px 14px;font-weight:800;font-size:18px;display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .challenge .ok{margin-inline-start:auto;font-size:22px}
+  .row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:stretch}
+  @media (max-width:560px){.row{grid-template-columns:minmax(0,1fr) 84px}}
+  .box{background:#fff;border-radius:22px;box-shadow:0 6px 0 var(--line);padding:12px;position:relative}
+  canvas{width:100%;display:block;border-radius:14px}
+  .thermo{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+  .tube{position:relative;flex:1;width:28px;min-height:220px;background:#f1f5f8;border:3px solid #c9d6df;border-radius:16px;overflow:hidden}
+  .tube i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ff8a65,#e53935);transition:height .2s}
+  .bulb{width:44px;height:44px;border-radius:50%;background:#e53935;border:3px solid #c9d6df;margin-top:-14px}
+  .temp{font-weight:800;font-size:20px;direction:ltr}
+  .ctrl{margin-top:12px;display:flex;gap:10px;align-items:center}
+  .ctrl input{flex:1;accent-color:#e53935;height:30px}
+  .btn{border:0;border-radius:14px;padding:10px 16px;font-weight:800;font-size:18px;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2);min-width:54px}
+  .btn.cold{background:#1d7fd8}.btn.hot{background:#e53935}
+  .state{position:absolute;top:18px;right:18px;background:rgba(255,255,255,.92);border-radius:12px;padding:2px 12px;font-weight:800;font-size:20px}
+  .fact{margin-top:10px;background:#e9f5ff;border-radius:14px;padding:8px 12px;font-weight:600}
+
+  .tank{position:relative;height:clamp(300px,52vh,420px);border-radius:18px;overflow:hidden;background:linear-gradient(#f6fbff 0 22%,#9fd3f7 22%,#4ea7e3 100%)}
+  .tank.salt{background:linear-gradient(#f6fbff 0 22%,#b7e3d5 22%,#4fb39a 100%)}
+  .surface{position:absolute;left:0;right:0;top:22%;height:4px;background:rgba(255,255,255,.7)}
+  .obj{position:absolute;left:50%;top:4%;transform:translateX(-50%);font-size:clamp(48px,12vw,70px);transition:top 1.4s cubic-bezier(.4,.1,.4,1);line-height:1}
+  .objs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+  .objs button{border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;background:#fff;padding:6px 2px;font-weight:800;font-size:14px}
+  .objs button b{display:block;font-size:30px}
+  .objs button.on{border-color:var(--gold);background:#fff8e1}
+  .liquids{display:flex;gap:8px;margin-top:10px}
+  .liquids button{flex:1;border:0;border-radius:14px;padding:8px;font-weight:800;background:#e9f5ff;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+  .liquids button.on{background:var(--blue);color:#fff}
+  .predict{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .predict button{border:0;border-radius:16px;padding:12px;font-weight:800;font-size:20px;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+  .predict .f{background:#2a9d8f}.predict .s{background:#8d5ad6}
+  .predict button:disabled{opacity:.5}
+  .result{margin-top:10px;border-radius:14px;padding:10px 12px;font-weight:700;display:none}
+  .result.on{display:block}.result.good{background:#e8f8ef}.result.bad{background:#fdecea}
+  .score{font-weight:800;text-align:center;margin-top:8px}
+  .back{display:block;text-align:center;font-weight:800;color:var(--blue);text-decoration:none;margin-top:16px}
+  .note{font-size:12px;opacity:.6;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>مختبر نكسورا 🔬</h1>
+  <p>جرّب بنفسك وشوف العلوم قدام عينك</p>
+  <div class="tabs"><button class="on" data-t="matter">🧊 حالات المادة</button><button data-t="float">🛟 يطفو أو يغطس؟</button></div>
+</header>
+<main>
+  <!-- ========== STATES OF MATTER ========== -->
+  <section class="sim on" id="matter">
+    <div class="challenge"><span>🎯</span><span id="mTask"></span><span class="ok" id="mOk"></span></div>
+    <div class="row">
+      <div class="box"><canvas id="cv" width="600" height="420" aria-label="جزيئات الماء داخل الكأس"></canvas><div class="state" id="state"></div></div>
+      <div class="box thermo"><div class="tube"><i id="merc"></i></div><div class="bulb"></div><div class="temp" id="tempTxt"></div></div>
+    </div>
+    <div class="ctrl"><button class="btn cold" id="cool" aria-label="تبريد">❄️</button><input type="range" id="temp" min="-30" max="130" value="25" aria-label="درجة الحرارة"><button class="btn hot" id="heat" aria-label="تسخين">🔥</button></div>
+    <div class="fact" id="mFact"></div>
+  </section>
+
+  <!-- ========== FLOAT OR SINK ========== -->
+  <section class="sim" id="float">
+    <div class="challenge"><span>🎯</span><span>اختر جسم، توقّع: يطفو ولا يغطس؟ وبعدين شوف النتيجة!</span></div>
+    <div class="box"><div class="tank" id="tank"><div class="surface"></div><div class="obj" id="obj">🪵</div></div></div>
+    <div class="liquids"><button class="on" data-l="1">💧 ماء عذب</button><button data-l="1.2">🧂 ماء مالح جدًا</button></div>
+    <div class="objs" id="objs"></div>
+    <div class="predict"><button class="f" id="pF">🛟 يطفو</button><button class="s" id="pS">⚓ يغطس</button></div>
+    <div class="result" id="res"></div>
+    <div class="score" id="fScore"></div>
+  </section>
+
+  <a class="back" href="../games/">↩ كل الألعاب</a>
+  <div class="note">القيم تقريبية للتعليم · الصوت مولّد بواسطة ElevenLabs</div>
+</main>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js';
+const $ = id => document.getElementById(id), ar = A.ar;
+A.loadVoice('../audio');
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  A.unlock(); document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.sim').forEach(s => s.classList.toggle('on', s.id === b.dataset.t));
+});
+
+// =================== STATES OF MATTER ===================
+const cv = $('cv'), g = cv.getContext('2d');
+const W = cv.width, H = cv.height, N = 42, R = 13;
+const BEAKER = {x:150, y:40, w:300, h:340};
+const parts = [];
+for (let i=0;i<N;i++){ const col = i % 7, row = Math.floor(i/7); parts.push({hx: BEAKER.x + 45 + col*35, hy: BEAKER.y + BEAKER.h - 30 - row*30, x:0, y:0, vx:0, vy:0}); }
+parts.forEach(p => { p.x = p.hx; p.y = p.hy; });
+let T = 25;
+const stateOf = t => t <= 0 ? 'solid' : t < 100 ? 'liquid' : 'gas';
+const NAMES = {solid:'صلب: جليد 🧊', liquid:'سائل: ماء 💧', gas:'غاز: بخار ☁️'};
+const FACTS = {
+  solid:'في الحالة الصلبة الجزيئات مترابطة بقوة وتهتز في مكانها، عشان كذا للجليد شكل ثابت. الماء يتجمد عند صفر درجة سيليزية.',
+  liquid:'في الحالة السائلة الجزيئات قريبة من بعض لكنها تتحرك وتنزلق، عشان كذا الماء ياخذ شكل الإناء.',
+  gas:'في الحالة الغازية الجزيئات متباعدة وسريعة جدًا وتنتشر في كل المكان. الماء يغلي عند ١٠٠ درجة سيليزية عند مستوى سطح البحر.'
+};
+const TASKS = [
+  {t:'سخّن الماء لين يغلي ويصير بخار', want:'gas'},
+  {t:'برّد الماء لين يصير جليد', want:'solid'},
+  {t:'رجّعه سائل: بين الصفر والمية', want:'liquid'},
+  {t:'خلّه يغلي مرة ثانية 🔥', want:'gas'}
+];
+let task = 0, lastState = stateOf(T);
+function setTask(){ $('mTask').textContent = task < TASKS.length ? TASKS[task].t : 'أبدعت! خلّصت كل التحديات 🏆 جرّب براحتك'; $('mOk').textContent = ''; }
+function setT(v){
+  T = Math.max(-30, Math.min(130, v)); $('temp').value = T;
+  $('tempTxt').textContent = ar(Math.round(T)) + '°C';
+  $('merc').style.height = ((T + 30) / 160 * 100) + '%';
+  const st = stateOf(T);
+  $('state').textContent = NAMES[st]; $('mFact').textContent = FACTS[st];
+  if (st !== lastState){
+    lastState = st; A.sfxWhoosh();
+    if (task < TASKS.length && TASKS[task].want === st){
+      $('mOk').textContent = '✅'; A.sfxSuccess(task === TASKS.length-1); A.speak([A.praiseClip(task)], 'كفو');
+      task++; setTimeout(setTask, 1600);
+      if (task === TASKS.length) setTimeout(() => A.sfxFanfare(), 900);
+    }
+  }
+}
+$('temp').oninput = e => { A.unlock(); setT(+e.target.value); };
+let holdT = null;
+const hold = d => () => { A.unlock(); clearInterval(holdT); holdT = setInterval(() => setT(T + d), 60); };
+['heat','cool'].forEach(id => { const b = $(id), d = id==='heat' ? 1.5 : -1.5;
+  b.addEventListener('pointerdown', hold(d)); ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => clearInterval(holdT))); });
+
+function stepMatter(){
+  const st = stateOf(T), speed = st === 'solid' ? 0 : st === 'liquid' ? 1.2 + T/60 : 4 + (T-100)/10;
+  g.clearRect(0,0,W,H);
+  // beaker
+  g.fillStyle = '#f4f9fd'; g.fillRect(BEAKER.x, BEAKER.y, BEAKER.w, BEAKER.h);
+  g.strokeStyle = '#9fb7c9'; g.lineWidth = 6; g.beginPath(); g.moveTo(BEAKER.x, BEAKER.y-10); g.lineTo(BEAKER.x, BEAKER.y+BEAKER.h); g.lineTo(BEAKER.x+BEAKER.w, BEAKER.y+BEAKER.h); g.lineTo(BEAKER.x+BEAKER.w, BEAKER.y-10); g.stroke();
+  // burner glow
+  if (T > 40){ g.fillStyle = `rgba(255,120,40,${Math.min(.8,(T-40)/100)})`; g.beginPath(); g.ellipse(W/2, H-12, 120, 14, 0, 0, Math.PI*2); g.fill(); }
+  const minX = BEAKER.x + R + 3, maxX = BEAKER.x + BEAKER.w - R - 3, maxY = BEAKER.y + BEAKER.h - R - 3;
+  const minY = st === 'gas' ? R + 2 : BEAKER.y + R + 3;
+  for (const p of parts){
+    if (st === 'solid'){
+      const jig = Math.max(0.6, (T + 30) / 12);
+      p.x += (p.hx - p.x) * .2 + (Math.random()-.5) * jig; p.y += (p.hy - p.y) * .2 + (Math.random()-.5) * jig; p.vx = p.vy = 0;
+    } else {
+      p.vx += (Math.random()-.5) * speed * .5; p.vy += (Math.random()-.5) * speed * .5 + (st === 'liquid' ? .35 : 0);
+      const v = Math.hypot(p.vx, p.vy), max = speed * 1.6 + .5; if (v > max){ p.vx *= max/v; p.vy *= max/v; }
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < minX){ p.x = minX; p.vx = Math.abs(p.vx); } if (p.x > maxX){ p.x = maxX; p.vx = -Math.abs(p.vx); }
+      if (p.y > maxY){ p.y = maxY; p.vy = -Math.abs(p.vy) * (st==='liquid' ? .3 : 1); }
+      if (p.y < minY){ p.y = minY; p.vy = Math.abs(p.vy); }
+      if (st === 'gas' && (p.x < BEAKER.x || p.x > BEAKER.x + BEAKER.w)) { /* escaped steam drifts */ }
+    }
+  }
+  // simple separation so liquid particles don't overlap
+  if (st !== 'solid') for (let i=0;i<N;i++) for (let j=i+1;j<N;j++){
+    const a = parts[i], b = parts[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx,dy) || 1, min = R*2;
+    if (d < min){ const push = (min - d)/2, ux = dx/d, uy = dy/d; a.x -= ux*push; a.y -= uy*push; b.x += ux*push; b.y += uy*push; }
+  }
+  for (const p of parts){
+    const gr = g.createRadialGradient(p.x-4, p.y-4, 2, p.x, p.y, R);
+    const c = st === 'solid' ? ['#e6f6ff','#7cc4f0'] : st === 'liquid' ? ['#bfe6ff','#2f8fd8'] : ['#ffffff','#b9c6d1'];
+    gr.addColorStop(0, c[0]); gr.addColorStop(1, c[1]);
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, R, 0, Math.PI*2); g.fill();
+  }
+  if (st === 'solid'){ g.strokeStyle = 'rgba(80,150,200,.35)'; g.lineWidth = 2;
+    for (let i=0;i<N;i++){ if (i%7 !== 6){ g.beginPath(); g.moveTo(parts[i].x, parts[i].y); g.lineTo(parts[i+1].x, parts[i+1].y); g.stroke(); } if (i+7 < N){ g.beginPath(); g.moveTo(parts[i].x, parts[i].y); g.lineTo(parts[i+7].x, parts[i+7].y); g.stroke(); } } }
+  requestAnimationFrame(stepMatter);
+}
+setT(25); setTask(); stepMatter();
+
+// =================== FLOAT OR SINK ===================
+// approximate densities in g/cm³
+const OBJS = [
+  {n:'خشب', e:'🪵', d:0.5}, {n:'تفاحة', e:'🍎', d:0.8}, {n:'شمعة', e:'🕯️', d:0.9}, {n:'مكعب ثلج', e:'🧊', d:0.92},
+  {n:'بيضة', e:'🥚', d:1.03}, {n:'حجر', e:'🪨', d:2.6}, {n:'مسمار حديد', e:'🔩', d:7.9}, {n:'خاتم ذهب', e:'💍', d:19.3}
+];
+const F = { obj:0, liquid:1, busy:false, right:0, tries:0 };
+function buildObjs(){
+  $('objs').innerHTML = OBJS.map((o,i) => `<button class="${i===F.obj?'on':''}" data-i="${i}"><b>${o.e}</b>${o.n}</button>`).join('');
+  $('objs').querySelectorAll('button').forEach(b => b.onclick = () => { if (F.busy) return; F.obj = +b.dataset.i; reset(); buildObjs(); });
+}
+function reset(){ const o = $('obj'); o.style.transition = 'none'; o.style.top = '4%'; o.textContent = OBJS[F.obj].e; void o.offsetWidth; o.style.transition = ''; $('res').className = 'result'; $('pF').disabled = $('pS').disabled = false; }
+document.querySelectorAll('.liquids button').forEach(b => b.onclick = () => { if (F.busy) return; F.liquid = +b.dataset.l; document.querySelectorAll('.liquids button').forEach(x => x.classList.toggle('on', x === b)); $('tank').classList.toggle('salt', F.liquid > 1); reset(); });
+function predict(saysFloat){
+  if (F.busy) return; A.unlock(); F.busy = true; $('pF').disabled = $('pS').disabled = true;
+  const o = OBJS[F.obj], floats = o.d < F.liquid, ok = saysFloat === floats; F.tries++; if (ok) F.right++;
+  // surface line at 22% of the tank; a floating object sits with (density/liquid) of its height under water
+  const sub = Math.min(1, o.d / F.liquid);
+  $('obj').style.top = floats ? `calc(22% - ${Math.round((1-sub)*60)}px - 10px)` : 'calc(100% - 80px)';
+  A.sfxWhoosh();
+  setTimeout(() => {
+    const liq = F.liquid > 1 ? 'الماء المالح (حوالي ١٫٢ غ/سم³)' : 'الماء العذب (١ غ/سم³)';
+    const why = floats ? `كثافة ${o.n} (حوالي ${ar(o.d)} غ/سم³) أقل من كثافة ${liq}، عشان كذا ${floats?'يطفو':'يغطس'}.`
+                       : `كثافة ${o.n} (حوالي ${ar(o.d)} غ/سم³) أكبر من كثافة ${liq}، عشان كذا يغطس.`;
+    const egg = o.e === '🥚' ? (F.liquid > 1 ? ' جرّبها بالماء العذب: بتغطس!' : ' جرّب تحطها في الماء المالح جدًا: بتطفو! 😮') : '';
+    $('res').className = 'result on ' + (ok ? 'good' : 'bad');
+    $('res').textContent = (ok ? '✅ توقّعك صح! ' : '💡 قريب! ') + why + egg;
+    $('fScore').textContent = `توقعاتك الصح: ${ar(F.right)} من ${ar(F.tries)}`;
+    if (ok){ A.sfxSuccess(); A.speak([A.praiseClip(F.tries)], 'كفو'); } else { A.sfxFail(); A.speak(['tryagain'], 'جرّب مرة ثانية'); }
+    F.busy = false;
+  }, 1450);
+}
+$('pF').onclick = () => predict(true); $('pS').onclick = () => predict(false);
+buildObjs(); reset();
+</script>
+</body>
+</html>

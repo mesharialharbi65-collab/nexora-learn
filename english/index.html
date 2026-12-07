@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f9d74">
+<title>مشوار الإنجليزي | Nexora Learn</title>
+<meta name="claude:search" content="Bite-sized English lessons for Arabic-speaking students: a path of units for primary, intermediate and secondary levels with picture-to-word, listen-and-choose and build-the-sentence exercises, hearts, XP and a daily streak. Similar to popular language-learning apps.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#18323a;--green:#16a37a;--green2:#0e7f5e;--card:#fff;--line:#e3ecef;--red:#e5484d;--gold:#ffc83d}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:var(--ink);background:#f4fbf8;overflow:hidden}
+  button{font-family:inherit;cursor:pointer}
+  .en{font-family:'Nunito','Baloo Bhaijaan 2',sans-serif;direction:ltr;unicode-bidi:isolate}
+  .view{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 16px)}
+  .view.on{display:flex}
+  .top{width:min(96vw,560px);display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:18px}
+  .stat{display:flex;align-items:center;gap:4px;background:#fff;border-radius:14px;padding:3px 10px;box-shadow:0 3px 0 var(--line)}
+  h1{margin:8px 0 2px;font-size:clamp(32px,9vw,46px);color:var(--green2);text-align:center;line-height:1.05}
+  .tag{text-align:center;opacity:.7;margin-bottom:10px}
+  .stages{display:flex;gap:8px;margin:6px 0 10px}
+  .stages button{border:0;border-radius:14px;padding:8px 16px;font-weight:800;font-size:16px;background:#fff;box-shadow:0 4px 0 var(--line);color:var(--ink)}
+  .stages button.on{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green2)}
+  .path{display:flex;flex-direction:column;align-items:center;gap:22px;padding:16px 0 30px;width:min(96vw,560px)}
+  .unit{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .unit:nth-child(4n+2){transform:translateX(-70px)} .unit:nth-child(4n+4){transform:translateX(70px)}
+  .bubble{width:86px;height:86px;border-radius:50%;border:0;font-size:40px;background:var(--green);box-shadow:0 8px 0 var(--green2);display:flex;align-items:center;justify-content:center;position:relative}
+  .bubble.lock{background:#dfe6e9;box-shadow:0 8px 0 #c5cfd3;filter:grayscale(1)}
+  .bubble.done::after{content:'👑';position:absolute;top:-12px;right:-6px;font-size:28px}
+  .unit span{font-weight:800;background:#fff;border-radius:12px;padding:0 10px;box-shadow:0 3px 0 var(--line)}
+  .back{display:block;text-align:center;font-weight:800;color:var(--green2);text-decoration:none;margin:4px 0 10px}
+
+  /* lesson */
+  .lhead{width:min(96vw,620px);display:flex;align-items:center;gap:10px}
+  .x{border:0;background:none;font-size:26px;color:#9aa9ad}
+  .prog{flex:1;height:16px;background:var(--line);border-radius:10px;overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ddc97,var(--green));transition:width .35s;border-radius:10px}
+  .hearts{font-weight:800;color:var(--red);font-size:19px}
+  .prompt{width:min(96vw,620px);margin-top:18px;font-size:22px;font-weight:800}
+  .stage{width:min(96vw,620px);flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:16px;padding-top:12px}
+  .pic{font-size:96px;line-height:1}
+  .speak{border:0;border-radius:20px;background:var(--green);color:#fff;font-size:40px;width:110px;height:110px;box-shadow:0 7px 0 var(--green2)}
+  .speak.small{width:56px;height:56px;font-size:26px;border-radius:14px;box-shadow:0 5px 0 var(--green2)}
+  .opts{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .opt{border:2px solid var(--line);border-bottom-width:5px;background:#fff;border-radius:16px;padding:14px 8px;font-size:22px;font-weight:800;color:var(--ink);min-height:62px}
+  .opt.sel{border-color:#7fd8b8;background:#e9faf3}
+  .say{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border-radius:18px;padding:12px;border:2px solid var(--line)}
+  .say .ar{font-size:24px;font-weight:800}
+  .answer{width:100%;min-height:68px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;direction:ltr}
+  .bank{width:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;direction:ltr}
+  .tile{border:2px solid var(--line);border-bottom-width:5px;background:#fff;border-radius:14px;padding:8px 14px;font-size:20px;font-weight:800;color:var(--ink)}
+  .tile.used{visibility:hidden}
+  .foot{width:100%;padding:14px;padding-bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:center;border-top:2px solid var(--line);background:#fff;position:sticky;bottom:-16px;margin-top:auto}
+  .foot.good{background:#d7f8e7;border-color:#b6eecf}.foot.bad{background:#ffe1e1;border-color:#ffc9c9}
+  .fbox{width:min(96vw,620px);display:flex;flex-direction:column;gap:8px}
+  .fmsg{font-size:20px;font-weight:800;display:none}
+  .foot.good .fmsg{display:block;color:var(--green2)} .foot.bad .fmsg{display:block;color:var(--red)}
+  .check{width:100%;border:0;border-radius:16px;padding:13px;font-size:22px;font-weight:800;color:#fff;background:var(--green);box-shadow:0 5px 0 var(--green2)}
+  .check:disabled{background:#cfd9dc;box-shadow:0 5px 0 #b7c3c7;cursor:default}
+  .foot.bad .check{background:var(--red);box-shadow:0 5px 0 #b02a2f}
+
+  .done{justify-content:center;text-align:center;gap:10px}
+  .done .big{font-size:80px}
+  .done h2{margin:0;font-size:36px;color:var(--green2)}
+  .chips{display:flex;gap:10px;justify-content:center}
+  .chips div{background:#fff;border-radius:16px;padding:8px 14px;font-weight:800;box-shadow:0 4px 0 var(--line);font-size:19px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="view on" id="home">
+  <div class="top"><div class="stat">🔥 <span id="streak">٠</span></div><div class="stat">⭐ <span id="xp">٠</span> XP</div></div>
+  <h1>مشوار الإنجليزي</h1>
+  <div class="tag">دروس قصيرة كل يوم: صور، استماع، وترتيب جمل</div>
+  <div class="stages" id="stages"></div>
+  <div class="path" id="path"></div>
+  <a class="back" href="../games/">↩ كل الألعاب</a>
+</section>
+
+<section class="view" id="lesson" style="padding-bottom:0">
+  <div class="lhead"><button class="x" id="quit" aria-label="خروج">✕</button><div class="prog"><i id="prog"></i></div><div class="hearts">❤️ <span id="hearts">٥</span></div></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="stage" id="stage"></div>
+  <div class="foot" id="foot"><div class="fbox"><div class="fmsg" id="fmsg"></div><button class="check" id="check" disabled>تحقّق</button></div></div>
+</section>
+
+<section class="view done" id="done">
+  <div class="big" id="dIcon">🎉</div>
+  <h2 id="dTitle">خلّصت الدرس!</h2>
+  <div class="chips"><div>⭐ +<span id="dXp"></span> XP</div><div>🎯 <span id="dAcc"></span></div></div>
+  <button class="check" id="dGo" style="width:min(90vw,420px);margin-top:16px">كمّل</button>
+</section>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js';
+const $ = id => document.getElementById(id), ar = A.ar;
+
+// ---------------- Course content ----------------
+const COURSE = {
+  p: { name:'ابتدائي', units:[
+    { t:'الحيوانات', i:'🐪', words:[['cat','قطة','🐱'],['dog','كلب','🐶'],['camel','جمل','🐪'],['horse','حصان','🐴'],['bird','طائر','🐦'],['fish','سمكة','🐟'],['cow','بقرة','🐄'],['lion','أسد','🦁']],
+      sents:[['I have a cat','عندي قطة'],['The camel is big','الجمل كبير'],['This is a fish','هذه سمكة']] },
+    { t:'الأكل', i:'🍎', words:[['apple','تفاحة','🍎'],['banana','موزة','🍌'],['bread','خبز','🍞'],['milk','حليب','🥛'],['water','ماء','💧'],['egg','بيضة','🥚'],['rice','أرز','🍚'],['orange','برتقالة','🍊']],
+      sents:[['I like milk','أحب الحليب'],['The apple is red','التفاحة حمراء'],['I drink water','أشرب الماء']] },
+    { t:'الألوان', i:'🎨', words:[['red','أحمر','🔴'],['blue','أزرق','🔵'],['green','أخضر','🟢'],['yellow','أصفر','🟡'],['black','أسود','⚫'],['white','أبيض','⚪'],['purple','بنفسجي','🟣'],['brown','بني','🟤']],
+      sents:[['The sky is blue','السماء زرقاء'],['My bag is green','حقيبتي خضراء'],['I like yellow','أحب اللون الأصفر']] },
+    { t:'المدرسة', i:'🏫', words:[['book','كتاب','📕'],['pen','قلم حبر','🖊️'],['pencil','قلم رصاص','✏️'],['bag','حقيبة','🎒'],['chair','كرسي','🪑'],['school','مدرسة','🏫'],['ruler','مسطرة','📏'],['teacher','معلم','👨‍🏫']],
+      sents:[['This is my book','هذا كتابي'],['She is a teacher','هي معلمة'],['I go to school','أذهب إلى المدرسة']] }
+  ]},
+  m: { name:'متوسط', units:[
+    { t:'العائلة', i:'👨‍👩‍👧', words:[['father','أب','👨'],['mother','أم','👩'],['brother','أخ','👦'],['sister','أخت','👧'],['grandfather','جد','👴'],['grandmother','جدة','👵'],['baby','طفل رضيع','👶'],['family','عائلة','👨‍👩‍👧']],
+      sents:[['My brother plays football','أخي يلعب كرة القدم'],['My grandfather lives in Riyadh','جدي يعيش في الرياض'],['We visit our family every Friday','نزور عائلتنا كل جمعة']] },
+    { t:'الأماكن', i:'🕌', words:[['mosque','مسجد','🕌'],['hospital','مستشفى','🏥'],['airport','مطار','✈️'],['market','سوق','🛒'],['park','حديقة عامة','🏞️'],['beach','شاطئ','🏖️'],['library','مكتبة','📚'],['bank','بنك','🏦']],
+      sents:[['We went to the beach','ذهبنا إلى الشاطئ'],['The airport is far','المطار بعيد'],['The library is quiet','المكتبة هادئة']] },
+    { t:'يومي', i:'⏰', words:[['wake up','يستيقظ','⏰'],['eat','يأكل','🍽️'],['sleep','ينام','😴'],['read','يقرأ','📖'],['write','يكتب','✍️'],['swim','يسبح','🏊'],['run','يركض','🏃'],['cook','يطبخ','🍳']],
+      sents:[['I wake up at six','أستيقظ الساعة السادسة'],['She is reading a book','هي تقرأ كتابًا'],['They swim every week','هم يسبحون كل أسبوع']] }
+  ]},
+  s: { name:'ثانوي', units:[
+    { t:'السفر والتقنية', i:'🧳', words:[['passport','جواز سفر','🛂'],['ticket','تذكرة','🎫'],['luggage','أمتعة','🧳'],['smartphone','هاتف ذكي','📱'],['laptop','حاسوب محمول','💻'],['battery','بطارية','🔋'],['camera','كاميرا','📷'],['satellite','قمر صناعي','🛰️']],
+      sents:[['I have already booked the ticket','لقد حجزت التذكرة مسبقًا'],['The flight was delayed for two hours','تأخرت الرحلة ساعتين'],['My laptop battery is low','بطارية حاسوبي منخفضة']] },
+    { t:'البيئة والعلوم', i:'🌍', words:[['solar energy','طاقة شمسية','☀️'],['recycle','يعيد التدوير','♻️'],['planet','كوكب','🪐'],['desert','صحراء','🏜️'],['volcano','بركان','🌋'],['ocean','محيط','🌊'],['forest','غابة','🌲'],['rain','مطر','🌧️']],
+      sents:[['We should recycle plastic','يجب أن نعيد تدوير البلاستيك'],['If it rains we will stay at home','إذا أمطرت سنبقى في البيت'],['Saudi Arabia invests in solar energy','تستثمر السعودية في الطاقة الشمسية']] },
+    { t:'المشاعر', i:'😊', words:[['happy','سعيد','😀'],['sad','حزين','😢'],['angry','غاضب','😠'],['tired','متعب','😫'],['surprised','متفاجئ','😮'],['scared','خائف','😨'],['sick','مريض','🤒'],['excited','متحمس','🤩']],
+      sents:[['She was surprised by the news','تفاجأت بالخبر'],['I feel tired after the match','أشعر بالتعب بعد المباراة'],['They were excited about the trip','كانوا متحمسين للرحلة']] }
+  ]}
+};
+const EXTRA_WORDS = ['the','a','is','are','was','to','my','in','at','on'];
+
+// ---------------- Progress (this device) ----------------
+const KEY = 'nx_english';
+const P = (() => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })();
+P.xp = P.xp || 0; P.done = P.done || {}; P.streak = P.streak || 0;
+const saveP = () => { try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+let stage = P.stage || 'p';
+
+// ---------------- English voice ----------------
+let enVoice = null;
+function pickEn(){ const vs = ('speechSynthesis' in window) ? speechSynthesis.getVoices() : []; enVoice = vs.find(v=>/^en(-|_)US/i.test(v.lang) && /natural|online|google|samantha|aria|jenny/i.test(v.name)) || vs.find(v=>/^en(-|_)(US|GB)/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null; }
+if ('speechSynthesis' in window){ pickEn(); speechSynthesis.onvoiceschanged = pickEn; }
+function sayEn(t, slow){ if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = enVoice ? enVoice.lang : 'en-US'; if (enVoice) u.voice = enVoice; u.rate = slow ? .6 : .9; speechSynthesis.speak(u); }
+
+// ---------------- Home ----------------
+function home(){
+  $('xp').textContent = ar(P.xp); $('streak').textContent = ar(P.streak);
+  $('stages').innerHTML = Object.entries(COURSE).map(([k,v]) => `<button class="${k===stage?'on':''}" data-k="${k}">${v.name}</button>`).join('');
+  $('stages').querySelectorAll('button').forEach(b => b.onclick = () => { stage = b.dataset.k; P.stage = stage; saveP(); home(); });
+  const units = COURSE[stage].units;
+  $('path').innerHTML = units.map((u,i) => {
+    const done = P.done[stage+i], open = i === 0 || P.done[stage+(i-1)];
+    return `<div class="unit"><button class="bubble ${done?'done':''} ${open?'':'lock'}" data-i="${i}" ${open?'':'disabled'} aria-label="${u.t}">${u.i}</button><span>${u.t}</span></div>`;
+  }).join('');
+  $('path').querySelectorAll('.bubble').forEach(b => b.onclick = () => startLesson(+b.dataset.i));
+  showV('home');
+}
+const showV = id => document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+// ---------------- Lesson ----------------
+const L = { unit:null, idx:0, items:[], hearts:5, total:0, firstTry:0, mistakes:new Set(), answerFn:null, checked:false };
+function buildItems(u){
+  const w = shuffle(u.words), s = shuffle(u.sents), items = [];
+  w.slice(0,4).forEach(x => items.push({type:'pic', w:x}));
+  w.slice(4,6).forEach(x => items.push({type:'listen', w:x}));
+  w.slice(6,8).forEach(x => items.push({type:'meaning', w:x}));
+  s.slice(0,2).forEach(x => items.push({type:'build', s:x}));
+  return shuffle(items);
+}
+function startLesson(i){
+  A.unlock();
+  L.unit = COURSE[stage].units[i]; L.ui = i; L.items = buildItems(L.unit); L.total = L.items.length; L.idx = 0; L.hearts = 5; L.firstTry = 0; L.mistakes = new Set();
+  showV('lesson'); A.startMusic({calm:true, level:0}); A.setIntensity(0); next();
+}
+function setProg(){ $('prog').style.width = (L.idx / (L.idx + L.items.length) * 100) + '%'; $('hearts').textContent = ar(L.hearts); }
+function footReset(){ $('foot').className = 'foot'; $('fmsg').textContent = ''; $('check').textContent = 'تحقّق'; $('check').disabled = true; L.checked = false; }
+function next(){
+  if (!L.items.length) return finish();
+  footReset(); setProg();
+  const it = L.items[0], st = $('stage'), u = L.unit;
+  const others = shuffle(u.words.filter(x => x !== it.w)).slice(0,3);
+  if (it.type === 'pic'){
+    $('prompt').textContent = 'وش اسم هذي بالإنجليزي؟';
+    const opts = shuffle([it.w, ...others]);
+    st.innerHTML = `<div class="pic">${it.w[2]}</div><div class="opts">${opts.map(o => `<button class="opt en" data-v="${o[0]}">${o[0]}</button>`).join('')}</div>`;
+    choice(st, v => v === it.w[0], it.w[0], () => sayEn(it.w[0]));
+  } else if (it.type === 'listen'){
+    $('prompt').textContent = 'اسمع واختر الكلمة الصح';
+    const opts = shuffle([it.w, ...others]);
+    st.innerHTML = `<div style="display:flex;gap:12px;align-items:center"><button class="speak" id="sp">🔊</button><button class="speak small" id="spSlow" aria-label="أبطأ">🐢</button></div><div class="opts">${opts.map(o => `<button class="opt en" data-v="${o[0]}">${o[0]}</button>`).join('')}</div>`;
+    $('sp').onclick = () => sayEn(it.w[0]); $('spSlow').onclick = () => sayEn(it.w[0], true);
+    setTimeout(() => sayEn(it.w[0]), 300);
+    choice(st, v => v === it.w[0], it.w[0]);
+  } else if (it.type === 'meaning'){
+    $('prompt').textContent = 'وش معنى الكلمة؟';
+    const opts = shuffle([it.w, ...others]);
+    st.innerHTML = `<div class="say"><button class="speak small" id="sp">🔊</button><div class="ar en" style="font-size:30px">${it.w[0]}</div></div><div class="opts">${opts.map(o => `<button class="opt" data-v="${o[1]}">${o[1]}</button>`).join('')}</div>`;
+    $('sp').onclick = () => sayEn(it.w[0]); setTimeout(() => sayEn(it.w[0]), 300);
+    choice(st, v => v === it.w[1], it.w[1]);
+  } else {
+    $('prompt').textContent = 'ترجم الجملة للإنجليزي';
+    const target = it.s[0].split(' ');
+    const extras = shuffle(EXTRA_WORDS.filter(x => !target.map(t=>t.toLowerCase()).includes(x))).slice(0,2);
+    const tiles = shuffle([...target, ...extras]);
+    st.innerHTML = `<div class="say"><div class="ar">${it.s[1]}</div></div><div class="answer" id="ansRow"></div><div class="bank" id="bankRow">${tiles.map((t,k) => `<button class="tile en" data-k="${k}">${t}</button>`).join('')}</div>`;
+    const picked = [];
+    const refresh = () => {
+      $('ansRow').innerHTML = picked.map((k,p) => `<button class="tile en" data-p="${p}">${tiles[k]}</button>`).join('');
+      $('ansRow').querySelectorAll('.tile').forEach(b => b.onclick = () => { if (L.checked) return; const k = picked.splice(+b.dataset.p,1)[0]; $('bankRow').querySelector(`[data-k="${k}"]`).classList.remove('used'); refresh(); });
+      $('check').disabled = picked.length === 0;
+    };
+    $('bankRow').querySelectorAll('.tile').forEach(b => b.onclick = () => { if (L.checked || b.classList.contains('used')) return; b.classList.add('used'); picked.push(+b.dataset.k); sayEn(tiles[+b.dataset.k]); refresh(); });
+    L.answerFn = () => { const got = picked.map(k => tiles[k]).join(' '); return {ok: got.toLowerCase() === it.s[0].toLowerCase(), right: it.s[0]}; };
+  }
+}
+function choice(st, isRight, rightLabel, onPick){
+  let sel = null;
+  st.querySelectorAll('.opt').forEach(b => b.onclick = () => { if (L.checked) return; st.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = b.dataset.v; $('check').disabled = false; if (b.classList.contains('en')) sayEn(sel); onPick && onPick(); });
+  L.answerFn = () => ({ok: isRight(sel), right: rightLabel});
+}
+$('check').onclick = () => {
+  if (L.checked){ next(); return; }
+  const r = L.answerFn(); L.checked = true;
+  const it = L.items.shift();
+  $('check').textContent = 'كمّل';
+  if (r.ok){
+    if (!L.mistakes.has(it)) L.firstTry++;
+    $('foot').className = 'foot good'; const pi = Math.floor(Math.random()*6);
+    $('fmsg').textContent = ['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][pi];
+    A.sfxSuccess(); A.speak([A.praiseClip(pi)], 'كفو');
+    A.setIntensity(Math.min(3, Math.floor(L.idx/3))); L.idx++;
+  } else {
+    L.mistakes.add(it); L.items.push(it); // comes back later, like the big language apps
+    L.hearts--; $('foot').className = 'foot bad';
+    $('fmsg').innerHTML = `الجواب الصح: <span class="en">${r.right}</span>`;
+    A.sfxFail(); if (/[A-Za-z]/.test(r.right)) setTimeout(() => sayEn(r.right), 400);
+    if (L.hearts <= 0){ $('check').textContent = 'خلصت القلوب، نعيد الدرس'; $('check').onclick = () => { $('check').onclick = checkHandler; startLesson(L.ui); }; }
+  }
+  setProg();
+};
+const checkHandler = $('check').onclick;
+function finish(){
+  A.stopMusic(); A.sfxFanfare();
+  const acc = Math.round(L.firstTry / L.total * 100), xp = 10 + L.firstTry;
+  P.xp += xp; P.done[stage + L.ui] = true;
+  if (P.last !== today()){ const y = new Date(); y.setDate(y.getDate()-1); const ys = `${y.getFullYear()}-${y.getMonth()+1}-${y.getDate()}`; P.streak = P.last === ys ? P.streak + 1 : 1; P.last = today(); }
+  saveP();
+  $('dXp').textContent = ar(xp); $('dAcc').textContent = ar(acc) + '٪';
+  $('dIcon').textContent = acc >= 90 ? '🏆' : '🎉'; $('dTitle').textContent = acc >= 90 ? 'درس مثالي!' : 'خلّصت الدرس!';
+  showV('done'); setTimeout(() => A.speak([acc >= 70 ? 'endgood' : 'endagain'], 'كفو عليك'), 2200);
+}
+$('dGo').onclick = home;
+$('quit').onclick = () => { A.stopMusic(); if ('speechSynthesis' in window) speechSynthesis.cancel(); home(); };
+home(); A.loadVoice('../audio');
+</script>
+</body>
+</html>
