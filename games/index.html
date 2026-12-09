@@ -3,84 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3a86ff">
-<title>ألعاب نكسورا التعليمية</title>
-<meta name="claude:search" content="A menu of Arabic educational web games for kids from Nexora Learn: a 3D number runner, a balloon-pop math game and a calm feed-the-camel game. Each card opens a game that plays in the browser on any phone.">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#FFF8EC">
+<title>الألعاب | نكسورا تعلّم</title>
+<meta name="claude:search" content="Nexora Learn games hub: choose grade (primary 1-6, intermediate 1-3), subject and lesson once, then open any of 11 educational games that follow that choice: team challenge, quiz race, pearl diver, falcon adventure, number runner, balloons, camel, English path, sentence machine and science lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/site.css?v=6">
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:#1d2340;background:linear-gradient(180deg,#5ec2ff,#bfe8ff 55%,#ffe3b3);padding:calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px)}
-  h1{margin:0;text-align:center;font-size:clamp(34px,9vw,52px);line-height:1.05;color:#fff;text-shadow:0 4px 0 #1d4fb8}
-  p.sub{text-align:center;margin:6px 0 22px;font-size:18px;color:#1d4fb8;font-weight:600}
-  .list{display:grid;gap:16px;max-width:520px;margin:0 auto}
-  a.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;text-decoration:none;color:inherit;background:#fff;border-radius:24px;padding:14px;box-shadow:0 8px 0 rgba(0,0,0,.15);transition:transform .15s}
-  a.card:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.15)}
-  .ico{width:96px;height:96px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:52px}
-  .card h2{margin:0;font-size:24px;line-height:1.15}
-  .card p{margin:2px 0 6px;font-size:15px;opacity:.75;line-height:1.35}
-  .tags{display:flex;gap:6px;flex-wrap:wrap}
-  .tags span{font-size:13px;font-weight:800;background:#eef3ff;border-radius:10px;padding:1px 9px}
-  .sec{font-weight:800;color:#1d4fb8;font-size:18px;margin-top:6px}
-  footer{text-align:center;margin-top:26px;font-size:13px;opacity:.6}
+.top{padding:30px 0 10px}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:24px;align-items:start}
+.top h1{font-size:clamp(34px,5vw,52px)}
+.top p{color:var(--muted);font-weight:500;margin:10px 0 0}
+.pick{padding:18px}
+.pick h2{font-size:22px;margin-bottom:8px}
+.group{margin-top:38px}
+.group h2{font-size:26px;margin-bottom:6px}
+.group .why{margin:0 0 16px;color:var(--muted);font-size:15px;font-weight:600}
+.hot{position:relative}
+.hot::after{content:'جديد';position:absolute;top:12px;left:12px;font:800 13px 'Baloo Bhaijaan 2',sans-serif;background:var(--coral);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:1px 10px}
+@media (max-width:860px){.top .wrap{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-  <h1>ألعاب نكسورا 🎮</h1>
-  <p class="sub">العب وتعلّم: رياضيات، علوم، لغتي، إنجليزي</p>
-  <div class="list">
-    <div class="sec">⭐ منهج الإنجليزي — SuperGoal 1 (أول متوسط)</div>
-    <a class="card" href="../english/">
-      <div class="ico" style="background:#d6f5ea">🦅</div>
-      <div><h2>مشوار سوبر قول</h2><p>١٦ وحدة من الكتاب: صور، استماع، توصيل، قواعد، وترتيب جمل. كل خيار ينطق نفسه.</p>
-        <div class="tags"><span>إنجليزي</span><span>أول متوسط</span></div></div>
-    </a>
-    <a class="card" href="../puzzle/">
-      <div class="ico" style="background:#dfe6ff">⚙️</div>
-      <div><h2>مكينة الجمل</h2><p>ركّب قطع الكلمات الملوّنة في المكينة. الألوان تساعدك بالبداية وبعدين قواعد خالصة.</p>
-        <div class="tags"><span>إنجليزي</span><span>قواعد</span></div></div>
-    </a>
-    <a class="card" href="../falcon-en/">
-      <div class="ico" style="background:#ffe7c2">⚔️</div>
-      <div><h2>مغامرة الصقر — إنجليزي</h2><p>كل معركة وحدة من الكتاب: اسمع الخيار، اختار، واضغط هجوم!</p>
-        <div class="tags"><span>إنجليزي</span><span>مغامرة</span></div></div>
-    </a>
-    <div class="sec">🎮 ألعاب ثانية</div>
-    <a class="card" href="../lab/">
-      <div class="ico" style="background:#dcecff">🔬</div>
-      <div><h2>مختبر نكسورا</h2><p>سخّن وبرّد الماء وشوف الجزيئات، وجرّب وش يطفو ووش يغطس.</p>
-        <div class="tags"><span>علوم</span><span>تجارب تفاعلية</span></div></div>
-    </a>
-    <a class="card" href="../pearls/">
-      <div class="ico" style="background:#d4eef8">🦪</div>
-      <div><h2>غواص اللؤلؤ</h2><p>جاوب صح وافتح محارة: لؤلؤ، لؤلؤة نادرة، أو مفاجأة! نافس ٣ غواصين.</p>
-        <div class="tags"><span>كل المواد</span><span>حظ وذكاء</span></div></div>
-    </a>
-    <a class="card" href="../falcon/">
-      <div class="ico" style="background:#e9ddff">🦅</div>
-      <div><h2>مغامرة الصقر</h2><p>حرّر مناطق الجزيرة: جاوب صح والصقر يهاجم الوحش!</p>
-        <div class="tags"><span>رياضيات · علوم · عربي · إنجليزي</span><span>ابتدائي → ثانوي</span></div></div>
-    </a>
-    <a class="card" href="../quiz/">
-      <div class="ico" style="background:#d9d6ff">🏆</div>
-      <div><h2>تحدي نكسورا</h2><p>مسابقة على الوقت ضد ٣ منافسين، والأسرع ياخذ نقاط أكثر.</p>
-        <div class="tags"><span>كل المواد</span><span>حماس</span></div></div>
-    </a>
-    <a class="card" href="../">
-      <div class="ico" style="background:#d7ecff">🏃</div>
-      <div><h2>ركض الأرقام</h2><p>اركض في المسار اللي فيه الجواب الصح واجمع العملات.</p>
-        <div class="tags"><span>حماس</span><span>ثلاثي الأبعاد</span></div></div>
-    </a>
-    <a class="card" href="../balloons/">
-      <div class="ico" style="background:#ffe0ec">🎈</div>
-      <div><h2>فقّع البالونات</h2><p>فقّع البالونة اللي فيها الجواب الصح قبل لا يخلص الوقت.</p>
-        <div class="tags"><span>سرعة</span><span>دقيقة وحدة</span></div></div>
-    </a>
-    <a class="card" href="../camel/">
-      <div class="ico" style="background:#ffe9cc">🐪</div>
-      <div><h2>جمّول الجوعان</h2><p>أكّل جمّول التمرة الصح لين يشبع. بدون وقت، على راحتك.</p>
-        <div class="tags"><span>هادية</span><span>تناسب تشتت الانتباه</span></div></div>
-    </a>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="../"><svg id="logoFalcon" viewBox="0 0 300 330" aria-hidden="true"></svg>نكسورا تعلّم <span class="beta">تجريبي</span></a>
+  <a class="btn white" href="../teams/">تحدي الفرق</a>
+</div></header>
+<main>
+<section class="top"><div class="wrap">
+  <div>
+    <h1>وش نلعب اليوم؟</h1>
+    <p>اختار صفك والمادة والدرس مرة وحدة، وكل الألعاب تمشي عليه. ألعاب الأرقام تاخذ رياضيات صفك، وألعاب الإنجليزي تاخذ منهج الإنجليزي لصفك.</p>
   </div>
-  <footer>Nexora Learn · نكسورا تك</footer>
+  <div class="card pick"><h2>منهجك</h2><div id="picker"></div></div>
+</div></section>
+<section class="wrap" id="groups" style="padding-bottom:40px"></section>
+</main>
+<footer class="foot"><div class="wrap"><span>نكسورا تك · الدمام</span><span>نسخة تجريبية مجانية</span></div></footer>
+<script type="module">
+import { GAMES, GROUPS, cardHTML } from '../shared/game-list.js?v=6';
+import { mountPicker } from '../shared/picker.js?v=6';
+mountPicker(document.getElementById('picker'));
+const why = {compete:'تشتغل على المادة والدرس اللي اخترتها فوق.', math:'تاخذ رياضيات صفك. وتقدر تختار الدرس من داخل اللعبة.', english:'تاخذ وحدات الإنجليزي لصفك.', science:'تجارب، وبعدها اختبر نفسك في علوم صفك.'};
+document.getElementById('groups').innerHTML = Object.entries(GROUPS).map(([k, t]) => `<div class="group"><h2>${t}</h2><p class="why">${why[k]}</p><div class="games">${GAMES.filter(g => g.group === k).map(g => cardHTML(g, '../').replace('class="card game"', `class="card game${g.hot ? ' hot' : ''}"`)).join('')}</div></div>`).join('');
+fetch('../shared/falcon.svg').then(r => r.text()).then(t => document.getElementById('logoFalcon').innerHTML = t.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')).catch(() => {});
+</script>
 </body>
 </html>

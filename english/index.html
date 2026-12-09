@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#10b981">
-<title>مشوار سوبر قول | Nexora Learn</title>
+<title>مشوار الإنجليزي | Nexora Learn</title>
 <meta name="claude:search" content="English lessons for Saudi first-intermediate students built on the SuperGoal 1 units: a winding path of 16 units with picture, listening, matching, grammar and sentence-building exercises, an American English voice for every option, a falcon mascot, hearts, XP and streaks.">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -137,11 +137,11 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
     <div style="display:flex;gap:8px"><div class="pill">🔥 <span id="streak">٠</span></div><div class="pill">⭐ <span id="xp">٠</span></div></div>
   </div></div>
   <div class="hero">
-    <div class="bubble"><h1>مشوار سوبر قول</h1><div class="sub">منهج SuperGoal 1 — أول متوسط. اختار الوحدة اللي تدرسها مع أستاذك وابدأ!</div></div>
+    <div class="bubble"><h1>مشوار الإنجليزي</h1><div class="sub">اختار الوحدة اللي تدرسها مع أستاذك وابدأ!</div><div id="course" style="margin-top:8px"></div></div>
     <div class="mwrap" id="homeMascot"></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="credit">الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي مولّد بواسطة ElevenLabs · الأسئلة من إعداد نكسورا على وحدات SuperGoal 1</div>
+  <div class="credit">الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي مولّد بواسطة ElevenLabs · الأسئلة من إعداد نكسورا</div>
 </section>
 
 <section class="view" id="lesson">
@@ -170,16 +170,19 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=5';
-import * as EN from '../shared/en-voice.js?v=5';
-import { UNITS, PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=5';
-import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=5';
+import * as A from '../shared/nx-audio.js?v=6';
+import * as EN from '../shared/en-voice.js?v=6';
+import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=6';
+import { mountCourseButton } from '../shared/picker.js?v=6';
+import { PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=6';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=6';
 const $ = id => document.getElementById(id);
+queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 $('mcss').textContent = MASCOT_CSS;
 ['homeMascot','lsMascot','doneMascot'].forEach(id => $(id).innerHTML = MASCOT);
 
 // ---------- progress ----------
-const KEY = 'nx_sg1_path';
+const KEY = 'nx_sg1_path' + COURSE_KEY;
 const P = (() => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })();
 P.xp ??= 0; P.crowns ??= {}; P.streak ??= 0;
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} };

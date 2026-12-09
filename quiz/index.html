@@ -86,10 +86,7 @@
   <div class="logo">تحدي <span>نكسورا</span> 🏆</div>
   <div class="sub">١٠ أسئلة، ٢٠ ثانية لكل سؤال، ٣ منافسين. أسرع إجابة صح تاخذ نقاط أكثر!</div>
   <div class="panel">
-    <div class="sec">المادة</div>
-    <div class="grid" id="subjects"></div>
-    <div class="sec" style="margin-top:12px">المرحلة</div>
-    <div class="grid three" id="stages"></div>
+    <div id="picker"></div>
     <button class="go" id="start">ابدأ التحدي ▶</button>
   </div>
   <a class="ghost" href="../games/">↩ كل الألعاب</a>
@@ -124,8 +121,9 @@
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=5';
-import { SUBJECTS, STAGES, pickQuestions } from '../shared/bank.js?v=5';
+import * as A from '../shared/nx-audio.js?v=6';
+import { questions, selLabel } from '../shared/curriculum.js?v=6';
+import { mountPicker } from '../shared/picker.js?v=6';
 const $ = id => document.getElementById(id), ar = A.ar;
 const TOTAL = 10, TIME = 20;
 const ICONS = ['🌴','🦅','☕','⭐'];
@@ -136,18 +134,15 @@ const RIVALS = [
 ];
 const S = { subject:'math', stage:'p', qs:[], i:0, players:[], t:0, timer:null, answered:false, streak:0, correct:0 };
 
-function buildMenu(){
-  $('subjects').innerHTML = Object.entries(SUBJECTS).map(([k,v]) => `<button class="chip ${k===S.subject?'on':''}" data-s="${k}"><b>${v.icon}</b>${v.name}</button>`).join('');
-  $('stages').innerHTML = Object.entries(STAGES).map(([k,v]) => `<button class="chip ${k===S.stage?'on':''}" data-st="${k}">${v}</button>`).join('');
-  $('subjects').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.subject = b.dataset.s; buildMenu(); });
-  $('stages').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.stage = b.dataset.st; buildMenu(); });
-}
+let PK;
+const applySel = sl => { S.sel = sl; S.subject = sl.subject; S.stage = sl.grade; };
+function buildMenu(){ if (!PK) PK = mountPicker($('picker'), {onChange: applySel}); applySel(PK.get()); }
 const show = id => document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
 const isEn = t => /^[A-Za-z"'(]/.test(t);
 
 function start(){
   A.unlock();
-  S.qs = pickQuestions(S.subject, S.stage, TOTAL); S.i = 0; S.streak = 0; S.correct = 0;
+  S.qs = questions(S.sel, TOTAL); S.i = 0; S.streak = 0; S.correct = 0;
   S.players = [{name:'أنت', av:'😎', me:true, score:0}, ...RIVALS.map(r => ({...r, score:0}))];
   A.startMusic({level:2}); A.setIntensity(2);
   A.speak(['start'], 'يلا نبدأ', () => question());
@@ -162,7 +157,7 @@ function question(){
   $('fb').textContent = ''; $('explain').className = 'explain';
   $('myScore').textContent = ar(S.players[0].score);
   // rivals decide when and what they answer
-  S.rivalPlans = S.players.slice(1).map(p => ({ok: Math.random() < p.skill + ({p:.1,m:0,s:-.1}[S.stage]), at: p.speed[0] + Math.random()*(p.speed[1]-p.speed[0])}));
+  S.rivalPlans = S.players.slice(1).map(p => ({ok: Math.random() < p.skill + ({p:.1,m:0,s:-.1}[S.stage[0]]), at: p.speed[0] + Math.random()*(p.speed[1]-p.speed[0])}));
   tick(); clearInterval(S.timer); S.timer = setInterval(tick, 1000);
 }
 function tick(){

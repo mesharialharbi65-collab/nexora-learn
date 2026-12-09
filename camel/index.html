@@ -26,7 +26,7 @@
   .belly span.on{background:radial-gradient(circle at 35% 30%,#c77b3c,#6b3410 70%);transform:scale(1.15)}
 
   .camelWrap{position:relative;align-self:end;width:min(94vw,56dvh);margin-bottom:-2vh}
-  .bubble{position:absolute;top:-4%;left:50%;transform:translateX(-62%) scale(0);background:#fff;border-radius:22px;padding:6px 20px 2px;font-size:clamp(28px,8vw,44px);font-weight:800;box-shadow:var(--shadow);white-space:nowrap;transition:transform .3s cubic-bezier(.3,1.6,.5,1);z-index:3}
+  .bubble{position:absolute;top:-4%;left:50%;transform:translateX(-62%) scale(0);background:#fff;border-radius:22px;padding:6px 20px 2px;font-size:clamp(28px,8vw,44px);font-weight:800;box-shadow:var(--shadow);white-space:normal;max-width:78vw;text-align:center;line-height:1.25;transition:transform .3s cubic-bezier(.3,1.6,.5,1);z-index:3}
   .bubble.show{transform:translateX(-62%) scale(1)}
   .bubble::after{content:"";position:absolute;bottom:-14px;right:22%;border:10px solid transparent;border-top:16px solid #fff}
   .bubble small{display:block;font-size:14px;opacity:.55;margin-bottom:-6px;text-align:center}
@@ -148,21 +148,7 @@
   <div class="panel">
     <div class="title">جمّول الجوعان 🐪</div>
     <div class="sub">جمّول جوعان! أكّله التمرة اللي فيها الجواب الصح لين يشبع.</div>
-    <div class="sec">وش نلعب؟</div>
-    <div class="grid" id="ops">
-      <button class="chip on" data-op="count"><b>١٢٣</b>الأرقام</button>
-      <button class="chip" data-op="add"><b>+</b>جمع</button>
-      <button class="chip" data-op="sub"><b>−</b>طرح</button>
-      <button class="chip" data-op="mul"><b>×</b>ضرب</button>
-      <button class="chip" data-op="div"><b>÷</b>قسمة</button>
-      <button class="chip" data-op="mix"><b>🎲</b>منوّع</button>
-    </div>
-    <div class="sec">المستوى</div>
-    <div class="grid" id="lvs">
-      <button class="chip on" data-lv="1">سهل</button>
-      <button class="chip" data-lv="2">متوسط</button>
-      <button class="chip" data-lv="3">صعب</button>
-    </div>
+    <div id="picker"></div>
     <button class="go" id="go">يلا نأكّل جمّول ▶</button>
     <a class="ghost" href="../games/">↩ كل الألعاب</a>
     <div class="help">اضغط على التمرة أو اسحبها لفم جمّول · بدون وقت، خذ راحتك 😊<br>الصوت مولّد بواسطة ElevenLabs</div>
@@ -195,7 +181,9 @@
 </template>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=5';
+import * as A from '../shared/nx-audio.js?v=6';
+import { numQuestion, fmt } from '../shared/curriculum.js?v=6';
+import { mountPicker } from '../shared/picker.js?v=6';
 const {ar, rnd} = A;
 const $ = id => document.getElementById(id);
 const FULL = 10;
@@ -207,8 +195,8 @@ function setMsg(t){ $('msg').textContent = t || ''; }
 function anim(cls, ms){ camel.classList.remove(cls); void camel.getBoundingClientRect(); camel.classList.add(cls); setTimeout(()=>camel.classList.remove(cls), ms); }
 
 function nextQuestion(){
-  S.q = A.makeQuestion(S.op, S.lv, 4); S.tries = 0; S.busy = false;
-  $('qtext').textContent = S.q.text;
+  S.q = numQuestion(SEL, 4); S.tries = 0; S.busy = false;
+  $('qtext').textContent = S.q.text; $('qtext').style.fontSize = S.q.text.length > 12 ? 'clamp(18px,5vw,28px)' : '';
   $('blbl').textContent = S.q.op === 'count' ? 'أبي التمرة اللي فيها' : 'كم تطلع؟';
   $('bubble').classList.add('show');
   setMsg('');
@@ -216,7 +204,7 @@ function nextQuestion(){
   S.q.options.forEach(v => {
     const b = document.createElement('button'); b.className = 'date'; b.dataset.v = v;
     b.setAttribute('aria-label', `تمرة ${v}`);
-    b.innerHTML = $('dateTpl').innerHTML + `<b>${ar(v)}</b>`;
+    b.innerHTML = $('dateTpl').innerHTML + `<b>${fmt(v)}</b>`;
     attachDrag(b); tray.appendChild(b);
   });
   camel.classList.add('open'); setTimeout(()=>camel.classList.remove('open'), 700);
@@ -254,7 +242,7 @@ function feed(btn){
       if (S.tries >= 2){
         setMsg('شوف التمرة اللي تلمع ✨');
         document.querySelectorAll('.date').forEach(d => { if (+d.dataset.v === S.q.ans) d.classList.add('hint'); });
-        A.speak(['wrong', ...A.numClips(S.q.ans)], `ولا يهمك، الجواب الصح ${S.q.ans}`);
+        A.speak(Number.isInteger(S.q.ans) && S.q.ans >= 0 && S.q.ans <= 499 ? ['wrong', ...A.numClips(S.q.ans)] : null, `ولا يهمك، الجواب الصح ${S.q.ans}`);
       } else { setMsg('لا لا، مو هذي 🙈 جرّب مرة ثانية'); A.speak(['nope', '|', 'tryagain'], 'لا لا، مو هذي. جرّب مرة ثانية'); }
     }
   }, 600);
@@ -309,6 +297,7 @@ function finish(){
   }, 3200);
 }
 
+let SEL; const PK = mountPicker(document.getElementById('picker'), {subjects:['math'], onChange: v => SEL = v}); SEL = PK.get();
 document.querySelectorAll('#ops .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#ops .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.op = b.dataset.op; });
 document.querySelectorAll('#lvs .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#lvs .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.lv = +b.dataset.lv; });
 $('go').onclick = start; $('again').onclick = start;

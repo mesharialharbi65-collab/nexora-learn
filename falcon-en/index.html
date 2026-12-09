@@ -116,7 +116,8 @@ canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z
 
 <section class="view on" id="map">
   <div class="mtop"><div class="in"><a href="../games/">↩ الألعاب</a><div class="coins">🪙 <span id="coins">٠</span></div></div></div>
-  <div class="logo">مغامرة الصقر 🦅<small>إنجليزي أول متوسط — كل معركة وحدة من كتاب SuperGoal 1</small></div>
+  <div class="logo">مغامرة الصقر 🦅<small>كل معركة وحدة من منهج الإنجليزي</small></div>
+  <div id="course" style="text-align:center;margin:4px 0 10px"></div>
   <div id="regions" style="width:100%;display:flex;flex-direction:column;align-items:center;padding:0 10px"></div>
   <div class="mfoot">اضغط أي جواب عشان تسمع نطقه، وبعدين اضغط «هجوم» · الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي: ElevenLabs</div>
 </section>
@@ -151,11 +152,14 @@ canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z
 </div></div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=5';
-import * as EN from '../shared/en-voice.js?v=5';
-import { UNITS, fullSentence } from '../shared/sg1.js?v=5';
-import { pic, confetti, arNum, shuffle } from '../shared/sg-ui.js?v=5';
+import * as A from '../shared/nx-audio.js?v=6';
+import * as EN from '../shared/en-voice.js?v=6';
+import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=6';
+import { mountCourseButton } from '../shared/picker.js?v=6';
+import { fullSentence } from '../shared/sg1.js?v=6';
+import { pic, confetti, arNum, shuffle } from '../shared/sg-ui.js?v=6';
 const $ = id => document.getElementById(id);
+queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 
 // ---------- world ----------
 const REGIONS = [
@@ -163,7 +167,7 @@ const REGIONS = [
   {name:'الحجاز', units:[4,5,6,7], sky:['#cdeaff','#8fc6f0'], dune:['#c9a27a','#a8805c','#8d6a4a']},
   {name:'الشرقية', units:[8,9,10,11], sky:['#c4f1ff','#5fbfe6'], dune:['#f1d9a8','#5fb8d9','#3c9fc8']},
   {name:'الربع الخالي', units:[12,13,14,15], sky:['#ffd08a','#e5793b'], dune:['#f0b55a','#e09a3e','#c97b28']}
-];
+].map(R => ({...R, units: R.units.filter(u => u < UNITS.length)})).filter(R => R.units.length);
 const FOES = [
   {kind:'lizard', name:'الضب المشاكس', body:'#c9a46a', belly:'#efd9a8'},
   {kind:'scorpion', name:'العقرب الأزرق', body:'#4f7ccf', belly:'#a9c4f5'},
@@ -208,7 +212,7 @@ const FALCON = `<svg viewBox="0 0 120 100">
   <path d="M20 60 l-16 6 14 4z" fill="#5a4028"/></svg>`;
 
 // ---------- progress ----------
-const KEY = 'nx_sg1_falcon';
+const KEY = 'nx_sg1_falcon' + COURSE_KEY;
 const P = (() => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })();
 P.won ??= {}; P.coins ??= 0;
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} };

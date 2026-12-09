@@ -99,10 +99,7 @@
 <section class="view on" id="menu">
   <div class="logo">مغامرة الصقر 🦅<small>جاوب صح، والصقر يهاجم! حرّر مناطق الجزيرة من الوحوش</small></div>
   <div class="panel">
-    <div class="sec">المادة</div>
-    <div class="grid" id="subjects"></div>
-    <div class="sec" style="margin-top:12px">المرحلة</div>
-    <div class="grid three" id="stages"></div>
+    <div id="picker"></div>
     <button class="go" id="toMap">يلا نبدأ المغامرة ▶</button>
   </div>
   <a class="ghost" href="../games/">↩ كل الألعاب</a>
@@ -143,8 +140,9 @@
 </div></div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=5';
-import { BANK, SUBJECTS, STAGES, pickQuestions } from '../shared/bank.js?v=5';
+import * as A from '../shared/nx-audio.js?v=6';
+import { questions, selLabel } from '../shared/curriculum.js?v=6';
+import { mountPicker } from '../shared/picker.js?v=6';
 const $ = id => document.getElementById(id);
 
 // ---------------- Regions & creatures ----------------
@@ -201,21 +199,18 @@ const S = { subject:'math', stage:'p', region:0, foeHp:0, foeMax:1, hearts:3, st
 const KEY = 'nx_falcon_progress';
 const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } };
 const save = p => { try{ localStorage.setItem(KEY, JSON.stringify(p)); }catch(e){} };
-const progKey = () => S.subject + '_' + S.stage;
+const progKey = () => S.subject + '_' + S.stage + '_' + S.sel.unit;
 const unlocked = () => (load()[progKey()] || 0);
 
 // ---------------- Menu ----------------
-function buildMenu(){
-  $('subjects').innerHTML = Object.entries(SUBJECTS).map(([k,v]) => `<button class="chip ${k===S.subject?'on':''}" data-s="${k}"><b>${v.icon}</b>${v.name}</button>`).join('');
-  $('stages').innerHTML = Object.entries(STAGES).map(([k,v]) => `<button class="chip ${k===S.stage?'on':''}" data-st="${k}">${v}</button>`).join('');
-  $('subjects').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.subject = b.dataset.s; buildMenu(); });
-  $('stages').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.stage = b.dataset.st; buildMenu(); });
-}
+let PK;
+const applySel = sl => { S.sel = sl; S.subject = sl.subject; S.stage = sl.grade; };
+function buildMenu(){ if (!PK) PK = mountPicker($('picker'), {onChange: applySel}); applySel(PK.get()); }
 function show(id){ document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id)); }
 
 // ---------------- Map ----------------
 function buildMap(){
-  $('mapTitle').textContent = `${SUBJECTS[S.subject].icon} ${SUBJECTS[S.subject].name} — ${STAGES[S.stage]}`;
+  $('mapTitle').textContent = selLabel(S.sel);
   const pts = [[50,90],[24,70],[70,52],[30,32],[60,12]];
   const done = unlocked();
   let d = `M${pts[0][0]} ${pts[0][1]}`; for (let i=1;i<pts.length;i++) d += ` L${pts[i][0]} ${pts[i][1]}`;
@@ -230,12 +225,7 @@ function buildMap(){
 
 // ---------------- Battle ----------------
 function nextQueue(){
-  let qs = pickQuestions(S.subject, S.stage);
-  if (S.subject === 'math'){ // add endless generated arithmetic for variety
-    const lv = {p:1, m:2, s:3}[S.stage];
-    for (let i=0;i<6;i++){ const g = A.makeQuestion('mix', lv, 4); qs.push({q:`كم يساوي ${g.text.replace(' = ؟','')} ؟`, o:g.options.map(A.ar), a:g.options.indexOf(g.ans), e:`${g.text.replace('؟', A.ar(g.ans))}`}); }
-    qs.sort(() => Math.random() - .5);
-  }
+  let qs = questions(S.sel, 12);
   return qs;
 }
 function startBattle(i){
@@ -260,7 +250,7 @@ function nextQ(){
   $('explain').className = 'explain';
   $('answers').innerHTML = S.q.o.map((o,i) => `<button class="ans ${en && /^[A-Za-z"'(]/.test(o) ? 'en':''}" data-i="${i}">${o}</button>`).join('');
   $('answers').querySelectorAll('.ans').forEach(b => b.onclick = () => answer(+b.dataset.i, b));
-  if (S.stage === 'p') readQuestion();
+  if (S.stage[0] === 'p') readQuestion();
 }
 function readQuestion(){
   const t = S.q.q, en = /[A-Za-z]/.test(t) && !/[؀-ۿ]{3,}/.test(t.replace(/"[^"]*"/g,''));

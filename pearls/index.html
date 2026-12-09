@@ -87,8 +87,7 @@
   <div class="logo">غواص اللؤلؤ 🦪</div>
   <div class="sub">جاوب صح وافتح محارة! يمكن فيها لؤلؤ… أو مفاجأة 😄 اجمع أكثر لؤلؤ وتصدّر الغواصين</div>
   <div class="panel">
-    <div class="sec">المادة</div><div class="grid" id="subjects"></div>
-    <div class="sec" style="margin-top:12px">المرحلة</div><div class="grid three" id="stages"></div>
+    <div id="picker"></div>
     <button class="go" id="start">انزل للغوص ▶</button>
   </div>
   <a class="ghost" href="../games/">↩ كل الألعاب</a>
@@ -121,18 +120,16 @@
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=5';
-import { SUBJECTS, STAGES, pickQuestions } from '../shared/bank.js?v=5';
+import * as A from '../shared/nx-audio.js?v=6';
+import { questions, selLabel } from '../shared/curriculum.js?v=6';
+import { mountPicker } from '../shared/picker.js?v=6';
 const $ = id => document.getElementById(id), ar = A.ar;
 const ROUNDS = 12;
 const S = { subject:'math', stage:'p', qs:[], i:0, players:[], correct:0, streak:0 };
 
-function buildMenu(){
-  $('subjects').innerHTML = Object.entries(SUBJECTS).map(([k,v]) => `<button class="chip ${k===S.subject?'on':''}" data-s="${k}"><b>${v.icon}</b>${v.name}</button>`).join('');
-  $('stages').innerHTML = Object.entries(STAGES).map(([k,v]) => `<button class="chip ${k===S.stage?'on':''}" data-st="${k}">${v}</button>`).join('');
-  $('subjects').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.subject = b.dataset.s; buildMenu(); });
-  $('stages').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.stage = b.dataset.st; buildMenu(); });
-}
+let PK;
+const applySel = sl => { S.sel = sl; S.subject = sl.subject; S.stage = sl.grade; };
+function buildMenu(){ if (!PK) PK = mountPicker($('picker'), {onChange: applySel}); applySel(PK.get()); }
 const show = id => document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
 
 function scores(bump){
@@ -140,7 +137,7 @@ function scores(bump){
 }
 function start(){
   A.unlock();
-  S.qs = pickQuestions(S.subject, S.stage, ROUNDS); S.i = 0; S.correct = 0; S.streak = 0;
+  S.qs = questions(S.sel, ROUNDS); S.i = 0; S.correct = 0; S.streak = 0;
   S.players = [{name:'أنت', av:'🤿', me:true, pearls:0}, {name:'بوعلي', av:'👳🏽', pearls:0, skill:.7}, {name:'سعد', av:'🧔🏻', pearls:0, skill:.6}, {name:'جاسم', av:'👦🏻', pearls:0, skill:.65}];
   show('play'); scores();
   A.startMusic({level:1}); A.setIntensity(1);
@@ -157,7 +154,7 @@ function question(){
 }
 function rivalsDive(){
   // each rival "answers" and opens an oyster too
-  S.players.slice(1).forEach(p => { if (Math.random() < p.skill + ({p:.1,m:0,s:-.1}[S.stage])) p.pearls += [10,20,20,30,40,0][Math.floor(Math.random()*6)]; });
+  S.players.slice(1).forEach(p => { if (Math.random() < p.skill + ({p:.1,m:0,s:-.1}[S.stage[0]])) p.pearls += [10,20,20,30,40,0][Math.floor(Math.random()*6)]; });
 }
 function answer(k){
   const q = S.qs[S.i], ok = k === q.a;

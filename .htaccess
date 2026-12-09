@@ -1,6 +1,6 @@
 # Always revalidate code and data so students get updates right away
 <IfModule mod_headers.c>
-  <FilesMatch "\.(html|js|json)$">
+  <FilesMatch "\.(html|js|json|css)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "\.(mp3|svg|png)$">

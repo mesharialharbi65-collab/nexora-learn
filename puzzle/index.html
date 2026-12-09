@@ -110,11 +110,12 @@ img.pic,img.ico{display:block}
   <div class="top"><a href="../games/">↩ الألعاب</a><div class="pill">⭐ <span id="totStars">٠</span></div></div>
   <div class="title"><svg class="gear" viewBox="0 0 100 100"><path fill="#ffd76a" d="M43 4h14l2 12a36 36 0 0 1 9 4l10-7 10 10-7 10a36 36 0 0 1 4 9l12 2v14l-12 2a36 36 0 0 1-4 9l7 10-10 10-10-7a36 36 0 0 1-9 4l-2 12H43l-2-12a36 36 0 0 1-9-4l-10 7-10-10 7-10a36 36 0 0 1-4-9L3 57V43l12-2a36 36 0 0 1 4-9l-7-10 10-10 10 7a36 36 0 0 1 9-4z"/><circle cx="50" cy="50" r="15" fill="#1c274a"/></svg><h1>مكينة الجمل</h1></div>
   <div class="lead">حط كل قطعة في مكانها وخلّ المكينة تشتغل! الألوان والصور تساعدك في البداية، وبعدين تختفي وتعتمد على نفسك.</div>
+  <div id="course" style="text-align:center;margin:6px 0 10px"></div>
   <div class="units" id="units"></div>
   <div class="uname" id="uname"></div>
   <div class="levels" id="levels"></div>
   <div class="legend" id="legend"></div>
-  <div class="foot">منهج SuperGoal 1 · الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي: ElevenLabs</div>
+  <div class="foot">الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي: ElevenLabs</div>
 </section>
 
 <section class="view" id="play">
@@ -143,12 +144,15 @@ img.pic,img.ico{display:block}
 </div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=5';
-import * as EN from '../shared/en-voice.js?v=5';
-import { UNITS } from '../shared/sg1.js?v=5';
-import { CLASSES, classify, wclass } from '../shared/sg-pos.js?v=5';
-import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=5';
+import * as A from '../shared/nx-audio.js?v=6';
+import * as EN from '../shared/en-voice.js?v=6';
+import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=6';
+import { mountCourseButton } from '../shared/picker.js?v=6';
+
+import { CLASSES, classify, wclass } from '../shared/sg-pos.js?v=6';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=6';
 const $ = id => document.getElementById(id);
+queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 $('mcss').textContent = MASCOT_CSS; $('mascot').innerHTML = MASCOT;
 
 // ---------- levels from the book ----------
@@ -169,7 +173,7 @@ const stageOf = i => i < 3 ? 'A' : i < 6 ? 'B' : 'C';
 const SWAP = {is:['are','am'], are:['is','am'], am:['is','are'], was:['were'], were:['was'], a:['an'], an:['a'], this:['these'], these:['this'], that:['those'], he:['she'], she:['he'], his:['her'], her:['his'], in:['on','at'], on:['in','at'], at:['in','on'], have:['has'], has:['have'], do:['does'], does:['do'], my:['your'], can:["can't"]};
 
 // ---------- progress ----------
-const KEY = 'nx_sg1_machine';
+const KEY = 'nx_sg1_machine' + COURSE_KEY;
 const P = (() => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })();
 P.stars ??= {}; P.unit ??= 0;
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} };

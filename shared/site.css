@@ -1,0 +1,40 @@
+/* Nexora Learn — site look (cartoon, chunky borders) */
+:root{--cream:#FFF8EC;--ink:#1E1B4B;--yellow:#FFC93C;--green:#3DD68C;--sky:#2EC4F1;--coral:#FF6B5B;--indigo:#3A2FB8;--light:#E3F6FD;--muted:#4B4870}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Tajawal,system-ui,sans-serif;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.disp{font-family:'Baloo Bhaijaan 2',Tajawal,sans-serif;line-height:1.15;margin:0}
+a{color:inherit}
+.wrap{width:min(100% - 32px,1160px);margin-inline:auto}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:800 18px 'Baloo Bhaijaan 2',Tajawal,sans-serif;text-decoration:none;color:var(--ink);background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:12px 22px;box-shadow:0 5px 0 var(--ink);cursor:pointer;transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.green{background:var(--green)}.btn.white{background:#fff}.btn.sky{background:var(--sky)}.btn.coral{background:var(--coral);color:#fff}
+.btn:focus-visible,.card:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+.nav{position:sticky;top:0;z-index:20;background:var(--cream);border-bottom:3px solid var(--ink)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.brand{white-space:nowrap;display:flex;align-items:center;gap:10px;text-decoration:none;font:800 22px 'Baloo Bhaijaan 2',sans-serif}
+.brand svg{width:44px;height:48px}
+.nav nav{display:flex;gap:18px;font-weight:800}
+.nav nav a{text-decoration:none}
+.nav nav a:hover{text-decoration:underline;text-underline-offset:4px}
+.beta{display:inline-block;font-size:13px;font-weight:800;background:var(--coral);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:2px 10px;vertical-align:middle}
+.sec{padding:64px 0}
+.sec-h{display:flex;flex-direction:column;gap:6px;margin-bottom:26px}
+.sec-h h2{font-size:clamp(28px,4vw,40px)}
+.sec-h p{margin:0;color:var(--muted);font-weight:500}
+.card{background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink)}
+.chip{display:inline-block;font-size:13px;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:1px 10px;background:var(--light)}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.game{display:flex;flex-direction:column;text-decoration:none;overflow:hidden;transition:transform .15s}
+.game:hover{transform:translateY(-4px)}
+.game .art{height:130px;display:flex;align-items:center;justify-content:center;border-bottom:3px solid var(--ink)}
+.game .art svg{width:96px;height:96px}
+.game .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.game h3{font-size:22px}
+.game p{margin:0;font-size:15px;color:var(--muted);line-height:1.45}
+.game .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.foot{background:var(--ink);color:#fff;padding:34px 0;margin-top:20px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-weight:600}
+@media (max-width:720px){.nav nav{display:none}.sec{padding:44px 0}.nav .btn{padding:8px 14px;font-size:16px;box-shadow:0 3px 0 var(--ink)}.brand{font-size:19px;gap:6px}.brand svg{width:36px;height:40px}}
+@media (max-width:380px){.brand .beta{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -2,643 +2,153 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#7ec8ff">
-<title>ركض الأرقام | Nexora Learn</title>
-<meta name="claude:search" content="An Arabic educational endless-runner math game for kids with blocky 3D graphics. The player runs down three lanes collecting coins and steers into the gate showing the right answer to an addition, subtraction, multiplication or division question, which is also read aloud. Similar to Subway Surfers style runners, made for learning.">
-
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8EC">
+<title>نكسورا تعلّم — ألعاب تعليمية من منهجك</title>
+<meta name="description" content="ألعاب تعليمية سعودية لطلاب الابتدائي والمتوسط: رياضيات وعلوم ولغتي وإنجليزي. اختار صفك والدرس، والعب لحالك أو مع أهلك وربعك.">
+<meta name="claude:search" content="Nexora Learn home page: Saudi educational web games for primary and intermediate students in math, science, Arabic and English. Pick a grade and lesson and every game follows it; includes a same-device team challenge for families. Free test version.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/site.css?v=6">
 <style>
-  :root{
-    --sky:#7ec8ff; --ink:#1d2340; --yellow:#ffd23f; --green:#3ccf6e; --red:#ff5d5d;
-    --blue:#3a86ff; --card:#ffffff; --shadow:0 6px 0 rgba(0,0,0,.18);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-  html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:var(--ink);touch-action:none}
-  #game{position:fixed;inset:0;display:block;width:100%;height:100%}
-  html,body{height:100dvh}
-  .hud{position:fixed;left:0;right:0;pointer-events:none;z-index:5}
-  .top{top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;flex-direction:column;align-items:center;gap:8px}
-  .stats{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .pill{background:var(--card);border-radius:14px;padding:4px 12px;font-weight:800;font-size:18px;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px;min-width:64px;justify-content:center}
-  .pill .ic{font-size:18px}
-  .qcard{background:var(--card);border-radius:20px;padding:10px 22px 6px;box-shadow:var(--shadow);text-align:center;max-width:92vw;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
-  .qcard.show{transform:scale(1)}
-  .qcard .lbl{font-size:14px;font-weight:700;opacity:.6;margin-bottom:-4px}
-  .qcard .q{font-size:clamp(30px,9vw,46px);font-weight:800;letter-spacing:1px}
-  #speedPill.pop{animation:pop .35s}
-  @keyframes pop{50%{transform:scale(1.35)}}
-  .bottom{bottom:0;padding:0 10px calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:center}
-  .opts{display:flex;direction:ltr;gap:10px;width:min(96vw,520px);opacity:0;transition:opacity .3s}
-  .opts.show{opacity:1}
-  .opt{flex:1;background:var(--card);border-radius:16px;padding:6px 0;text-align:center;font-weight:800;font-size:clamp(24px,7vw,34px);box-shadow:var(--shadow);border:4px solid transparent;transition:transform .15s,border-color .15s}
-  .opt.me{border-color:var(--blue);transform:translateY(-6px)}
-  .opt.good{background:var(--green);color:#fff}
-  .opt.bad{background:var(--red);color:#fff}
-  #pauseBtn{position:fixed;top:calc(env(safe-area-inset-top) + 58px);left:12px;z-index:6;width:44px;height:44px;border-radius:12px;border:0;background:var(--card);box-shadow:var(--shadow);font-size:20px;font-weight:800;display:none}
-  #muteBtn{position:fixed;top:calc(env(safe-area-inset-top) + 58px);right:12px;z-index:6;width:44px;height:44px;border-radius:12px;border:0;background:var(--card);box-shadow:var(--shadow);font-size:20px;display:none}
-  .toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(0);z-index:7;background:var(--card);border-radius:24px;padding:14px 26px;font-size:clamp(26px,8vw,40px);font-weight:800;box-shadow:0 10px 0 rgba(0,0,0,.2);transition:transform .3s cubic-bezier(.3,1.6,.5,1);text-align:center;pointer-events:none;white-space:nowrap}
-  .toast.show{transform:translate(-50%,-50%) scale(1)}
-  .toast.good{color:var(--green)} .toast.bad{color:var(--red)}
-  .toast small{display:block;font-size:.55em;color:var(--ink);opacity:.75}
-  .screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,rgba(126,200,255,.55),rgba(58,134,255,.75))}
-  .screen.hidden{display:none}
-  .panel{background:var(--card);border-radius:28px;padding:22px 20px 20px;width:min(94vw,440px);box-shadow:0 12px 0 rgba(0,0,0,.18);text-align:center;max-height:94vh;overflow:auto}
-  .logo{font-size:clamp(34px,10vw,48px);font-weight:800;line-height:1;margin:4px 0 2px;color:var(--blue);text-shadow:0 4px 0 #1d4fb8;-webkit-text-stroke:1px #1d4fb8}
-  .sub{font-size:15px;opacity:.7;margin-bottom:14px}
-  .sec{font-weight:800;font-size:16px;margin:12px 0 8px;text-align:right}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .grid.two{grid-template-columns:repeat(3,1fr)}
-  .chip{border:0;border-radius:14px;padding:10px 4px;font-family:inherit;font-size:17px;font-weight:800;background:#eef3ff;color:var(--ink);box-shadow:0 4px 0 #c9d6f5;cursor:pointer}
-  .chip .big{display:block;font-size:24px;line-height:1.1}
-  .chip.on{background:var(--yellow);box-shadow:0 4px 0 #d9a800}
-  .go{margin-top:18px;width:100%;border:0;border-radius:18px;padding:14px;font-family:inherit;font-size:26px;font-weight:800;color:#fff;background:var(--green);box-shadow:0 6px 0 #22994d;cursor:pointer}
-  .go:active,.chip:active{transform:translateY(3px)}
-  .row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-weight:700}
-  .switch{width:58px;height:32px;border-radius:20px;background:#ccd;position:relative;border:0;cursor:pointer}
-  .switch::after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:right .2s}
-  .switch.on{background:var(--green)} .switch.on::after{right:30px}
-  .help{font-size:14px;opacity:.7;margin-top:10px}
-  .result .stars{font-size:46px;letter-spacing:4px;margin:6px 0}
-  .result .big{font-size:22px;font-weight:800;margin:4px 0}
-  .result .msg{font-size:18px;margin:8px 0 4px}
-  .ghost{margin-top:10px;width:100%;border:0;border-radius:18px;padding:10px;font-family:inherit;font-size:18px;font-weight:800;background:#eef3ff;color:var(--ink);box-shadow:0 4px 0 #c9d6f5;cursor:pointer}
-  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--sky);z-index:20;font-size:24px;font-weight:800;color:#fff}
+.hero{padding:48px 0 30px}
+.hero .hg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:center}
+.hero h1{font-size:clamp(40px,6.4vw,72px)}
+.hero h1 em{font-style:normal;background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:0 12px;display:inline-block;transform:rotate(-2deg)}
+.hero p.lead{font-size:clamp(18px,2.2vw,21px);color:var(--muted);font-weight:500;margin:18px 0 24px;max-width:34em}
+.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .note{margin-top:16px;font-size:14px;font-weight:700;color:var(--muted)}
+.stage-art{position:relative;aspect-ratio:1/1;max-width:430px;margin-inline:auto;width:100%}
+.stage-art .sun{position:absolute;inset:6%;border-radius:50%;background:var(--sky);border:4px solid var(--ink)}
+.stage-art .falcon{position:absolute;inset:8% 14% 0;animation:bob 3s ease-in-out infinite}
+.stage-art .badge{position:absolute;font:800 19px 'Baloo Bhaijaan 2',sans-serif;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 14px;box-shadow:0 4px 0 var(--ink)}
+.stage-art .b1{top:6%;left:0;transform:rotate(-6deg)}.stage-art .b2{bottom:16%;right:-2%;background:var(--green);transform:rotate(5deg)}.stage-art .b3{top:30%;right:-4%;background:var(--yellow)}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
+.facts .card{padding:14px;text-align:center}
+.facts b{display:block;font:800 34px 'Baloo Bhaijaan 2',sans-serif;line-height:1}
+.facts span{font-weight:700;color:var(--muted);font-size:15px}
+.grades{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grades .card{padding:22px}
+.grades h3{font-size:28px;margin-bottom:4px}
+.grades p{margin:0 0 14px;color:var(--muted);font-weight:500}
+.gbtns{display:flex;flex-wrap:wrap;gap:10px}
+.gbtns button{font:800 17px 'Baloo Bhaijaan 2',sans-serif;border:3px solid var(--ink);border-radius:16px;background:var(--light);color:var(--ink);padding:10px 16px;box-shadow:0 4px 0 var(--ink);cursor:pointer;min-width:120px;flex:1}
+.gbtns button:hover{background:var(--yellow)}
+.subj{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.subj .chip{font-size:14px;padding:3px 12px}
+.teams{background:var(--indigo);color:#fff;border-block:3px solid var(--ink)}
+.teams .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center}
+.teams h2{font-size:clamp(30px,4.4vw,46px)}
+.teams p{color:#D9D6FF;font-weight:500}
+.steps{display:grid;gap:10px;margin:18px 0 22px;padding:0;list-style:none;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:center;font-weight:700}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:34px;height:34px;border-radius:50%;background:var(--yellow);color:var(--ink);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font:800 17px 'Baloo Bhaijaan 2',sans-serif}
+.race{background:#2A2668;border:3px solid var(--ink);border-radius:24px;padding:20px;display:grid;gap:12px;box-shadow:0 6px 0 var(--ink)}
+.race .row{display:grid;gap:5px}.race .row div:first-child{display:flex;justify-content:space-between;font-weight:800}
+.race .bar{height:22px;border-radius:999px;background:var(--ink);border:2px solid #000;overflow:hidden}
+.race .bar i{display:block;height:100%;border-radius:999px}
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.howto .card{padding:20px}
+.howto b{font:800 22px 'Baloo Bhaijaan 2',sans-serif;display:block;margin-bottom:4px}
+.howto p{margin:0;color:var(--muted)}
+.betabox{padding:22px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--light)}
+.betabox p{margin:0;font-weight:600;max-width:46em}
+@media (max-width:860px){.hero .hg,.teams .wrap{grid-template-columns:1fr}.stage-art{max-width:320px}.facts{grid-template-columns:1fr 1fr}.grades,.howto{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="loading">جاري التحميل…</div>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="./"><svg id="logoFalcon" viewBox="0 0 300 330" aria-hidden="true"></svg>نكسورا تعلّم <span class="beta">تجريبي</span></a>
+  <nav aria-label="الأقسام"><a href="#grades">الصفوف</a><a href="#games">الألعاب</a><a href="#teams">تحدي الفرق</a></nav>
+  <a class="btn green" href="games/">العب الحين</a>
+</div></header>
 
-<div class="hud top">
-  <div class="stats">
-    <div class="pill"><span class="ic">🪙</span><span id="coins">٠</span></div>
-    <div class="pill"><span id="qnum">١</span> من <span id="qtot">١٠</span></div>
-    <div class="pill" id="speedPill" title="السرعة"><span id="speed">🏃</span></div>
-    <div class="pill"><span class="ic">⭐</span><span id="stars">٠</span></div>
+<main>
+<section class="hero"><div class="wrap hg">
+  <div>
+    <h1>العب وتعلّم<br>من <em>منهجك</em></h1>
+    <p class="lead">ألعاب تعليمية سعودية لطلاب الابتدائي والمتوسط في الرياضيات والعلوم ولغتي والإنجليزي. اختار صفك والدرس، وكل لعبة تمشي عليه.</p>
+    <div class="ctas"><a class="btn green" href="games/">ابدأ اللعب</a><a class="btn white" href="teams/">تحدي الفرق مع أهلك</a></div>
+    <div class="note">نسخة تجريبية مجانية للأهل والأصدقاء. بدون تسجيل وبدون دفع.</div>
   </div>
-  <div class="qcard" id="qcard"><div class="lbl">اختر المسار الصحيح</div><div class="q" id="qtext"></div></div>
-</div>
-<button id="pauseBtn" aria-label="إيقاف">II</button>
-<button id="muteBtn" aria-label="الصوت">🔊</button>
-
-<div class="hud bottom"><div class="opts" id="opts"><div class="opt"></div><div class="opt"></div><div class="opt"></div></div></div>
-<div class="toast" id="toast"></div>
-
-<div class="screen" id="startScreen">
-  <div class="panel">
-    <div class="logo">ركض الأرقام</div>
-    <div class="sub">اجمع العملات واركض في مسار الإجابة الصحيحة!</div>
-    <div class="sec">نوع العملية</div>
-    <div class="grid" id="opGrid">
-      <button class="chip on" data-op="add"><span class="big">+</span>جمع</button>
-      <button class="chip" data-op="sub"><span class="big">−</span>طرح</button>
-      <button class="chip" data-op="mul"><span class="big">×</span>ضرب</button>
-      <button class="chip" data-op="div"><span class="big">÷</span>قسمة</button>
-      <button class="chip" data-op="mix"><span class="big">🎲</span>منوّع</button>
-    </div>
-    <div class="sec">المستوى</div>
-    <div class="grid two" id="lvGrid">
-      <button class="chip on" data-lv="1">سهل</button>
-      <button class="chip" data-lv="2">متوسط</button>
-      <button class="chip" data-lv="3">صعب</button>
-    </div>
-    <div class="row"><span>🔊 قراءة الأسئلة بصوت</span><button class="switch on" id="voiceSw" aria-label="قراءة الأسئلة"></button></div>
-    <button class="go" id="goBtn">ابدأ ▶</button>
-    <a href="games/" style="display:block;margin-top:10px;font-weight:800;color:#3a86ff;text-decoration:none">🎮 ألعاب ثانية</a>
-    <div class="help">⬅️ ➡️ لتغيير المسار، ⬆️ أسرع، ⬇️ أبطأ<br>بالجوال: اسحب يمين ويسار للمسار، وفوق وتحت للسرعة</div>
-    <div class="help" style="font-size:12px;opacity:.5">الصوت مولّد بواسطة ElevenLabs</div>
+  <div class="stage-art" aria-hidden="true">
+    <div class="sun"></div>
+    <svg class="falcon" id="heroFalcon" viewBox="0 0 300 330"></svg>
+    <div class="badge b1">+١٠٠ نقطة!</div>
+    <div class="badge b3">٧ × ٨ = ٥٦</div>
+    <div class="badge b2">كفو!</div>
   </div>
 </div>
-
-<div class="screen hidden" id="pauseScreen">
-  <div class="panel"><div class="logo" style="font-size:38px">استراحة</div>
-    <button class="go" id="resumeBtn">كمّل ▶</button>
-    <button class="ghost" id="homeBtn">القائمة الرئيسية</button>
-  </div>
+<div class="wrap facts">
+  <div class="card"><b>٩</b><span>صفوف: ابتدائي ومتوسط</span></div>
+  <div class="card"><b>٤</b><span>مواد</span></div>
+  <div class="card"><b>١١</b><span>لعبة</span></div>
+  <div class="card"><b>+٨٠٠</b><span>سؤال وكلمة، والرياضيات ما تخلص</span></div>
 </div>
+</section>
 
-<div class="screen hidden" id="endScreen">
-  <div class="panel result">
-    <div class="logo" style="font-size:38px">أحسنت!</div>
-    <div class="stars" id="endStars"></div>
-    <div class="big" id="endScore"></div>
-    <div class="big" id="endCoins"></div>
-    <div class="msg" id="endMsg"></div>
-    <button class="go" id="againBtn">العب مرة ثانية 🔁</button>
-    <button class="ghost" id="menuBtn">غيّر العملية أو المستوى</button>
+<section class="sec" id="grades"><div class="wrap">
+  <div class="sec-h"><h2>وش صفك؟</h2><p>اضغط صفك وتفتح لك الألعاب على منهجه. تقدر تغيّره بأي وقت من داخل أي لعبة.</p></div>
+  <div class="grades">
+    <div class="card"><h3>الابتدائي</h3><p>من الحروف والأرقام إلى الكسور والنسبة المئوية.</p>
+      <div class="gbtns" data-stage="p"></div>
+      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">لغتي</span><span class="chip">إنجليزي</span></div></div>
+    <div class="card"><h3>المتوسط</h3><p>من الأعداد الصحيحة إلى الدوال، ومن الخلية إلى الجدول الدوري.</p>
+      <div class="gbtns" data-stage="m"></div>
+      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">لغتي</span><span class="chip">إنجليزي · SuperGoal 1 لأول متوسط</span></div></div>
   </div>
-</div>
+</div></section>
 
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
-</script>
+<section class="sec" id="games" style="padding-top:10px"><div class="wrap">
+  <div class="sec-h"><h2>الألعاب</h2><p>سهلة للصغار ومعقدة للكبار. كل لعبة فيها خيار تختار منه المنهج والدرس.</p></div>
+  <div class="games" id="gameGrid"></div>
+</div></section>
+
+<section class="sec teams" id="teams"><div class="wrap">
+  <div>
+    <h2>تحدي الفرق: العبوا مع بعض</h2>
+    <p>جهاز واحد يكفي. اجمع أهلك أو ربعك، قسّموا أنفسكم من فريقين إلى أربعة، وخلوا المنافسة تشتعل.</p>
+    <ol class="steps"><li>اختاروا الصف والمادة وعدد الفرق</li><li>كل فريق يجاوب بدوره قبل لا يخلص الوقت</li><li>اللي يغلط، الفريق اللي بعده يقدر يسرق السؤال</li></ol>
+    <a class="btn" href="teams/">ابدأ تحدي الفرق</a>
+  </div>
+  <div class="race" aria-hidden="true">
+    <div class="row"><div><span>فريق الصقور</span><span>٤٠٠</span></div><div class="bar"><i style="width:90%;background:var(--yellow)"></i></div></div>
+    <div class="row"><div><span>فريق النمور</span><span>٣٥٠</span></div><div class="bar"><i style="width:78%;background:var(--coral)"></i></div></div>
+    <div class="row"><div><span>فريق النخيل</span><span>٣٠٠</span></div><div class="bar"><i style="width:66%;background:var(--green)"></i></div></div>
+    <div class="row"><div><span>فريق الذيب</span><span>٢٠٠</span></div><div class="bar"><i style="width:46%;background:var(--sky)"></i></div></div>
+  </div>
+</div></section>
+
+<section class="sec"><div class="wrap">
+  <div class="sec-h"><h2>كيف تختار المنهج؟</h2><p>نفس الاختيار يمشي على كل الألعاب.</p></div>
+  <div class="howto">
+    <div class="card"><b>١. الصف</b><p>من أول ابتدائي إلى ثالث متوسط.</p></div>
+    <div class="card"><b>٢. المادة</b><p>رياضيات، علوم، لغتي، أو إنجليزي.</p></div>
+    <div class="card"><b>٣. الدرس</b><p>درس واحد تراجعه، أو كل دروس الصف مخلوطة.</p></div>
+  </div>
+  <div class="card betabox" style="margin-top:26px">
+    <p>هذي نسخة تجريبية. الأسئلة من إعداد نكسورا على مواضيع كل صف، وتقدر تجربها كلها ببلاش. جربوها وقولوا لنا وش عجبكم ووش نزيد.</p>
+    <a class="btn green" href="games/">جرّب الحين</a>
+  </div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="wrap"><span>نكسورا تك · الدمام</span><span>نكسورا تعلّم — نسخة تجريبية</span></div></footer>
+
 <script type="module">
-import * as THREE from 'three';
-
-// ---------------- Settings ----------------
-const LANES = [-2.6, 0, 2.6];
-const TOTAL_Q = 10;
-const BASE_SPEED = 7;        // world units / s (slow + readable)
-const READ_SPEED = 3.2;      // while the question is being read
-const GATE_DIST = 95;        // where the answer wall spawns
-const SPAWN_Z = -140;
-// ↑ faster, ↓ slower
-const SPEED_MULS = [0.5, 0.75, 1, 1.4, 1.9];
-const SPEED_LABELS = ['🐢🐢', '🐢', '🏃', '🐇', '🚀'];
-
-const state = {
-  op:'add', lv:1, voice:true, muted:false,
-  running:false, paused:false,
-  lane:1, coins:0, stars:0, qIndex:0,
-  speed:BASE_SPEED, reading:false, speedStep:2,
-  current:null, gate:null, nextQAt:0, history:[]
-};
-
-// ---------------- Renderer / scene ----------------
-const canvas = document.getElementById('game');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x7ec8ff);
-scene.fog = new THREE.Fog(0x7ec8ff, 45, 130);
-
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 300);
-camera.position.set(0, 5.2, 8.5);
-camera.lookAt(0, 1.2, -6);
-
-scene.add(new THREE.HemisphereLight(0xffffff, 0x6aa84f, 1.0));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(-6, 14, 6);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024,1024);
-Object.assign(sun.shadow.camera, {left:-12,right:12,top:12,bottom:-12,near:1,far:50});
-scene.add(sun);
-
-function resize(){
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
-  camera.aspect = w/h;
-  // pull camera back on narrow portrait screens so all 3 lanes fit
-  const narrow = w/h < 0.75;
-  camera.fov = narrow ? 72 : 60;
-  camera.position.set(0, narrow ? 6.2 : 5.2, narrow ? 9.5 : 8.5);
-  camera.lookAt(0, 1.2, -6);
-  camera.updateProjectionMatrix();
-}
-addEventListener('resize', resize); resize();
-
-const mat = c => new THREE.MeshLambertMaterial({color:c});
-const box = (w,h,d,c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(c)); m.castShadow = true; m.receiveShadow = true; return m; };
-
-// ---------------- Ground (scrolling tiles) ----------------
-const TILE = 10;
-const tiles = [];
-for (let i=0;i<16;i++){
-  const g = new THREE.Group();
-  const road = box(8.4, 0.5, TILE, i%2 ? 0xf2d49b : 0xeccb8a); road.position.y = -0.25; g.add(road);
-  for (const x of [-1.3, 1.3]) { const line = box(0.12,0.02,TILE*0.7,0xffffff); line.position.set(x,0.01,0); line.castShadow=false; g.add(line); }
-  const grassL = box(30,0.5,TILE, i%2?0x5cc96b:0x52bd61); grassL.position.set(-19.2,-0.3,0); g.add(grassL);
-  const grassR = grassL.clone(); grassR.position.x = 19.2; g.add(grassR);
-  g.position.z = -i*TILE + TILE;
-  scene.add(g); tiles.push(g);
-}
-
-// ---------------- Decorations (blocky trees, clouds) ----------------
-const decos = [];
-function makeTree(){
-  const t = new THREE.Group();
-  const trunk = box(0.6,1.6,0.6,0x8b5a2b); trunk.position.y = 0.8; t.add(trunk);
-  const leafC = [0x2fa84f,0x3cbf5c,0x239a45][Math.floor(Math.random()*3)];
-  const l1 = box(2.2,1.6,2.2,leafC); l1.position.y = 2.3; t.add(l1);
-  const l2 = box(1.4,1,1.4,leafC); l2.position.y = 3.5; t.add(l2);
-  return t;
-}
-function makeBush(){ const b = box(1.4,0.9,1.4,0x46b85a); b.position.y=0.45; const g=new THREE.Group(); g.add(b); return g; }
-function makeFlower(){
-  const g = new THREE.Group();
-  const s = box(0.12,0.5,0.12,0x2f8f3f); s.position.y=0.25; g.add(s);
-  const f = box(0.4,0.4,0.4,[0xff6b9d,0xffd23f,0xffffff,0xb388ff][Math.floor(Math.random()*4)]); f.position.y=0.6; g.add(f);
-  return g;
-}
-for (let i=0;i<34;i++){
-  const kind = Math.random();
-  const d = kind<0.45 ? makeTree() : kind<0.75 ? makeBush() : makeFlower();
-  const side = i%2 ? 1 : -1;
-  d.position.set(side*(6 + Math.random()*9), 0, SPAWN_Z + Math.random()*150);
-  d.rotation.y = Math.random()*Math.PI;
-  scene.add(d); decos.push(d);
-}
-const clouds = [];
-for (let i=0;i<8;i++){
-  const c = new THREE.Group();
-  const n = 2+Math.floor(Math.random()*3);
-  for (let k=0;k<n;k++){ const p = new THREE.Mesh(new THREE.BoxGeometry(3+Math.random()*2,1.2,2), new THREE.MeshLambertMaterial({color:0xffffff})); p.position.set(k*2.2-n, Math.random()*0.6, Math.random()); c.add(p); }
-  c.position.set((Math.random()-0.5)*60, 14+Math.random()*8, -40-Math.random()*80);
-  scene.add(c); clouds.push(c);
-}
-
-// ---------------- Player (blocky kid) ----------------
-const player = new THREE.Group();
-const skin = 0xffc896;
-const body = box(1,1.1,0.6,0x3a86ff); body.position.y = 1.65; player.add(body);
-const head = box(0.95,0.95,0.95,skin); head.position.y = 2.7; player.add(head);
-const hair = box(1,0.3,1,0x4a2c1a); hair.position.y = 3.2; player.add(hair);
-const eyeL = box(0.14,0.18,0.05,0x1d2340); eyeL.position.set(-0.2,2.75,-0.49); eyeL.castShadow=false; player.add(eyeL);
-const eyeR = eyeL.clone(); eyeR.position.x = 0.2; player.add(eyeR);
-function limb(x,y,c,w=0.42,h=1){ const p = new THREE.Group(); const m = box(w,h,0.42,c); m.position.y = -h/2; p.add(m); p.position.set(x,y,0); player.add(p); return p; }
-const armL = limb(-0.72,2.15,skin,0.38,0.95), armR = limb(0.72,2.15,skin,0.38,0.95);
-const legL = limb(-0.26,1.1,0x1d2340), legR = limb(0.26,1.1,0x1d2340);
-// eyes sit on the -z side, so the kid already faces down the road (back to the camera)
-scene.add(player);
-let playerX = LANES[1];
-
-// ---------------- Coins ----------------
-const coinGeo = new THREE.CylinderGeometry(0.45,0.45,0.14,8);
-const coinMat = new THREE.MeshLambertMaterial({color:0xffcf2e, emissive:0x6b4a00});
-const coins = [];
-function spawnCoinRow(z, lane, count=5){
-  for (let i=0;i<count;i++){
-    const c = new THREE.Mesh(coinGeo, coinMat);
-    c.rotation.x = Math.PI/2; c.castShadow = true;
-    c.position.set(LANES[lane], 1.1, z - i*3);
-    c.userData.lane = lane;
-    scene.add(c); coins.push(c);
-  }
-}
-
-// ---------------- Answer gate ----------------
-function numberTexture(text){
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160;
-  const g = cv.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0,0,256,160);
-  g.fillStyle = '#1d2340'; g.font = 'bold 110px "Baloo Bhaijaan 2", Arial';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 128, 88);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
-}
-const gateColors = [0xff6b6b, 0xffb703, 0x8ecae6];
-function makeGate(options){
-  const g = new THREE.Group();
-  options.forEach((val, i) => {
-    const x = LANES[i];
-    const col = gateColors[i];
-    const postL = box(0.35,3.6,0.35,col); postL.position.set(x-1.1,1.8,0); g.add(postL);
-    const postR = box(0.35,3.6,0.35,col); postR.position.set(x+1.1,1.8,0); g.add(postR);
-    const top = box(2.6,0.4,0.4,col); top.position.set(x,3.7,0); g.add(top);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.3), new THREE.MeshBasicMaterial({map:numberTexture(ar(val))}));
-    sign.position.set(x, 4.65, 0.05); g.add(sign);
-    const frame = box(2.3,1.5,0.15,col); frame.position.set(x,4.65,-0.06); frame.castShadow=false; g.add(frame);
-    // soft translucent "door"
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(1.85,3.4), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:0.22, side:THREE.DoubleSide}));
-    door.position.set(x,1.7,0); g.add(door);
-    g.userData['door'+i] = door;
-  });
-  g.position.z = -GATE_DIST;
-  scene.add(g);
-  return g;
-}
-
-// ---------------- Confetti ----------------
-const confetti = [];
-function burst(){
-  for (let i=0;i<40;i++){
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,0.18), new THREE.MeshBasicMaterial({color:[0xff6b9d,0xffd23f,0x3ccf6e,0x3a86ff,0xffffff][i%5]}));
-    m.position.set(playerX, 2.5, -1);
-    m.userData.v = new THREE.Vector3((Math.random()-0.5)*8, 4+Math.random()*6, (Math.random()-0.5)*4);
-    m.userData.life = 1.6;
-    scene.add(m); confetti.push(m);
-  }
-}
-
-// ---------------- Questions ----------------
-// Arabic-Indic digits, as in Saudi school books
-const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-const OPS = {
-  add:{sym:'+', word:'زائد'}, sub:{sym:'−', word:'ناقص'},
-  mul:{sym:'×', word:'ضرب'}, div:{sym:'÷', word:'تقسيم'}
-};
-function makeQuestion(){
-  const op = state.op === 'mix' ? ['add','sub','mul','div'][rnd(0,3)] : state.op;
-  const lv = state.lv; let a,b,ans;
-  if (op==='add'){ const m = [10,50,200][lv-1]; a=rnd(1,m); b=rnd(1,m); ans=a+b; }
-  else if (op==='sub'){ const m = [10,50,200][lv-1]; a=rnd(2,m); b=rnd(1,a); ans=a-b; }
-  else if (op==='mul'){ const m = [5,10,12][lv-1]; a=rnd(lv===3?3:1,m); b=rnd(lv===3?3:1,m); ans=a*b; }
-  else { const m = [5,10,12][lv-1]; b=rnd(lv===1?1:2,m); ans=rnd(1,m); a=b*ans; }
-  // close, believable distractors
-  const set = new Set([ans]);
-  const spread = Math.max(2, Math.round(Math.abs(ans)*0.2));
-  const cand = [ans+1, ans-1, ans+2, ans-2, ans+10, ans-10, ans+spread, ans-spread];
-  if (op==='mul') cand.push(a*(b+1), a*(b-1), (a+1)*b);
-  shuffle(cand);
-  for (const c of cand){ if (set.size>=3) break; if (c>=0 && c!==ans) set.add(c); }
-  while (set.size<3) set.add(ans + rnd(3,9));
-  const options = shuffle([...set]);
-  return {op, a, b, ans, options, correctLane: options.indexOf(ans),
-          text:`${ar(a)} ${OPS[op].sym} ${ar(b)} = ؟`, speech:`كم تطلع ${a} ${OPS[op].word} ${b}؟`};
-}
-
-// ---------------- Voice (free, built into the browser/phone) ----------------
-let arVoice = null;
-function pickVoice(){
-  const vs = speechSynthesis.getVoices().filter(v => /^ar/i.test(v.lang));
-  // Prefer a Saudi voice: Edge "Hamed"/"Zariyah" (Natural, ar-SA), iPhone "Maged" (ar-SA), then any ar-SA, then Gulf, then any Arabic
-  const score = v => (/SA/i.test(v.lang) ? 100 : /(AE|KW|QA|BH|OM)/i.test(v.lang) ? 50 : 0)
-                   + (/hamed|maged|fahad|naayf/i.test(v.name) ? 30 : /zariyah|tarik/i.test(v.name) ? 20 : 0)
-                   + (/natural|online|neural|enhanced|premium/i.test(v.name) ? 15 : 0);
-  arVoice = vs.sort((a,b)=>score(b)-score(a))[0] || null;
-}
-if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text, onEnd){
-  if (!state.voice || state.muted || !('speechSynthesis' in window)) { onEnd && setTimeout(onEnd, 1800); return; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = arVoice ? arVoice.lang : 'ar-SA';
-  if (arVoice) u.voice = arVoice;
-  u.rate = 0.9; u.pitch = 1.0;
-  let done = false; const finish = () => { if (!done){ done = true; onEnd && onEnd(); } };
-  u.onend = finish; u.onerror = finish;
-  setTimeout(finish, 9000); // safety
-  speechSynthesis.speak(u);
-}
-
-// ---------------- Recorded Saudi voice (clips in ./audio, built into words) ----------------
-const CLIP_NAMES = [...Array(20).keys()].map(i=>'n'+i)
-  .concat([20,30,40,50,60,70,80,90].flatMap(t=>['t'+t,'wt'+t]))
-  .concat(['h100','h200','h300','h400','hw100','hw200','hw300','hw400','q','add','sub','mul','div','or',
-           'start','p0','p1','p2','p3','p4','p5','wrong','got','from','endgood','endagain']);
-const clips = {};
-let vctx = null, clipsReady = false, voiceToken = 0, liveSrc = null;
-async function loadClips(){
-  try{
-    vctx = vctx || new (window.AudioContext||window.webkitAudioContext)();
-    await Promise.all(CLIP_NAMES.map(async n => {
-      const r = await fetch(`audio/${n}.mp3`); if (!r.ok) throw new Error(n);
-      clips[n] = await vctx.decodeAudioData(await r.arrayBuffer());
-    }));
-    clipsReady = true;
-  }catch(e){ clipsReady = false; }
-}
-loadClips();
-// number -> clip names, Saudi word order: "مية و" + "خمسة" + "وعشرين"
-function numClips(n){
-  n = Math.round(n);
-  if (n === 0 || n > 499 || n < 0) return n === 0 ? ['n0'] : null;
-  const out = [], h = Math.floor(n/100), r = n % 100;
-  if (h) out.push((r ? 'hw' : 'h') + h*100);
-  if (r){
-    if (r < 20) out.push('n'+r);
-    else { const u = r % 10, t = r - u; if (u) out.push('n'+u, 'wt'+t); else out.push('t'+t); }
-  }
-  return out;
-}
-// plays a list of clip names ('|' = short pause); falls back to the device voice
-function speak(list, fallbackText, onEnd){
-  const finish = (() => { let d=false; return () => { if(!d){ d=true; onEnd && onEnd(); } }; })();
-  if (!state.voice || state.muted){ setTimeout(finish, 1800); return; }
-  if (!clipsReady || list.some(x => x !== '|' && !clips[x])){ say(fallbackText, finish); return; }
-  stopVoice();
-    if (vctx.state === 'suspended') vctx.resume();
-  let t = vctx.currentTime + 0.05;
-  const srcs = [];
-  for (const name of list){
-    if (name === '|'){ t += 0.35; continue; }
-    const s = vctx.createBufferSource(); s.buffer = clips[name]; s.connect(vctx.destination);
-    s.start(t); srcs.push(s); t += clips[name].duration - 0.02;
-  }
-  liveSrc = srcs;
-  setTimeout(finish, (t - vctx.currentTime) * 1000 + 100);
-}
-function stopVoice(){
-  voiceToken++;
-  if (liveSrc) liveSrc.forEach(s => { try{ s.stop(); }catch(e){} });
-  liveSrc = null;
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
-}
-
-// ---------------- Sound effects (Web Audio, no files) ----------------
-let actx = null;
-function beep(freqs, dur=0.12, type='square', vol=0.08){
-  if (state.muted) return;
-  try{
-    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
-    let t = actx.currentTime;
-    for (const f of freqs){
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur);
-      t += dur*0.8;
-    }
-  }catch(e){}
-}
-const sfx = {
-  coin: () => beep([988,1319],0.07,'square',0.05),
-  good: () => beep([523,659,784,1047],0.12,'triangle',0.12),
-  bad:  () => beep([330,262],0.18,'sawtooth',0.06),
-  move: () => beep([440],0.04,'sine',0.04)
-};
-
-// ---------------- UI ----------------
-const $ = id => document.getElementById(id);
-const optEls = [...document.querySelectorAll('.opt')];
-function setLane(l){
-  if (!state.running || state.paused) return;
-  const n = Math.max(0, Math.min(2, l));
-  if (n !== state.lane){ state.lane = n; sfx.move(); }
-  optEls.forEach((e,i)=>e.classList.toggle('me', i===state.lane));
-}
-function setSpeed(step){
-  if (!state.running || state.paused) return;
-  const n = Math.max(0, Math.min(SPEED_MULS.length-1, step));
-  if (n === state.speedStep) return;
-  beep([n > state.speedStep ? 660 : 392, n > state.speedStep ? 880 : 294], 0.06, 'triangle', 0.06);
-  state.speedStep = n; updateHud();
-  const sp = $('speedPill'); sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop');
-}
-function showToast(html, cls, ms=1600){
-  const t = $('toast'); t.className = 'toast ' + cls; t.innerHTML = html;
-  requestAnimationFrame(()=>t.classList.add('show'));
-  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), ms);
-}
-function updateHud(){
-  $('coins').textContent = ar(state.coins); $('stars').textContent = ar(state.stars);
-  $('qnum').textContent = ar(Math.min(state.qIndex+1, TOTAL_Q)); $('qtot').textContent = ar(TOTAL_Q);
-  $('speed').textContent = SPEED_LABELS[state.speedStep];
-}
-
-function nextQuestion(){
-  if (state.qIndex >= TOTAL_Q){ endGame(); return; }
-  const q = makeQuestion(); state.current = q;
-  $('qtext').textContent = q.text; $('qcard').classList.add('show');
-  optEls.forEach((e,i)=>{ e.textContent = ar(q.options[i]); e.className = 'opt' + (i===state.lane?' me':''); });
-  $('opts').classList.add('show');
-  state.gate = makeGate(q.options);
-  state.reading = true;
-  const optsSpeech = q.options.join('، ولا ');
-  const qc = ['q', ...(numClips(q.a)||[]), q.op, ...(numClips(q.b)||[]), '|',
-              ...q.options.flatMap((o,i)=> i ? ['or', ...(numClips(o)||[])] : (numClips(o)||[]))];
-  speak(qc, `${q.speech} ... ${optsSpeech}`, ()=>{ state.reading = false; });
-  updateHud();
-}
-
-function resolveGate(){
-  const q = state.current, chose = state.lane, ok = chose === q.correctLane;
-  state.history.push({q:q.text.replace('؟', ar(q.ans)), ok});
-  optEls[q.correctLane].classList.add('good');
-  if (!ok) optEls[chose].classList.add('bad');
-  if (ok){
-    state.stars++; state.coins += 5; sfx.good(); burst();
-    const pi = rnd(0,5);
-    const praise = ['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][pi];
-    showToast(`${praise} ⭐<small>+${ar(5)} 🪙</small>`, 'good');
-    speak(['p'+pi], praise);
-  } else {
-    sfx.bad();
-    showToast(`الجواب الصح ${ar(q.ans)}<small>ولا يهمك، الجاية لك!</small>`, 'bad', 2200);
-    speak(['wrong', ...(numClips(q.ans)||[])], `ولا يهمك، الجواب الصح ${q.ans}`);
-  }
-  // fade gate out
-  const g = state.gate; state.gate = null;
-  setTimeout(()=>{ scene.remove(g); }, 1500);
-  state.qIndex++;
-  updateHud();
-  setTimeout(()=>{ $('qcard').classList.remove('show'); $('opts').classList.remove('show'); }, 1400);
-  // coins between questions, then next question
-  const lane = rnd(0,2);
-  spawnCoinRow(-60, lane, 6);
-  state.nextQAt = performance.now() + 3200;
-}
-
-function startGame(){
-  state.running = true; state.paused = false;
-  state.lane = 1; playerX = LANES[1]; state.speedStep = 2; state.coins = 0; state.stars = 0; state.qIndex = 0; state.history = [];
-  coins.splice(0).forEach(c=>scene.remove(c));
-  if (state.gate){ scene.remove(state.gate); state.gate = null; }
-  $('startScreen').classList.add('hidden'); $('endScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden');
-  $('pauseBtn').style.display = 'block'; $('muteBtn').style.display = 'block';
-  spawnCoinRow(-20, 1, 6);
-  state.nextQAt = performance.now() + 1500;
-  updateHud();
-  // unlock speech on iOS (must happen inside a tap)
-  // unlock audio on iOS (must happen inside a tap), then greet
-  if (vctx && vctx.state === 'suspended') vctx.resume();
-  if (!clipsReady && 'speechSynthesis' in window && state.voice){ const u = new SpeechSynthesisUtterance(''); speechSynthesis.speak(u); }
-  speak(['start'], 'يلا نبدأ!');
-}
-
-function endGame(){
-  state.running = false;
-  $('pauseBtn').style.display = 'none'; $('muteBtn').style.display = 'none';
-  $('qcard').classList.remove('show'); $('opts').classList.remove('show');
-  const pct = state.stars / TOTAL_Q;
-  const s = pct>=0.9?3:pct>=0.6?2:pct>=0.3?1:0;
-  $('endStars').textContent = '⭐'.repeat(s) + '☆'.repeat(3-s);
-  $('endScore').textContent = `${ar(state.stars)} من ${ar(TOTAL_Q)} إجابات صحيحة`;
-  $('endCoins').textContent = `🪙 ${ar(state.coins)} عملة`;
-  $('endMsg').textContent = s===3 ? 'خرافي! جرّب مستوى أصعب 🚀' : s===2 ? 'شغل نظيف! شوي تمرين وتصير بطل 💪' : 'بداية حلوة! كل ما لعبت صرت أشطر 🌱';
-  $('endScreen').classList.remove('hidden');
-  speak(['got', ...(numClips(state.stars)||[]), 'from', ...(numClips(TOTAL_Q)||[]), '|', s>=2 ? 'endgood' : 'endagain'],
-        `جبت ${state.stars} من ${TOTAL_Q}. ${s>=2 ? 'كفو عليك!' : 'يلا نعيدها؟'}`);
-}
-
-// start-screen choices
-document.querySelectorAll('#opGrid .chip').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#opGrid .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); state.op=b.dataset.op; });
-document.querySelectorAll('#lvGrid .chip').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#lvGrid .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); state.lv=+b.dataset.lv; });
-$('voiceSw').onclick = () => { state.voice = !state.voice; $('voiceSw').classList.toggle('on', state.voice); };
-$('goBtn').onclick = startGame;
-$('againBtn').onclick = startGame;
-$('menuBtn').onclick = () => { $('endScreen').classList.add('hidden'); $('startScreen').classList.remove('hidden'); };
-$('pauseBtn').onclick = () => { state.paused = true; stopVoice(); $('pauseScreen').classList.remove('hidden'); };
-$('resumeBtn').onclick = () => { state.paused = false; $('pauseScreen').classList.add('hidden'); };
-$('homeBtn').onclick = () => { state.running=false; state.paused=false; $('pauseScreen').classList.add('hidden'); $('pauseBtn').style.display='none'; $('muteBtn').style.display='none'; $('qcard').classList.remove('show'); $('opts').classList.remove('show'); if (state.gate){scene.remove(state.gate); state.gate=null;} $('startScreen').classList.remove('hidden'); };
-$('muteBtn').onclick = () => { state.muted = !state.muted; $('muteBtn').textContent = state.muted?'🔇':'🔊'; if (state.muted) stopVoice(); };
-
-// ---------------- Controls ----------------
-addEventListener('keydown', e => {
-  if (e.key==='ArrowLeft'||e.key==='a'||e.key==='A') setLane(state.lane-1);
-  if (e.key==='ArrowRight'||e.key==='d'||e.key==='D') setLane(state.lane+1);
-  if (e.key==='ArrowUp'||e.key==='w'||e.key==='W'){ e.preventDefault(); setSpeed(state.speedStep+1); }
-  if (e.key==='ArrowDown'||e.key==='s'||e.key==='S'){ e.preventDefault(); setSpeed(state.speedStep-1); }
+import { GAMES, cardHTML } from './shared/game-list.js?v=6';
+import { STAGES, gradeName, getSel, setSel } from './shared/curriculum.js?v=6';
+const FALCON = await fetch('shared/falcon.svg').then(r => r.text()).catch(() => '');
+const inner = FALCON.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
+document.getElementById('heroFalcon').innerHTML = inner;
+document.getElementById('logoFalcon').innerHTML = inner;
+document.getElementById('gameGrid').innerHTML = GAMES.map(g => cardHTML(g)).join('');
+document.querySelectorAll('.gbtns').forEach(el => {
+  const st = STAGES.find(s => s.id === el.dataset.stage);
+  el.innerHTML = st.grades.map(g => `<button type="button" data-g="${g}">${gradeName(g)}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { const s = getSel(); s.grade = b.dataset.g; s.unit = -1; setSel(s); location.href = 'games/'; });
 });
-let tStart = null;
-canvas.addEventListener('pointerdown', e => { tStart = {x:e.clientX, y:e.clientY, t:performance.now()}; });
-canvas.addEventListener('pointerup', e => {
-  if (!tStart) return;
-  const dx = e.clientX - tStart.x, dy = e.clientY - tStart.y;
-  if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) setLane(state.lane + (dx>0?1:-1));
-  else if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) setSpeed(state.speedStep + (dy<0?1:-1));
-  else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) setLane(state.lane + (e.clientX > innerWidth/2 ? 1 : -1));
-  tStart = null;
-});
-
-// ---------------- Main loop ----------------
-const clock = new THREE.Clock();
-let runT = 0;
-function loop(){
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const active = state.running && !state.paused;
-
-  if (active){
-    const target = (state.reading ? READ_SPEED : BASE_SPEED) * SPEED_MULS[state.speedStep];
-    state.speed += (target - state.speed) * Math.min(1, dt*2.5);
-    const dz = state.speed * dt;
-
-    if (!state.gate && performance.now() > state.nextQAt){
-      if (state.qIndex < TOTAL_Q) nextQuestion(); else endGame();
-    }
-
-    for (const t of tiles){ t.position.z += dz; if (t.position.z > TILE*2) t.position.z -= tiles.length*TILE; }
-    for (const d of decos){ d.position.z += dz; if (d.position.z > 12){ d.position.z = SPAWN_Z - Math.random()*20; d.position.x = Math.sign(d.position.x)*(6+Math.random()*9); } }
-    for (const c of clouds){ c.position.z += dz*0.15; if (c.position.z > 10) c.position.z = -120; }
-
-    for (let i=coins.length-1;i>=0;i--){
-      const c = coins[i]; c.position.z += dz; c.rotation.z += dt*4;
-      if (Math.abs(c.position.z) < 0.9 && Math.abs(c.position.x - playerX) < 1.1){ scene.remove(c); coins.splice(i,1); state.coins++; sfx.coin(); updateHud(); continue; }
-      if (c.position.z > 6){ scene.remove(c); coins.splice(i,1); }
-    }
-
-    if (state.gate){
-      state.gate.position.z += dz;
-      if (state.gate.position.z >= 0 && !state.gate.userData.done){ state.gate.userData.done = true; resolveGate(); }
-    }
-
-    // run animation
-    runT += dt * (4 + state.speed);
-    const sw = Math.sin(runT) * 0.7;
-    armL.rotation.x = sw; armR.rotation.x = -sw; legL.rotation.x = -sw; legR.rotation.x = sw;
-    player.position.y = Math.abs(Math.sin(runT)) * 0.12;
-  } else {
-    // idle bob on menus
-    runT += dt*2; player.position.y = Math.sin(runT)*0.05;
-    armL.rotation.x = armR.rotation.x = legL.rotation.x = legR.rotation.x = 0;
-  }
-
-  // smooth lane change + lean
-  const tx = LANES[state.lane];
-  const prev = playerX;
-  playerX += (tx - playerX) * Math.min(1, dt*10);
-  player.position.x = playerX;
-  player.rotation.z = (playerX - prev) * -0.8;
-
-  for (let i=confetti.length-1;i>=0;i--){
-    const p = confetti[i]; p.userData.life -= dt;
-    p.userData.v.y -= 12*dt; p.position.addScaledVector(p.userData.v, dt); p.rotation.x += dt*6; p.rotation.y += dt*5;
-    if (p.userData.life <= 0){ scene.remove(p); confetti.splice(i,1); }
-  }
-
-  renderer.render(scene, camera);
-  requestAnimationFrame(loop);
-}
-document.getElementById('loading').remove();
-loop();
 </script>
 </body>
 </html>
