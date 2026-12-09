@@ -77,6 +77,7 @@
   .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:40;pointer-events:none;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.reading{outline:5px solid #FFC93C!important;outline-offset:2px;transform:scale(1.03)}
 </style>
 </head>
 <body>
@@ -122,6 +123,8 @@
 
 <script type="module">
 import * as A from '../shared/nx-audio.js?v=6';
+import * as V from '../shared/voice.js?v=6';
+
 import { questions, selLabel } from '../shared/curriculum.js?v=6';
 import { mountPicker } from '../shared/picker.js?v=6';
 const $ = id => document.getElementById(id), ar = A.ar;
@@ -158,7 +161,9 @@ function question(){
   $('myScore').textContent = ar(S.players[0].score);
   // rivals decide when and what they answer
   S.rivalPlans = S.players.slice(1).map(p => ({ok: Math.random() < p.skill + ({p:.1,m:0,s:-.1}[S.stage[0]]), at: p.speed[0] + Math.random()*(p.speed[1]-p.speed[0])}));
-  tick(); clearInterval(S.timer); S.timer = setInterval(tick, 1000);
+  clearInterval(S.timer); $('secs').textContent = ar(S.t); $('arc').style.strokeDashoffset = 0;
+  const hl = i => $('tiles').querySelectorAll('.tile').forEach((b, j) => b.classList.toggle('reading', j === i));
+  V.readQ(q, {onOption: hl, onEnd: () => { if (!S.answered && S.qs[S.i] === q){ tick(); S.timer = setInterval(tick, 1000); } }});
 }
 function tick(){
   $('secs').textContent = ar(S.t);
@@ -168,7 +173,7 @@ function tick(){
   S.t--;
 }
 function pick(k){
-  if (S.answered) return; S.answered = true; clearInterval(S.timer);
+  if (S.answered) return; S.answered = true; clearInterval(S.timer); V.stop(); $('tiles').querySelectorAll('.reading').forEach(b => b.classList.remove('reading'));
   const q = S.qs[S.i], ok = k === q.a, me = S.players[0];
   $('tiles').querySelectorAll('.tile').forEach((b,j) => { b.disabled = true; if (j === q.a) b.classList.add('right'); else b.classList.add('dim'); });
   let gained = 0;

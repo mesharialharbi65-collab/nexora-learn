@@ -92,6 +92,9 @@
 import * as A from '../shared/nx-audio.js?v=6';
 import { numQuestion, fmt } from '../shared/curriculum.js?v=6';
 import { mountPicker } from '../shared/picker.js?v=6';
+import * as V from '../shared/voice.js?v=6';
+const vq = q => ({say: q.say, o: q.options.map(fmt), os: q.options.map(v => [{n: v}])});
+
 const {ar, rnd} = A;
 
 const cv = document.getElementById('c'), g = cv.getContext('2d');
@@ -211,7 +214,7 @@ function nextQuestion(){
   balloons.forEach(b => { if (!b.dead){ b.vy *= 2.2; b.fading = true; } });  // old balloons fly away fast
   fillBalloons();
   balloons.forEach(b => { if (!b.fading && b.y > H) b.y = H*0.62 + (b.y - H)*0.5; });
-  A.speak(S.q.clips, S.q.speech);
+  V.readQ(vq(S.q));
 }
 function hit(b){
   if (performance.now() < S.lockUntil) return;
@@ -221,7 +224,7 @@ function hit(b){
   }
   if (b.fading) return;
   if (b.value === S.q.ans){
-    b.dead = true; burst(b.x, b.y, b.color, 28); A.sfxPop();
+    V.stop(); b.dead = true; burst(b.x, b.y, b.color, 28); A.sfxPop();
     S.streak++; S.best = Math.max(S.best, S.streak); S.correct++;
     const pts = 10 * (S.streak >= 5 ? 3 : S.streak >= 3 ? 2 : 1); S.score += pts;
     const pi = rnd(0,5);

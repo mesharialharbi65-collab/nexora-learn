@@ -148,6 +148,7 @@ import * as A from '../shared/nx-audio.js?v=6';
 import * as EN from '../shared/en-voice.js?v=6';
 import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=6';
 import { mountCourseButton } from '../shared/picker.js?v=6';
+import * as V from '../shared/voice.js?v=6';
 
 import { CLASSES, classify, wclass } from '../shared/sg-pos.js?v=6';
 import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=6';
@@ -219,7 +220,8 @@ function play(i){
   $('machine').className = 'machine';
   render(); show('play');
   A.startMusic({calm:true, level:1}); A.setIntensity(stage === 'C' ? 2 : 1);
-  if (i === 0) A.sayAr('pz_intro');
+  const readHint = () => V.play([{t: lv.ar || 'كمّل الجملة صح'}]);
+  if (i === 0) A.sayAr('pz_intro', readHint); else readHint();
   EN.preload([lv.s, ...blocks.map(b => b.t)]);
 }
 

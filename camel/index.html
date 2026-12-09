@@ -184,6 +184,9 @@
 import * as A from '../shared/nx-audio.js?v=6';
 import { numQuestion, fmt } from '../shared/curriculum.js?v=6';
 import { mountPicker } from '../shared/picker.js?v=6';
+import * as V from '../shared/voice.js?v=6';
+const vq = q => ({say: q.say, o: q.options.map(fmt), os: q.options.map(v => [{n: v}])});
+
 const {ar, rnd} = A;
 const $ = id => document.getElementById(id);
 const FULL = 10;
@@ -208,13 +211,13 @@ function nextQuestion(){
     attachDrag(b); tray.appendChild(b);
   });
   camel.classList.add('open'); setTimeout(()=>camel.classList.remove('open'), 700);
-  A.speak(S.q.clips, S.q.speech);
+  V.readQ(vq(S.q), {onOption: i => document.querySelectorAll('#tray .date').forEach((b, j) => b.classList.toggle('hint', j === i))});
 }
 
 function mouthRect(){ return $('mouthPt').getBoundingClientRect(); }
 function feed(btn){
   if (S.busy || !S.running || S.paused) return;
-  S.busy = true; S.tries++;
+  S.busy = true; S.tries++; V.stop();
   const v = +btn.dataset.v, ok = v === S.q.ans;
   const r = btn.getBoundingClientRect(), m = mouthRect();
   const fly = btn.cloneNode(true); fly.className = 'date flyer';

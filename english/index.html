@@ -126,6 +126,7 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
 .stat div{color:#fff;font-size:14px;padding:2px 6px}.stat b{display:block;font:900 24px Nunito;padding:6px}
 .stat.x{border-color:#ffc83d}.stat.x div{background:#ffc83d}.stat.a{border-color:#22c55e}.stat.a div{background:#22c55e}.stat.t{border-color:#38bdf8}.stat.t div{background:#38bdf8}
 .voiceNote{font-size:12px;opacity:.5}
+.opt.reading{outline:4px solid #FFC93C;outline-offset:2px}
 </style>
 <style id="mcss"></style>
 </head>
@@ -174,6 +175,7 @@ import * as A from '../shared/nx-audio.js?v=6';
 import * as EN from '../shared/en-voice.js?v=6';
 import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=6';
 import { mountCourseButton } from '../shared/picker.js?v=6';
+import * as V from '../shared/voice.js?v=6';
 import { PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=6';
 import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=6';
 const $ = id => document.getElementById(id);
@@ -236,12 +238,24 @@ function setProg(){ $('prog').style.width = (L.done / L.total * 100) + '%'; $('h
 let answerFn = null, checked = false;
 function resetFoot(){ $('foot').className = 'foot'; $('cta').textContent = 'تحقّق'; $('cta').disabled = true; checked = false; }
 function prompt(t, clip, then){ $('prompt').textContent = t; const me = ++promptTok; A.sayAr(clip, () => { if (me === promptTok && then) setTimeout(then, 150); }); }
-let promptTok = 0, tapTold = false;
+let promptTok = 0, tapTold = false, readTok = 0;
+// read every option out loud, one after the other (English options in the American voice, Arabic ones in the Saudi voice)
+async function readOpts(st){
+  const my = ++readTok;
+  for (const b of [...st.querySelectorAll('.opt')]){
+    if (my !== readTok || checked) break;
+    b.classList.add('reading');
+    await new Promise(res => { const t = b.dataset.say; setTimeout(res, 5000); if (t) EN.say(t, {onEnd: res}); else V.play([{t: b.textContent.trim()}], {onEnd: res}); });
+    b.classList.remove('reading');
+    await new Promise(r => setTimeout(r, 250));
+  }
+}
+const stopReading = () => { readTok++; V.stop(); document.querySelectorAll('.opt.reading').forEach(x => x.classList.remove('reading')); };
 
 // option buttons: every English option says ITSELF when tapped
 function wireOptions(container, onSelect){
   container.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
-    if (checked) return;
+    if (checked) return; stopReading();
     container.querySelectorAll('[data-v]').forEach(x => x.classList.remove('sel'));
     b.classList.add('sel'); onSelect(b.dataset.v, b);
     if (b.dataset.say) EN.say(b.dataset.say);
@@ -254,11 +268,11 @@ const others = (w, n=3, needPic=false) => shuffle(L.u.words.filter(x => x[0] !==
 
 function next(){
   if (!L.items.length) return finish();
-  resetFoot(); setProg(); EN.stop();
+  resetFoot(); setProg(); EN.stop(); stopReading();
   const it = L.items[0], st = $('stage');
   st.innerHTML = '';
   if (it.t === 'pic'){
-    prompt('وش اسم هذي بالإنجليزي؟', 'en_pic', () => { if (!tapTold){ tapTold = true; A.sayAr('en_tap'); } });
+    prompt('وش اسم هذي بالإنجليزي؟', 'en_pic', () => readOpts(st));
     const opts = shuffle([it.w, ...others(it.w)]);
     st.innerHTML = `<div class="bigpic">${pic(it.w[2])}</div><div class="opts">${opts.map(o => optBtn(o[0], `<span class="en">${o[0]}</span>`, o[0])).join('')}</div>`;
     let sel; wireOptions(st, v => sel = v);
@@ -270,7 +284,7 @@ function next(){
       <div class="opts">${opts.map(o => optBtn(o[0], `${pic(o[2])}<span class="en">${o[0]}</span>`, o[0], 'picopt')).join('')}</div>`;
     const play = slow => { const b = $(slow?'spSlow':'sp'); b.classList.add('playing'); EN.say(it.w[0], {slow, onEnd:()=>b.classList.remove('playing')}); };
     $('sp').onclick = () => play(false); $('spSlow').onclick = () => play(true);
-    prompt('اسمع الكلمة، واختار الصح', 'en_listen', () => play(false));
+    prompt('اسمع الكلمة، واختار الصح', 'en_listen', () => EN.say(it.w[0], {onEnd: () => readOpts(st)}));
     let sel; wireOptions(st, v => sel = v);
     answerFn = () => ({ok: sel === it.w[0], right: it.w[0], say: it.w[0]});
   }
@@ -278,14 +292,14 @@ function next(){
     const opts = shuffle([it.w, ...others(it.w)]);
     st.innerHTML = `<div class="word"><button class="spbtn" id="sp">🔊</button><span class="en">${it.w[0]}</span></div>
       <div class="opts">${opts.map(o => optBtn(o[1], o[1], null)).join('')}</div>`;
-    $('sp').onclick = () => EN.say(it.w[0]); prompt('وش معنى هالكلمة؟', 'en_meaning', () => EN.say(it.w[0]));
+    $('sp').onclick = () => EN.say(it.w[0]); prompt('وش معنى هالكلمة؟', 'en_meaning', () => EN.say(it.w[0], {onEnd: () => readOpts(st)}));
     let sel; wireOptions(st, v => sel = v);
     answerFn = () => ({ok: sel === it.w[1], right: it.w[1], say: it.w[0]});
   }
   else if (it.t === 'match') buildMatch(st);
   else if (it.t === 'gram'){
     const g = it.g;
-    prompt('اختار الكلمة اللي تكمّل الجملة', 'en_gram');
+    prompt('اختار الكلمة اللي تكمّل الجملة', 'en_gram', () => V.play([{t: g.q}], {onEnd: () => readOpts(st)}));
     const opts = shuffle(g.o.map((o,k) => ({o, k})));
     st.innerHTML = `<div class="stem en" id="stem">${g.q.replace('___','<u id="gap">&nbsp;</u>')}</div>${g.h?`<div class="hint">${g.h}</div>`:''}
       <div class="opts">${opts.map(x => optBtn(x.o, `<span class="en">${x.o}</span>`, x.o)).join('')}</div>`;
@@ -293,7 +307,7 @@ function next(){
     answerFn = () => ({ok: sel === g.o[g.a], right: fullSentence(g), say: fullSentence(g), why: g.e});
   }
   else if (it.t === 'build'){
-    prompt('رتّب الكلمات، وسوّ الجملة', 'en_build');
+    prompt('رتّب الكلمات، وسوّ الجملة', 'en_build', () => V.play([{t: it.s[1]}]));
     const target = it.s[0].replace(/[.,!?]/g,'').split(' ');
     const pool = [...new Set(L.u.sents.flatMap(s => s[0].replace(/[.,!?]/g,'').split(' ')))].filter(w => !target.some(t => t.toLowerCase() === w.toLowerCase()));
     const tiles = shuffle([...target, ...shuffle(pool).slice(0, target.length > 5 ? 2 : 3)]);
@@ -308,7 +322,7 @@ function next(){
     answerFn = () => ({ok: norm(picked.map(k => tiles[k]).join(' ')) === norm(it.s[0]), right: it.s[0], say: it.s[0]});
   }
   else if (it.t === 'prep'){
-    prompt('وين القطو؟ اختار الجواب الصح', 'en_prep');
+    prompt('وين القطو؟ اختار الجواب الصح', 'en_prep', () => V.play([{t: 'The cat is ___ the box.'}], {onEnd: () => readOpts(st)}));
     const opts = shuffle([it.p, ...shuffle(PREPS.filter(p => p !== it.p)).slice(0,3)]);
     st.innerHTML = `<div class="scene">${scene(it.p[0])}</div><div class="stem en">The cat is <u id="gap">&nbsp;</u> the box.</div>
       <div class="opts">${opts.map(o => optBtn(o[0], `<span class="en">${o[0]}</span>`, o[0])).join('')}</div>`;

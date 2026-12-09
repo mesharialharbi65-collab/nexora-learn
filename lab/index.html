@@ -62,6 +62,7 @@
   .lqn{font-weight:800;opacity:.6}.lqq{font-size:22px;font-weight:800;margin:6px 0 10px}
   .lqo{display:grid;gap:8px}.lqo button{border:2px solid var(--line);border-radius:14px;background:#fff;padding:10px;font:700 18px 'Baloo Bhaijaan 2',sans-serif;color:var(--ink);text-align:right;cursor:pointer}
   .lqo button.ok{background:#e8f8ef;border-color:var(--green)}.lqo button.no{background:#fdecea;border-color:var(--red)}
+.reading{outline:4px solid var(--blue)!important}
 </style>
 </head>
 <body>
@@ -243,8 +244,9 @@ import('../shared/picker.js?v=6').then(({ mountPicker }) => import('../shared/cu
     const q = QS[i]; $('lqN').textContent = `سؤال ${ar(i + 1)} من ${ar(QS.length)}`; $('lqQ').textContent = q.q;
     $('lqR').className = 'result'; $('lqNext').style.display = 'none';
     $('lqO').innerHTML = q.o.map((o, k) => `<button data-k="${k}">${o}</button>`).join('');
+    import('../shared/voice.js?v=6').then(V => { window.__V = V; V.readQ(q, {onOption: i => $('lqO').querySelectorAll('button').forEach((b, j) => b.classList.toggle('reading', j === i))}); });
     $('lqO').querySelectorAll('button').forEach(b => b.onclick = () => {
-      if ($('lqNext').style.display !== 'none') return;
+      if ($('lqNext').style.display !== 'none') return; window.__V && window.__V.stop(); $('lqO').querySelectorAll('.reading').forEach(x => x.classList.remove('reading'));
       const k = +b.dataset.k, ok = k === q.a; if (ok) right++;
       b.classList.add(ok ? 'ok' : 'no'); $('lqO').children[q.a].classList.add('ok');
       ok ? A.sfxSuccess() : A.sfxFail();

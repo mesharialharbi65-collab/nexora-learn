@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>توليد الأصوات | نكسورا</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+body{margin:0;background:#FFF8EC;color:#1E1B4B;font:500 17px/1.6 Tajawal,sans-serif}
+main{width:min(100% - 32px,720px);margin:30px auto}
+h1{margin:0 0 6px;font-size:30px}
+.box{background:#fff;border:3px solid #1E1B4B;border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 5px 0 #1E1B4B}
+label{font-weight:800;display:block;margin-bottom:6px}
+input,select{font:inherit;width:100%;box-sizing:border-box;border:2.5px solid #1E1B4B;border-radius:12px;padding:9px 12px}
+button{font:800 17px Tajawal,sans-serif;border:3px solid #1E1B4B;border-radius:14px;background:#FFC93C;padding:9px 18px;cursor:pointer;box-shadow:0 3px 0 #1E1B4B;margin:10px 0 0 8px}
+button.go{background:#3DD68C}button:disabled{opacity:.45;cursor:default}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.bar{height:22px;border:2.5px solid #1E1B4B;border-radius:999px;overflow:hidden;margin-top:12px;background:#E3F6FD}
+.bar i{display:block;height:100%;width:0;background:#3DD68C;transition:width .3s}
+#log{font-size:14px;white-space:pre-wrap;max-height:220px;overflow:auto;background:#f6f3ff;border-radius:12px;padding:10px;margin-top:12px}
+.note{font-size:14px;color:#4B4870}
+</style>
+</head>
+<body>
+<main>
+  <h1>توليد أصوات الألعاب</h1>
+  <p class="note">المفتاح يبقى في هذي الصفحة بس، ما ينحفظ ولا ينرسل لأي مكان غير ElevenLabs. الأصوات اللي تتولد تنحفظ في المتصفح، فلو انقطع شي تكمل من حيث وقفت بدون ما تنصرف رصيد مرتين.</p>
+  <div class="box">
+    <label for="key">مفتاح ElevenLabs API</label>
+    <input id="key" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
+    <button id="check">تحقّق</button>
+    <div id="acct" class="note" style="margin-top:8px"></div>
+    <div class="row">
+      <div><label for="vAr">الصوت العربي</label><select id="vAr"></select></div>
+      <div><label for="vEn">الصوت الإنجليزي</label><select id="vEn"></select></div>
+    </div>
+    <button id="sample" disabled>جرّب ٣ جمل</button>
+  </div>
+  <div class="box">
+    <div id="sum">…</div>
+    <div class="bar"><i id="prog"></i></div>
+    <button class="go" id="start" disabled>ابدأ التوليد</button><button id="pause" disabled>إيقاف مؤقت</button><button id="zip" disabled>تنزيل الملفات</button>
+    <div id="log"></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const API = 'https://api.elevenlabs.io/v1';
+const MODEL = {ar: 'eleven_multilingual_v2', en: 'eleven_turbo_v2'};
+let LINES = [], running = false, key = '';
+const log = t => { $('log').textContent = t + '\n' + $('log').textContent.slice(0, 4000); };
+// ---- browser storage for finished clips ----
+const db = new Promise((res, rej) => { const r = indexedDB.open('nx-tts', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => res(r.result); r.onerror = rej; });
+const tx = async (mode, fn) => { const d = await db; return new Promise((res, rej) => { const t = d.transaction('clips', mode); const out = fn(t.objectStore('clips')); t.oncomplete = () => res(out.result ?? out); t.onerror = rej; }); };
+const putClip = (id, blob) => tx('readwrite', s => s.put(blob, id));
+const allKeys = () => tx('readonly', s => s.getAllKeys());
+const getClip = id => tx('readonly', s => s.get(id));
+
+async function load(){
+  LINES = await fetch('../audio/v/lines.json', {cache:'no-cache'}).then(r => r.json());
+  const have = new Set(await fetch('../audio/v/manifest.json', {cache:'no-cache'}).then(r => r.json()).catch(() => []));
+  LINES = LINES.filter(l => !have.has(l.id));
+  await summary();
+}
+async function summary(){
+  const done = new Set(await allKeys());
+  const left = LINES.filter(l => !done.has(l.id));
+  const chars = left.reduce((a, l) => a + l.text.length, 0);
+  $('sum').textContent = `الجمل: ${LINES.length} · خلصت: ${LINES.length - left.length} · باقي: ${left.length} (تقريبًا ${chars.toLocaleString('ar-SA')} حرف)`;
+  $('prog').style.width = (LINES.length ? (LINES.length - left.length) / LINES.length * 100 : 0) + '%';
+  $('zip').disabled = done.size === 0;
+  return left;
+}
+const H = () => ({'xi-api-key': key});
+$('check').onclick = async () => {
+  key = $('key').value.trim(); if (!key) return;
+  try{
+    const sub = await fetch(`${API}/user/subscription`, {headers: H()}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    $('acct').textContent = `الباقة: ${sub.tier} · المستخدم ${sub.character_count.toLocaleString()} من ${sub.character_limit.toLocaleString()}`;
+    const vs = (await fetch(`${API}/voices`, {headers: H()}).then(r => r.json())).voices || [];
+    const opt = (sel, want) => { $(sel).innerHTML = vs.map(v => `<option value="${v.voice_id}" ${new RegExp(want, 'i').test(v.name) ? 'selected' : ''}>${v.name}</option>`).join(''); };
+    opt('vAr', 'muafaq'); opt('vEn', 'matilda');
+    if (!vs.some(v => /muafaq/i.test(v.name))) log('ما لقيت صوت Muafaq في أصواتك. أضفه من مكتبة الأصوات أو اختار صوت ثاني.');
+    $('sample').disabled = false; $('start').disabled = false;
+  }catch(e){ $('acct').textContent = 'المفتاح ما اشتغل (' + e.message + '). تأكد إنك نسخته كامل.'; }
+};
+async function tts(line){
+  const voice = line.lang === 'en' ? $('vEn').value : $('vAr').value;
+  for (let tries = 0; tries < 5; tries++){
+    const r = await fetch(`${API}/text-to-speech/${voice}?output_format=mp3_44100_64`, {method:'POST', headers: {...H(), 'Content-Type':'application/json', 'Accept':'audio/mpeg'},
+      body: JSON.stringify({text: line.text, model_id: MODEL[line.lang]})});
+    if (r.ok) return r.blob();
+    const body = await r.text();
+    if (r.status === 429 || r.status >= 500){ await new Promise(s => setTimeout(s, 2000 * (tries + 1))); continue; }
+    throw new Error(r.status + ' ' + body.slice(0, 160));
+  }
+  throw new Error('محاولات كثيرة');
+}
+$('sample').onclick = async () => {
+  const pick = [LINES.find(l => l.lang === 'ar' && l.id.startsWith('a_')), LINES.find(l => l.id === 'f_meaning'), LINES.find(l => l.lang === 'en')].filter(Boolean);
+  for (const l of pick){ try{ const b = await tts(l); log('جربت: ' + l.text); await new Promise(res => { const a = new Audio(URL.createObjectURL(b)); a.onended = res; a.onerror = res; a.play().catch(res); }); }catch(e){ log('خطأ: ' + e.message); } }
+};
+$('start').onclick = async () => {
+  running = true; $('start').disabled = true; $('pause').disabled = false;
+  let left = await summary(), i = 0, fails = 0;
+  const worker = async () => {
+    while (running && i < left.length){
+      const l = left[i++];
+      try{ await putClip(l.id, await tts(l)); }
+      catch(e){ fails++; log(`خطأ في «${l.text.slice(0, 40)}»: ${e.message}`); if (/quota|401|insufficient/i.test(e.message)){ running = false; log('وقف التوليد: الرصيد خلص أو المفتاح ما يشتغل.'); } }
+      if (i % 10 === 0) summary();
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  left = await summary(); running = false; $('start').disabled = false; $('pause').disabled = true;
+  log(left.length ? `وقف. باقي ${left.length}.` : 'خلصت كل الأصوات! اضغط «تنزيل الملفات».');
+};
+$('pause').onclick = () => { running = false; };
+$('zip').onclick = async () => {
+  const keys = await allKeys(); const per = 1500;
+  for (let p = 0; p * per < keys.length; p++){
+    const z = new JSZip();
+    for (const id of keys.slice(p * per, (p + 1) * per)) z.file(id + '.mp3', await getClip(id));
+    const blob = await z.generateAsync({type:'blob'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `nexora-voices-${p + 1}.zip`; a.click();
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  log(`نزّلت ${keys.length} ملف.`);
+};
+load();
+</script>
+</body>
+</html>

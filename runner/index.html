@@ -65,6 +65,7 @@
   .result .msg{font-size:18px;margin:8px 0 4px}
   .ghost{margin-top:10px;width:100%;border:0;border-radius:18px;padding:10px;font-family:inherit;font-size:18px;font-weight:800;background:#eef3ff;color:var(--ink);box-shadow:0 4px 0 #c9d6f5;cursor:pointer}
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--sky);z-index:20;font-size:24px;font-weight:800;color:#fff}
+.opt.reading{outline:4px solid #FFC93C}
 </style>
 </head>
 <body>
@@ -125,6 +126,9 @@
 import * as THREE from 'three';
 import { numQuestion, fmt } from '../shared/curriculum.js?v=6';
 import { mountPicker } from '../shared/picker.js?v=6';
+import * as V from '../shared/voice.js?v=6';
+const vq = q => ({say: q.say, o: q.options.map(fmt), os: q.options.map(v => [{n: v}])});
+
 
 // ---------------- Settings ----------------
 const LANES = [-2.6, 0, 2.6];
@@ -456,12 +460,13 @@ function nextQuestion(){
   const optsSpeech = q.options.join('، ولا ');
   const qc = ['q', ...(numClips(q.a)||[]), q.op, ...(numClips(q.b)||[]), '|',
               ...q.options.flatMap((o,i)=> i ? ['or', ...(numClips(o)||[])] : (numClips(o)||[]))];
-  speak(qc, `${q.speech} ... ${optsSpeech}`, ()=>{ state.reading = false; });
+  if (!state.voice || state.muted){ setTimeout(() => state.reading = false, 1800); }
+  else V.readQ(vq(q), {onOption: i => optEls.forEach((e, j) => e.classList.toggle('reading', j === i)), onEnd: () => { state.reading = false; }});
   updateHud();
 }
 
 function resolveGate(){
-  const q = state.current, chose = state.lane, ok = chose === q.correctLane;
+  const q = state.current, chose = state.lane, ok = chose === q.correctLane; V.stop(); optEls.forEach(e => e.classList.remove('reading'));
   state.history.push({q:q.text.replace('؟', fmt(q.ans)), ok});
   optEls[q.correctLane].classList.add('good');
   if (!ok) optEls[chose].classList.add('bad');

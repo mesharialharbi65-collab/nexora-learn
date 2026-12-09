@@ -53,21 +53,21 @@ export function setSel(s){ try{ localStorage.setItem(KEY, JSON.stringify(s)); }c
 export const selLabel = s => `${SUBJECTS[s.subject].name} · ${gradeName(s.grade)}` + (s.unit >= 0 ? ` · ${unitTitles(s.grade, s.subject)[s.unit]}` : '');
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const mix = it => { const idx = shuffle(it.o.map((_, i) => i)); return {...it, o: idx.map(i => it.o[i]), a: idx.indexOf(it.a)}; };
+const mix = it => { const idx = shuffle(it.o.map((_, i) => i)); return {...it, o: idx.map(i => it.o[i]), os: it.os && idx.map(i => it.os[i]), a: idx.indexOf(it.a)}; };
 
 function englishItems(u){
   const out = [], W = u.words;
   W.forEach(w => {
     const others = shuffle(W.filter(x => x !== w)).slice(0, 3);
-    if (Math.random() < .6) out.push({q:`وش معنى «${w[0]}»؟`, o:[w[1], ...others.map(x => x[1])], a:0, e:`${w[0]} = ${w[1]}`});
-    else out.push({q:`كيف تقول «${w[1]}» بالإنجليزي؟`, o:[w[0], ...others.map(x => x[0])], a:0, e:`${w[1]} = ${w[0]}`, en:true});
+    if (Math.random() < .6) out.push({q:`وش معنى «${w[0]}»؟`, say:[{k:'meaning'}, {t:w[0]}], o:[w[1], ...others.map(x => x[1])], a:0, e:`${w[0]} = ${w[1]}`});
+    else out.push({q:`كيف تقول «${w[1]}» بالإنجليزي؟`, say:[{k:'howsay'}, {t:w[1]}, {k:'inEnglish'}], o:[w[0], ...others.map(x => x[0])], a:0, e:`${w[1]} = ${w[0]}`, en:true});
   });
   u.gram.forEach(g => out.push({q:g.q, o:g.o.slice(), a:g.a, e:g.e, en:true}));
   return out;
 }
 function mathItem(gen){
   const q = gen(), o = numOptions(q, 4);
-  return {q: q.text, o: o.map(fmt), a: o.indexOf(q.ans), e: `الجواب: ${fmt(q.ans)}`};
+  return {q: q.text, say: q.say, o: o.map(fmt), os: o.map(v => [{n: v}]), a: o.indexOf(q.ans), e: `الجواب: ${fmt(q.ans)}`};
 }
 
 // n multiple-choice questions for the chosen lesson (or all lessons of the grade)

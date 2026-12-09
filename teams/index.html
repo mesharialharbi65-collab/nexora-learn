@@ -68,6 +68,7 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
 @media (max-width:880px){.setup,.play{grid-template-columns:1fr}.race{order:-1;padding:12px;gap:8px}.race h3{display:none}.qcard{padding:18px 18px 18px 92px}.timer{width:60px;height:60px;font-size:24px}}
 @media (max-width:520px){.tiles{grid-template-columns:1fr}.tile{min-height:62px}}
+.reading{outline:5px solid #fff!important;outline-offset:2px;transform:scale(1.03)}
 </style>
 </head>
 <body>
@@ -119,6 +120,8 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 
 <script type="module">
 import * as A from '../shared/nx-audio.js?v=6';
+import * as V from '../shared/voice.js?v=6';
+
 import { questions, selLabel } from '../shared/curriculum.js?v=6';
 import { mountPicker } from '../shared/picker.js?v=6';
 const $ = id => document.getElementById(id), ar = A.ar;
@@ -166,7 +169,9 @@ function ask(){
   $('tiles').innerHTML = G.q.o.map((o, k) => `<button class="tile" data-k="${k}"><span class="k">${KEYS[k]}</span><span class="t">${o}</span></button>`).join('');
   $('tiles').querySelectorAll('.tile').forEach(b => b.onclick = () => pick(+b.dataset.k));
   $('msg').className = 'msg'; $('next').style.display = 'none';
-  race(); clock(G.time);
+  race(); clearInterval(G.timer); G.left = G.time; draw();
+  const q = G.q, hl = i => $('tiles').querySelectorAll('.tile').forEach((b, j) => b.classList.toggle('reading', j === i));
+  V.readQ(q, {onOption: hl, onEnd: () => { if (G.q === q && G.phase === 'answer') clock(G.time); }});
 }
 function clock(s){
   clearInterval(G.timer); G.left = s; draw();
@@ -175,7 +180,7 @@ function clock(s){
 const draw = () => { $('timer').textContent = ar(Math.max(0, G.left)); $('timer').classList.toggle('low', G.left <= 5); };
 function pick(k){
   if (G.phase !== 'answer' && G.phase !== 'steal') return;
-  clearInterval(G.timer);
+  clearInterval(G.timer); V.stop(); $('tiles').querySelectorAll('.reading').forEach(b => b.classList.remove('reading'));
   const who = G.phase === 'steal' ? G.stealer : G.turn, team = G.teams[who];
   const tiles = [...$('tiles').children];
   if (k === G.q.a){
@@ -223,13 +228,7 @@ $('start').onclick = start;
 $('again').onclick = start;
 $('setupBtn').onclick = () => show('setup');
 $('quit').onclick = () => { if (G.round > 0 || G.phase === 'done') finish(); else { clearInterval(G.timer); A.stopMusic(); show('setup'); } };
-$('read').onclick = () => {
-  if (!('speechSynthesis' in window) || !G.q) return;
-  speechSynthesis.cancel();
-  const en = isEn(G.q.q), u = new SpeechSynthesisUtterance(G.q.q.replace(/_+/g, en ? 'blank' : 'فراغ'));
-  const vs = speechSynthesis.getVoices(), v = en ? vs.find(x => /^en-US/i.test(x.lang)) : (vs.find(x => /^ar-SA/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang)));
-  u.lang = en ? 'en-US' : 'ar-SA'; if (v) u.voice = v; u.rate = .9; speechSynthesis.speak(u);
-};
+$('read').onclick = () => { if (G.q) V.readQ(G.q, {onOption: i => $('tiles').querySelectorAll('.tile').forEach((b, j) => b.classList.toggle('reading', j === i))}); };
 // confetti
 const cv = $('cf'), cx = cv.getContext('2d'); let bits = [];
 function burst(n){ cv.width = innerWidth; cv.height = innerHeight; for (let i = 0; i < n; i++) bits.push({x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 16, vy: Math.random() * -14 - 4, c: ['#FFC93C','#FF6B5B','#3DD68C','#2EC4F1','#fff'][i % 5], s: 6 + Math.random() * 6, life: 90}); if (bits.length === n) requestAnimationFrame(tick); }

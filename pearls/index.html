@@ -73,6 +73,7 @@
   .end .row{display:flex;justify-content:space-between;align-items:center;background:#e5f4fb;border-radius:14px;padding:8px 12px;font-weight:800;font-size:19px}
   .end .row.me{background:var(--gold)}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.reading{outline:5px solid #FFC93C!important;outline-offset:2px;transform:scale(1.03)}
 </style>
 </head>
 <body>
@@ -121,6 +122,8 @@
 
 <script type="module">
 import * as A from '../shared/nx-audio.js?v=6';
+import * as V from '../shared/voice.js?v=6';
+
 import { questions, selLabel } from '../shared/curriculum.js?v=6';
 import { mountPicker } from '../shared/picker.js?v=6';
 const $ = id => document.getElementById(id), ar = A.ar;
@@ -151,13 +154,14 @@ function question(){
   $('ans').innerHTML = q.o.map((o,k) => `<button class="a" data-k="${k}">${o}</button>`).join('');
   $('ans').querySelectorAll('.a').forEach(b => b.onclick = () => answer(+b.dataset.k));
   $('explain').className = 'explain';
+  V.readQ(q, {onOption: i => $('ans').querySelectorAll('.a').forEach((b, j) => b.classList.toggle('reading', j === i))});
 }
 function rivalsDive(){
   // each rival "answers" and opens an oyster too
   S.players.slice(1).forEach(p => { if (Math.random() < p.skill + ({p:.1,m:0,s:-.1}[S.stage[0]])) p.pearls += [10,20,20,30,40,0][Math.floor(Math.random()*6)]; });
 }
 function answer(k){
-  const q = S.qs[S.i], ok = k === q.a;
+  const q = S.qs[S.i], ok = k === q.a; V.stop(); $('ans').querySelectorAll('.reading').forEach(b => b.classList.remove('reading'));
   $('ans').querySelectorAll('.a').forEach((b,j) => { b.disabled = true; if (j === q.a) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
   $('explain').textContent = (ok ? '✅ ' : '💡 ') + q.e; $('explain').className = 'explain show';
   rivalsDive();
