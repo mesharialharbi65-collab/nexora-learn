@@ -1,13 +1,14 @@
 // builds audio/v/lines.json: every line the games read, with its clip id, language and the exact text to send to the voice
 globalThis.window = globalThis; globalThis.localStorage = {getItem:()=>null, setItem:()=>{}};
 const R = '/home/claude/nl-repo/shared/';
-const {SCIENCE} = await import(R + 'cur-science.js?v=7');
-const {ARABIC} = await import(R + 'cur-arabic.js?v=7');
-const {EN_GRADES} = await import(R + 'en-grades.js?v=7');
-const {UNITS, fullSentence, PREPS, prepSentence, clipId} = await import(R + 'sg1.js?v=7');
-const {BANK} = await import(R + 'bank.js?v=7');
-const {MATH} = await import(R + 'cur-math.js?v=7');
-const V = await import(R + 'voice.js?v=7');
+const {SCIENCE} = await import(R + 'cur-science.js?v=8');
+const {ARABIC} = await import(R + 'cur-arabic.js?v=8');
+const {EN_GRADES} = await import(R + 'en-grades.js?v=8');
+const {UNITS, fullSentence, PREPS, prepSentence, clipId} = await import(R + 'sg1.js?v=8');
+const {BANK} = await import(R + 'bank.js?v=8');
+const {MATH} = await import(R + 'cur-math.js?v=8');
+const V = await import(R + 'voice.js?v=8');
+const {speakAr} = await import(R + 'speech.js?v=8');
 const fs = await import('fs');
 const EM = new Set(JSON.parse(fs.readFileSync('/home/claude/nl-repo/audio/en/manifest.json')));
 const lines = new Map();
@@ -19,9 +20,9 @@ function add(t){
   if (!lines.has(id)) lines.set(id, {id, lang: en ? 'en' : 'ar', text: en ? V.spoken(t) : arSay(t), src: t});
 }
 // Arabic questions: only the question is read (options are read for English questions only)
-const addQ = (q, o) => { add(q); if (o.some(V.isEnText) || V.isEnText(q)) o.forEach(add); };
+const addQ = (q, o) => { add(speakAr(q)); if (o.some(V.isEnText) || V.isEnText(q)) o.forEach(add); };
 for (const S of [SCIENCE, ARABIC]) for (const g in S) for (const u of S[g]) for (const [q, o] of u.q) addQ(q, o);
-for (const g in MATH) for (const c of MATH[g]) for (const [q, o] of (c.q || [])) addQ(q, o);
+for (const g in MATH) for (const c of MATH[g]){ for (const [q, o] of (c.q || [])) addQ(q, o); for (const it of (c.pool || [])) if (it.sp) add(it.sp); }
 for (const s in BANK) for (const st of ['p','m']) for (const it of BANK[s][st]) addQ(it.q, it.o);
 const courses = [...Object.values(EN_GRADES), UNITS];
 for (const units of courses) for (const u of units){

@@ -144,14 +144,14 @@ img.pic,img.ico{display:block}
 </div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=7';
-import * as EN from '../shared/en-voice.js?v=7';
-import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=7';
-import { mountCourseButton } from '../shared/picker.js?v=7';
-import * as V from '../shared/voice.js?v=7';
+import * as A from '../shared/nx-audio.js?v=8';
+import * as EN from '../shared/en-voice.js?v=8';
+import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=8';
+import { mountCourseButton } from '../shared/picker.js?v=8';
+import * as V from '../shared/voice.js?v=8';
 
-import { CLASSES, classify, wclass } from '../shared/sg-pos.js?v=7';
-import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=7';
+import { CLASSES, classify, wclass } from '../shared/sg-pos.js?v=8';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=8';
 const $ = id => document.getElementById(id);
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 $('mcss').textContent = MASCOT_CSS; $('mascot').innerHTML = MASCOT;

@@ -1,8 +1,9 @@
 // Nexora Learn — reads a question and then its options out loud.
 // Each piece uses a recorded human clip when there is one (audio/v/, audio/en/, audio/), otherwise the device voice.
 // A spoken line is a list of segments:  {t:'text'} recorded text · {k:'key'} short phrase · {n:12.5} number · {p:300} pause (ms)
-import * as A from './nx-audio.js?v=7';
-import { clipId as enClipId } from './sg1.js?v=7';
+import * as A from './nx-audio.js?v=8';
+import { clipId as enClipId } from './sg1.js?v=8';
+import { speakAr } from './speech.js?v=8';
 
 // short phrases (Saudi Arabic) used to build math questions and prompts
 export const FR = {
@@ -180,7 +181,7 @@ export function stop(){
 }
 
 // question segments and option segments of a question object
-export const qSegs = q => q.say || [{t: q.q}];
+export const qSegs = q => q.say || [{t: speakAr(q.q)}];
 export const oSegs = (q, i) => (q.os && q.os[i]) || [{t: q.o[i]}];
 // is this an English question? (English subject, or English words in the question / options)
 export const isEnglishQ = q => !!(q.en || isEnText(String(q.q || '')) || (q.o || []).some(o => isEnText(String(o))));

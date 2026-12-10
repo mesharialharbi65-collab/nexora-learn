@@ -108,7 +108,7 @@
 </main>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=7';
+import * as A from '../shared/nx-audio.js?v=8';
 const $ = id => document.getElementById(id), ar = n => A.ar(n).replace('.', '٫');
 A.loadVoice('../audio');
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -237,14 +237,14 @@ $('pF').onclick = () => predict(true); $('pS').onclick = () => predict(false);
 buildObjs(); reset();
 
 // =================== QUIZ FROM THE CHOSEN GRADE ===================
-import('../shared/picker.js?v=7').then(({ mountPicker }) => import('../shared/curriculum.js?v=7').then(({ questions }) => {
+import('../shared/picker.js?v=8').then(({ mountPicker }) => import('../shared/curriculum.js?v=8').then(({ questions }) => {
   const PK = mountPicker($('lqPicker'), {subjects:['science']});
   let QS = [], i = 0, right = 0;
   const showQ = () => {
     const q = QS[i]; $('lqN').textContent = `سؤال ${ar(i + 1)} من ${ar(QS.length)}`; $('lqQ').textContent = q.q;
     $('lqR').className = 'result'; $('lqNext').style.display = 'none';
     $('lqO').innerHTML = q.o.map((o, k) => `<button data-k="${k}">${o}</button>`).join('');
-    import('../shared/voice.js?v=7').then(V => { window.__V = V; V.readQ(q, {onOption: i => $('lqO').querySelectorAll('button').forEach((b, j) => b.classList.toggle('reading', j === i))}); });
+    import('../shared/voice.js?v=8').then(V => { window.__V = V; V.readQ(q, {onOption: i => $('lqO').querySelectorAll('button').forEach((b, j) => b.classList.toggle('reading', j === i))}); });
     $('lqO').querySelectorAll('button').forEach(b => b.onclick = () => {
       if ($('lqNext').style.display !== 'none') return; window.__V && window.__V.stop(); $('lqO').querySelectorAll('.reading').forEach(x => x.classList.remove('reading'));
       const k = +b.dataset.k, ok = k === q.a; if (ok) right++;

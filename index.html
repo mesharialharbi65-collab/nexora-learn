@@ -9,7 +9,7 @@
 <meta name="claude:search" content="Nexora Learn home page: Saudi educational web games for primary and intermediate students in math, science, Arabic and English. Pick a grade and lesson and every game follows it; includes a same-device team challenge for families. Free test version.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/site.css?v=7">
+<link rel="stylesheet" href="shared/site.css?v=8">
 <style>
 .hero{padding:48px 0 30px}
 .hero .hg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:center}
@@ -140,8 +140,8 @@
 <footer class="foot"><div class="wrap"><span>نكسورا تك · الدمام</span><span>نكسورا تعلّم — نسخة تجريبية</span></div></footer>
 
 <script type="module">
-import { GAMES, cardHTML } from './shared/game-list.js?v=7';
-import { STAGES, gradeName, getSel, setSel } from './shared/curriculum.js?v=7';
+import { GAMES, cardHTML } from './shared/game-list.js?v=8';
+import { STAGES, gradeName, getSel, setSel } from './shared/curriculum.js?v=8';
 const FALCON = await fetch('shared/falcon.svg').then(r => r.text()).catch(() => '');
 const inner = FALCON.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
 document.getElementById('heroFalcon').innerHTML = inner;

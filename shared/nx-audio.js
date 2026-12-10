@@ -1,4 +1,4 @@
-// Nexora Learn — shared audio: recorded Saudi voice + Gulf-style music that builds with the child's streak.
+// Nexora Learn — shared audio: recorded Saudi voice + soft background music that builds with the child's streak.
 // No audio files for music: everything is synthesized with Web Audio (no licences needed).
 
 let ctx = null, master, musicBus, sfxBus, voiceBus;
@@ -6,7 +6,7 @@ export function audio(){
   if (!ctx){
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
-    musicBus = ctx.createGain(); musicBus.gain.value = 0.55; musicBus.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0.42; musicBus.connect(master);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
     voiceBus = ctx.createGain(); voiceBus.gain.value = 1.15; voiceBus.connect(master);
   }
@@ -45,13 +45,13 @@ export const hasClip = n => !!clips[n];
 export function sayAr(name, onEnd){ if (clips[name]) speakClips([name], onEnd); else onEnd && setTimeout(onEnd, 50); }
 function speakClips(list, onEnd){
   if (muted){ onEnd && setTimeout(onEnd, 300); return; }
-  audio(); stopVoice(); musicBus.gain.setTargetAtTime(0.18, ctx.currentTime, 0.08);
+  audio(); stopVoice(); musicBus.gain.setTargetAtTime(0.1, ctx.currentTime, 0.08);
   let t = ctx.currentTime + 0.05;
   for (const n of list){ const s = ctx.createBufferSource(); s.buffer = clips[n]; s.connect(voiceBus); s.start(t); live.push(s); t += clips[n].duration - 0.02; }
-  setTimeout(() => { musicBus.gain.setTargetAtTime(0.55, ctx.currentTime, 0.25); onEnd && onEnd(); }, (t - ctx.currentTime) * 1000 + 80);
+  setTimeout(() => { musicBus.gain.setTargetAtTime(0.42, ctx.currentTime, 0.25); onEnd && onEnd(); }, (t - ctx.currentTime) * 1000 + 80);
 }
 export function voiceOut(){ audio(); return voiceBus; }
-export function duck(on){ audio(); musicBus.gain.setTargetAtTime(on ? 0.15 : 0.55, ctx.currentTime, 0.1); }
+export function duck(on){ audio(); musicBus.gain.setTargetAtTime(on ? 0.1 : 0.42, ctx.currentTime, 0.1); }
 
 export function numClips(n){
   n = Math.round(n);
@@ -74,14 +74,14 @@ if ('speechSynthesis' in window){ pickDeviceVoice(); speechSynthesis.onvoicescha
 export function stopVoice(){
   vtoken++; live.forEach(s => { try{ s.stop(); }catch(e){} }); live = [];
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  if (musicBus) musicBus.gain.setTargetAtTime(0.55, ctx.currentTime, 0.2);
+  if (musicBus) musicBus.gain.setTargetAtTime(0.42, ctx.currentTime, 0.2);
 }
 // list: clip names, '|' = short pause. text: fallback for the device voice.
 export function speak(list, text, onEnd){
-  let done = false; const fin = () => { if (!done){ done = true; if (musicBus) musicBus.gain.setTargetAtTime(0.55, ctx.currentTime, 0.25); onEnd && onEnd(); } };
+  let done = false; const fin = () => { if (!done){ done = true; if (musicBus) musicBus.gain.setTargetAtTime(0.42, ctx.currentTime, 0.25); onEnd && onEnd(); } };
   if (muted){ setTimeout(fin, 1200); return; }
   audio(); stopVoice();
-  musicBus.gain.setTargetAtTime(0.18, ctx.currentTime, 0.08); // duck the music under the voice
+  musicBus.gain.setTargetAtTime(0.1, ctx.currentTime, 0.08); // duck the music under the voice
   if (clipsReady && list && list.length && list.every(x => x === '|' || clips[x])){
     let t = ctx.currentTime + 0.06;
     for (const n of list){
@@ -137,46 +137,77 @@ function bell(freq, t, vol=0.2, out=sfxBus){
   [1, 2.01, 3.03].forEach((m,i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type='sine'; o.frequency.value = freq*m; env(g, t, 0.003, vol/(i+1.5), 0.6/(i+1)); o.connect(g).connect(out); o.start(t); o.stop(t+0.8); });
 }
 
-// ---------------- Music: 4 intensity levels ----------------
-// 0 calm (doum + drone) · 1 groove (+ maqsum tak + riq + bass) · 2 lively (+ hijaz melody) · 3 hype (faster + claps + octave lead)
-const MELODY = [ // two bars, 16 steps each; scale degrees, null = rest
-  [0,null,1,null,2,null,1,0, 3,null,2,null,1,null,0,null],
-  [4,null,3,2, 3,null,2,1, 2,null,1,null,0,null,null,null],
-  [4,null,5,null,4,3,2,null, 3,null,4,null,5,4,3,null],
-  [2,null,3,2,1,null,0,null, 1,null,2,1,0,null,null,null]
+// ---------------- Music: soft background, 4 levels that build with the child's streak ----------------
+// warm electric-piano chords + round bass; level 1 adds a soft beat, 2 a gentle bell melody, 3 a light shaker.
+// The child (or parent) can turn the music off with the 🎵 button; the choice is remembered on this device.
+const MUSIC_KEY = 'nx_music';
+let musicOn = true; try{ musicOn = localStorage.getItem(MUSIC_KEY) !== 'off'; }catch(e){}
+export const isMusicOn = () => musicOn;
+export function setMusicOn(on){
+  musicOn = !!on; try{ localStorage.setItem(MUSIC_KEY, on ? 'on' : 'off'); }catch(e){}
+  if (!on){ const keep = wanted; stopMusic(); wanted = keep; } else if (wanted) startMusic(wanted);
+  paintMusicBtn();
+}
+let musicBtn = null;
+function paintMusicBtn(){ if (musicBtn){ musicBtn.textContent = musicOn ? '🎵' : '🔕'; musicBtn.title = musicOn ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى'; musicBtn.setAttribute('aria-label', musicBtn.title); musicBtn.style.opacity = musicOn ? '1' : '.75'; } }
+function ensureMusicBtn(){
+  if (musicBtn || typeof document === 'undefined' || !document.body) return;
+  musicBtn = document.createElement('button'); musicBtn.type = 'button'; musicBtn.id = 'nxMusicBtn';
+  musicBtn.style.cssText = 'position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:9999;width:46px;height:46px;border-radius:50%;border:2px solid rgba(30,27,75,.85);background:rgba(255,255,255,.92);font-size:22px;line-height:1;box-shadow:0 3px 0 rgba(30,27,75,.6);cursor:pointer;-webkit-tap-highlight-color:transparent';
+  musicBtn.onclick = e => { e.stopPropagation(); setMusicOn(!musicOn); };
+  document.body.appendChild(musicBtn); paintMusicBtn();
+}
+const NOTE = m => 440 * Math.pow(2, (m - 69) / 12);
+// Cmaj9 – Am9 – Fmaj7 – G6sus: calm and bright, never tense
+const CHORDS = [[48, 64, 67, 71, 74], [45, 64, 67, 72, 76], [41, 64, 69, 72, 76], [43, 62, 67, 71, 74]];
+const TUNE = [ // gentle pentatonic phrases over the chords (MIDI notes, null = rest), 8 steps per bar
+  [76, null, 79, null, 81, null, 79, null], [76, null, null, 74, 72, null, null, null],
+  [72, null, 74, null, 76, null, 79, null], [81, null, 79, null, 76, null, null, null]
 ];
-const BASS = [0,null,null,null, 4,null,null,null, 5,null,null,null, 4,null,3,null];
-let playing = false, level = 0, target = 0, step = 0, nextT = 0, timer = null, bar = 0, calmMode = false;
+let playing = false, level = 0, target = 0, step = 0, nextT = 0, timer = null, bar = 0, wanted = null;
+function epiano(freq, t, dur, vol){
+  const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 1400; fl.Q.value = 0.3;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(vol * 0.45, t + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  [[1, 'sine', 1], [2, 'sine', 0.18], [1.003, 'triangle', 0.25]].forEach(([m, type, a]) => {
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.type = type; o.frequency.value = freq * m; og.gain.value = a;
+    o.connect(og).connect(fl); o.start(t); o.stop(t + dur + 0.1);
+  });
+  fl.connect(g).connect(musicBus);
+}
+function softBass(freq, t, dur){
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + 0.05);
+}
+function softKick(t){
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+  env(g, t, 0.004, 0.22, 0.22); o.connect(g).connect(musicBus); o.start(t); o.stop(t + 0.3);
+}
+function chime(freq, t, vol){
+  [1, 3.0].forEach((m, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = freq * m; env(g, t, 0.006, vol / (i ? 6 : 1), i ? 0.4 : 1.1); o.connect(g).connect(musicBus); o.start(t); o.stop(t + 1.3); });
+}
 export function setIntensity(l){ target = Math.max(0, Math.min(3, l)); }
 export function startMusic(opts={}){
-  audio(); calmMode = !!opts.calm; if (playing) return;
-  playing = true; level = target = opts.level || 0; step = 0; bar = 0; nextT = ctx.currentTime + 0.1;
+  audio(); wanted = opts; ensureMusicBtn();
+  if (!musicOn || playing) return;
+  playing = true; level = target = Math.min(opts.level || 0, opts.calm ? 1 : 3); step = 0; bar = 0; nextT = ctx.currentTime + 0.1;
   timer = setInterval(schedule, 25);
 }
-export function stopMusic(){ playing = false; clearInterval(timer); }
+export function stopMusic(){ playing = false; wanted = null; clearInterval(timer); }
 function schedule(){
   if (!playing) return;
-  const bpm = (calmMode ? 84 : 96) + level*(calmMode ? 4 : 9);
-  const sd = 60 / bpm / 4;
-  while (nextT < ctx.currentTime + 0.12){
-    const s = step % 16, t = nextT;
+  const sd = 60 / 76 / 2;           // 76 bpm, eighth notes
+  while (nextT < ctx.currentTime + 0.15){
+    const s = step % 8, t = nextT;
     if (s === 0){ level = target; bar++; }
-    const L = level;
-    // darbuka maqsum: D T - T D - T -
-    if (s===0 || s===8) doum(t, L===0 ? 0.6 : 1);
-    if (L>=1 && (s===2 || s===6 || s===12)) tak(t, 0.9);
-    if (L>=1 && s===14 && bar%2===0) tak(t, 0.6);
-    if (L>=1 && s%2===1) riq(t, L>=3 ? 1.2 : 0.7);
-    if (L>=3 && (s===4 || s===12)) clap(t, 0.9);
-    if (L>=3 && s===13 && bar%2===1) clap(t, 0.6);
-    // bass (oud low register)
-    if (L===0 && s===0) pluck(f(0,-2), t, 1.2, 0.12, musicBus, 'triangle');
-    if (L>=1 && BASS[s] !== null) pluck(f(BASS[s],-2), t, 0.4, 0.16, musicBus, 'triangle');
-    // melody
-    if (L>=2){
-      const ph = MELODY[bar % MELODY.length][s];
-      if (ph !== null){ pluck(f(ph), t, 0.3, 0.09); if (L>=3) pluck(f(ph,1), t, 0.25, 0.05, musicBus, 'square'); }
-    }
+    const L = level, ch = CHORDS[bar % 4];
+    if (s === 0){ ch.slice(1).forEach((m, i) => epiano(NOTE(m), t + i * 0.012, sd * 8 * 0.98, 0.028)); softBass(NOTE(ch[0]), t, sd * 3.5); }
+    if (s === 4) softBass(NOTE(ch[0] + 7), t, sd * 3);
+    if (L >= 1 && (s === 0 || s === 4)) softKick(t);
+    if (L >= 1 && (s === 2 || s === 6)) noise(t, 0.05, 'highpass', 8000, 0.5, 0.035, musicBus);
+    if (L >= 2){ const n = TUNE[bar % 4][s]; if (n) chime(NOTE(n), t, 0.045); }
+    if (L >= 3) noise(t + sd / 2, 0.03, 'highpass', 9500, 0.4, 0.02, musicBus);
     nextT += sd; step++;
   }
 }

@@ -26,11 +26,12 @@ button.go{background:#3DD68C}button:disabled{opacity:.45;cursor:default}
 <body>
 <main>
   <h1>توليد أصوات الألعاب</h1>
-  <p class="note">المفتاح يبقى في هذي الصفحة بس، ما ينحفظ ولا ينرسل لأي مكان غير ElevenLabs. الأصوات اللي تتولد تنحفظ في المتصفح، فلو انقطع شي تكمل من حيث وقفت بدون ما تنصرف رصيد مرتين.</p>
+  <p class="note">المفتاح ما ينرسل لأي مكان غير ElevenLabs. ما ينحفظ إلا إذا اخترت «تذكّر المفتاح»، وقتها ينحفظ في متصفح هالجهاز بس، وتقدر تمسحه بإلغاء الاختيار. الأصوات اللي تتولد تنحفظ في المتصفح، فلو انقطع شي تكمل من حيث وقفت بدون ما تنصرف رصيد مرتين.</p>
   <div class="box">
     <label for="key">مفتاح ElevenLabs API</label>
     <input id="key" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
     <button id="check">تحقّق</button>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:8px"><input type="checkbox" id="remember" style="width:auto"> تذكّر المفتاح على هذا الجهاز (عشان ما تلصقه كل مرة)</label>
     <div id="acct" class="note" style="margin-top:8px"></div>
     <div class="row">
       <div><label for="vAr">الصوت العربي</label><select id="vAr"></select></div>
@@ -74,8 +75,11 @@ async function summary(){
   return left;
 }
 const H = () => ({'xi-api-key': key});
+try{ const k = localStorage.getItem('nx_tts_key'); if (k){ $('key').value = k; $('remember').checked = true; setTimeout(() => $('check').click(), 300); } }catch(e){}
+$('remember').onchange = () => { try{ if ($('remember').checked){ if ($('key').value.trim()) localStorage.setItem('nx_tts_key', $('key').value.trim()); } else localStorage.removeItem('nx_tts_key'); }catch(e){} };
 $('check').onclick = async () => {
   key = $('key').value.trim(); if (!key) return;
+  try{ if ($('remember').checked) localStorage.setItem('nx_tts_key', key); }catch(e){}
   try{
     const vs = (await fetch(`${API}/voices`, {headers: H()}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })).voices || [];
     $('acct').textContent = 'المفتاح شغّال ✓';

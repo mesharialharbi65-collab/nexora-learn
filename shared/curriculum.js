@@ -1,10 +1,10 @@
 // Nexora Learn — المناهج: الصف ← المادة ← الدرس، ومنها تاخذ كل لعبة أسئلتها
-import { MATH, numOptions, fmt } from './cur-math.js?v=7';
-import { SCIENCE } from './cur-science.js?v=7';
-import { ARABIC } from './cur-arabic.js?v=7';
-import { EN_GRADES } from './en-grades.js?v=7';
-import { UNITS as SG1 } from './sg1.js?v=7';
-import { BANK } from './bank.js?v=7';
+import { MATH, numOptions, fmt } from './cur-math.js?v=8';
+import { SCIENCE } from './cur-science.js?v=8';
+import { ARABIC } from './cur-arabic.js?v=8';
+import { EN_GRADES } from './en-grades.js?v=8';
+import { UNITS as SG1 } from './sg1.js?v=8';
+import { BANK } from './bank.js?v=8';
 
 export { fmt };
 export const STAGES = [

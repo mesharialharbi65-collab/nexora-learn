@@ -1,5 +1,5 @@
 // Nexora Learn — اختيار المنهج داخل كل لعبة: المرحلة ← الصف ← المادة ← الدرس
-import { STAGES, SUBJECTS, SEMS, getSel, setSel, unitList, gradeName, gradeShort, enCourseName, gradeSubjects } from './curriculum.js?v=7';
+import { STAGES, SUBJECTS, SEMS, getSel, setSel, unitList, gradeName, gradeShort, enCourseName, gradeSubjects } from './curriculum.js?v=8';
 
 const CSS = `
 .nxp{display:flex;flex-direction:column;gap:10px;text-align:right;font-family:inherit;color:inherit}
