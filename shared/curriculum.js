@@ -1,10 +1,10 @@
 // Nexora Learn — المناهج: الصف ← المادة ← الدرس، ومنها تاخذ كل لعبة أسئلتها
-import { MATH, numOptions, fmt } from './cur-math.js?v=8';
-import { SCIENCE } from './cur-science.js?v=8';
-import { ARABIC } from './cur-arabic.js?v=8';
-import { EN_GRADES } from './en-grades.js?v=8';
-import { UNITS as SG1 } from './sg1.js?v=8';
-import { BANK } from './bank.js?v=8';
+import { MATH, numOptions, fmt } from './cur-math.js?v=9';
+import { SCIENCE } from './cur-science.js?v=9';
+import { ARABIC } from './cur-arabic.js?v=9';
+import { EN_GRADES } from './en-grades.js?v=9';
+import { UNITS as SG1 } from './sg1.js?v=9';
+import { BANK } from './bank.js?v=9';
 
 export { fmt };
 export const STAGES = [
@@ -139,5 +139,29 @@ export function numQuestion(sel, nOpts = 4){
   SEEN.add('n:' + q.text);
   const options = numOptions(q, nOpts);
   return {...q, options, op: q.kind === 'count' ? 'count' : (q.kind || 'other')};
+}
+// every question of one lesson (math lessons get fresh generated ones), for games that build their own levels
+export function unitPool(g, s, i, nGen = 14){
+  const u = listUnits(g, s)[i]; if (!u) return [];
+  const out = [...(u.items || [])], keys = new Set(out.map(qKey));
+  if (u.gen) for (let k = 0, t = 0; k < nGen && t < nGen * 4; t++){ const it = mathItem(u.gen); if (!keys.has(qKey(it))){ keys.add(qKey(it)); out.push(it); k++; } }
+  if (u.en) out.push(...englishItems(u.en));
+  return out.map(it => mix({...it, en: it.en || false}));
+}
+export const unitInfo = (g, s) => listUnits(g, s).map((u, i) => ({i, t:u.t, sem:u.sem}));
+
+// one question for the action games (runner, balloons, camel): math stays numeric, every other subject comes as short text answers
+const VQ = q => ({say: q.say, o: q.options.map(fmt), os: q.options.map(v => [{n: v}])});
+export function playQuestion(sel, nOpts = 4){
+  if (sel.subject === 'math'){ const q = numQuestion(sel, nOpts); return {...q, vq: VQ(q)}; }
+  const list = questions(sel, 6);
+  const len = it => Math.max(...it.o.map(o => o.length));
+  const it = list.sort((a, b) => len(a) - len(b))[0];
+  const right = it.o[it.a];
+  let idx = it.o.map((_, i) => i).filter(i => i !== it.a);
+  idx = shuffle(idx).slice(0, nOpts - 1); idx.splice(Math.floor(Math.random() * nOpts), 0, it.a);
+  const o = idx.map(i => it.o[i]);
+  const vq = {...it, o, os: it.os && idx.map(i => it.os[i]), a: o.indexOf(right)};
+  return {text: it.q, options: o, ans: right, op: 'text', kind: 'text', say: it.say, en: it.en, vq, e: it.e};
 }
 export const mathUnitTitles = g => (MATH[g] || []).map(u => u.t);

@@ -54,6 +54,7 @@ export function voiceOut(){ audio(); return voiceBus; }
 export function duck(on){ audio(); musicBus.gain.setTargetAtTime(on ? 0.1 : 0.42, ctx.currentTime, 0.1); }
 
 export function numClips(n){
+  if (typeof n !== 'number') return [];
   n = Math.round(n);
   if (n === 0) return ['n0'];
   if (n < 0 || n > 499) return [];

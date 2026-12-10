@@ -32,7 +32,7 @@
   .bottom{bottom:0;padding:0 10px calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:center}
   .opts{display:flex;direction:ltr;gap:10px;width:min(96vw,520px);opacity:0;transition:opacity .3s}
   .opts.show{opacity:1}
-  .opt{flex:1;background:var(--card);border-radius:16px;padding:6px 0;text-align:center;font-weight:800;font-size:clamp(24px,7vw,34px);box-shadow:var(--shadow);border:4px solid transparent;transition:transform .15s,border-color .15s}
+  .opt{flex:1;min-width:0;line-height:1.15;overflow-wrap:anywhere;background:var(--card);border-radius:16px;padding:6px 0;text-align:center;font-weight:800;font-size:clamp(24px,7vw,34px);box-shadow:var(--shadow);border:4px solid transparent;transition:transform .15s,border-color .15s}
   .opt.me{border-color:var(--blue);transform:translateY(-6px)}
   .opt.good{background:var(--green);color:#fff}
   .opt.bad{background:var(--red);color:#fff}
@@ -124,10 +124,21 @@
 </script>
 <script type="module">
 import * as THREE from 'three';
-import { numQuestion, fmt } from '../shared/curriculum.js?v=8';
-import { mountPicker } from '../shared/picker.js?v=8';
-import * as V from '../shared/voice.js?v=8';
-const vq = q => ({say: q.say, o: q.options.map(fmt), os: q.options.map(v => [{n: v}])});
+import { playQuestion, fmt } from '../shared/curriculum.js?v=9';
+import { mountPicker } from '../shared/picker.js?v=9';
+import * as V from '../shared/voice.js?v=9';
+const vq = q => q.vq;
+// text answers (any subject): split into lines that fit a width
+function fitLines(ctx, text, maxW, size, weight, maxLines = 3){
+  for (let s = size; s >= 9; s -= 1){
+    ctx.font = `${weight} ${s}px "Baloo Bhaijaan 2", Tajawal, sans-serif`;
+    const words = String(text).split(' '), lines = []; let cur = '';
+    for (const w of words){ const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }
+    if (cur) lines.push(cur);
+    if (lines.length <= maxLines && lines.every(l => ctx.measureText(l).width <= maxW)) return {lines, s};
+  }
+  return {lines:[String(text)], s:9};
+}
 
 
 // ---------------- Settings ----------------
@@ -269,9 +280,9 @@ function numberTexture(text){
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160;
   const g = cv.getContext('2d');
   g.fillStyle = '#ffffff'; g.fillRect(0,0,256,160);
-  g.fillStyle = '#1d2340'; g.font = 'bold 110px "Baloo Bhaijaan 2", Arial';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 128, 88);
+  g.fillStyle = '#1d2340'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (String(text).length <= 4){ g.font = 'bold 110px "Baloo Bhaijaan 2", Arial'; g.fillText(text, 128, 88); }
+  else { g.direction = 'rtl'; const {lines, s} = fitLines(g, text, 236, 56, 'bold'); lines.forEach((l, k) => g.fillText(l, 128, 82 + (k - (lines.length - 1) / 2) * s * 1.12)); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
@@ -318,7 +329,7 @@ const OPS = {
   add:{sym:'+', word:'زائد'}, sub:{sym:'−', word:'ناقص'},
   mul:{sym:'×', word:'ضرب'}, div:{sym:'÷', word:'تقسيم'}
 };
-function makeQuestion(){ const q = numQuestion(SEL, 3); return {...q, correctLane: q.options.indexOf(q.ans)}; }
+function makeQuestion(){ const q = playQuestion(SEL, 3); return {...q, correctLane: q.options.indexOf(q.ans)}; }
 
 // ---------------- Voice (free, built into the browser/phone) ----------------
 let arVoice = null;
@@ -364,6 +375,7 @@ async function loadClips(){
 loadClips();
 // number -> clip names, Saudi word order: "مية و" + "خمسة" + "وعشرين"
 function numClips(n){
+  if (typeof n !== 'number') return null;
   n = Math.round(n);
   if (n === 0 || n > 499 || n < 0) return n === 0 ? ['n0'] : null;
   const out = [], h = Math.floor(n/100), r = n % 100;
@@ -452,8 +464,8 @@ function updateHud(){
 function nextQuestion(){
   if (state.qIndex >= TOTAL_Q){ endGame(); return; }
   const q = makeQuestion(); state.current = q;
-  $('qtext').textContent = q.text; $('qtext').style.fontSize = q.text.length > 12 ? 'clamp(16px,4.6vw,24px)' : ''; $('qcard').classList.add('show');
-  optEls.forEach((e,i)=>{ e.textContent = fmt(q.options[i]); e.className = 'opt' + (i===state.lane?' me':''); });
+  $('qtext').textContent = q.text; $('qtext').style.fontSize = q.text.length > 34 ? 'clamp(13px,3.6vw,18px)' : q.text.length > 12 ? 'clamp(16px,4.6vw,24px)' : ''; $('qcard').classList.add('show');
+  optEls.forEach((e,i)=>{ e.textContent = fmt(q.options[i]); e.style.fontSize = String(q.options[i]).length > 6 ? 'clamp(12px,3.4vw,17px)' : ''; e.className = 'opt' + (i===state.lane?' me':''); });
   $('opts').classList.add('show');
   state.gate = makeGate(q.options);
   state.reading = true;
@@ -467,7 +479,7 @@ function nextQuestion(){
 
 function resolveGate(){
   const q = state.current, chose = state.lane, ok = chose === q.correctLane; V.stop(); optEls.forEach(e => e.classList.remove('reading'));
-  state.history.push({q:q.text.replace('؟', fmt(q.ans)), ok});
+  state.history.push({q: q.op === 'text' ? `${q.text} ${q.ans}` : q.text.replace('؟', fmt(q.ans)), ok});
   optEls[q.correctLane].classList.add('good');
   if (!ok) optEls[chose].classList.add('bad');
   if (ok){
@@ -479,7 +491,7 @@ function resolveGate(){
   } else {
     sfx.bad();
     showToast(`الجواب الصح ${fmt(q.ans)}<small>ولا يهمك، الجاية لك!</small>`, 'bad', 2200);
-    speak(['wrong', ...(numClips(q.ans)||[])], `ولا يهمك، الجواب الصح ${q.ans}`);
+    speak(['wrong', ...((typeof q.ans === 'number' && numClips(q.ans))||[])], `ولا يهمك، الجواب الصح ${q.ans}`);
   }
   // fade gate out
   const g = state.gate; state.gate = null;
@@ -526,7 +538,7 @@ function endGame(){
 }
 
 // start-screen choices
-let SEL; const PK = mountPicker(document.getElementById('picker'), {subjects:['math'], onChange: v => SEL = v}); SEL = PK.get();
+let SEL; const PK = mountPicker(document.getElementById('picker'), {onChange: v => SEL = v}); SEL = PK.get();
 document.querySelectorAll('#opGrid .chip').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#opGrid .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); state.op=b.dataset.op; });
 document.querySelectorAll('#lvGrid .chip').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#lvGrid .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); state.lv=+b.dataset.lv; });
 $('voiceSw').onclick = () => { state.voice = !state.voice; $('voiceSw').classList.toggle('on', state.voice); };

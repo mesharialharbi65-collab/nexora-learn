@@ -92,6 +92,8 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
 .arline{font-size:24px;font-weight:800;background:#fff7e6;border-radius:16px;padding:10px 14px;width:100%;text-align:center;border:2px solid #fde7b0}
 .answer{width:100%;min-height:72px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:10px 0;direction:ltr;align-content:flex-start}
 .bank{width:100%;display:flex;flex-wrap:wrap;gap:9px;justify-content:center;direction:ltr;padding-top:6px}
+.answer.ar,.bank.ar{direction:rtl}
+.stem.ar{font-size:clamp(19px,5.2vw,25px);border-style:solid}
 .tile{border:2px solid var(--line);border-bottom-width:5px;background:#fff;border-radius:14px;padding:8px 14px;font-size:21px;font-weight:800;animation:pop .25s}
 .tile.used{visibility:hidden}
 .match{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -171,13 +173,13 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=8';
-import * as EN from '../shared/en-voice.js?v=8';
-import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=8';
-import { mountCourseButton } from '../shared/picker.js?v=8';
-import * as V from '../shared/voice.js?v=8';
-import { PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=8';
-import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=8';
+import * as A from '../shared/nx-audio.js?v=9';
+import * as EN from '../shared/en-voice.js?v=9';
+import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC, tokenize } from '../shared/en-course.js?v=9';
+import { mountCourseButton } from '../shared/picker.js?v=9';
+import * as V from '../shared/voice.js?v=9';
+import { PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=9';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=9';
 const $ = id => document.getElementById(id);
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 $('mcss').textContent = MASCOT_CSS;
@@ -192,6 +194,7 @@ const dayStr = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 
 // ---------- home ----------
 function home(){
+  if (GENERIC){ document.title = 'مشوار الدروس | Nexora Learn'; document.querySelector('#home h1').textContent = 'مشوار الدروس'; document.querySelector('.hero .sub').textContent = 'كل محطة درس من منهجك. جاوب وخذ التيجان!'; }
   $('xp').textContent = arNum(P.xp); $('streak').textContent = arNum(P.streak);
   const next = UNITS.findIndex(u => !P.crowns[u.n]);
   const offs = [0, 70, 100, 70, 0, -70, -100, -70];
@@ -211,6 +214,11 @@ const show = id => document.querySelectorAll('.view').forEach(v => v.classList.t
 // ---------- lesson building ----------
 const L = {};
 function buildItems(u){
+  if (u.generic){
+    const mcq = shuffle(u.gram.slice()).slice(0, 8).map(g => ({t:'mcq', g}));
+    const ord = shuffle(u.sents.slice()).slice(0, 2).map(s => ({t:'order', s}));
+    return [...mcq, ...ord];
+  }
   const withPic = shuffle(u.words.filter(w => w[2]));
   const allW = shuffle(u.words);
   const items = [];
@@ -229,7 +237,7 @@ function start(i){
   A.unlock();
   Object.assign(L, {u: UNITS[i], ui: i, items: buildItems(UNITS[i]), hearts: 5, done: 0, first: 0, missed: new Set(), combo: 0});
   L.total = L.items.length;
-  EN.preload([...L.u.words.map(w=>w[0]), ...L.u.sents.map(s=>s[0]), ...L.u.gram.flatMap(g=>[...g.o, fullSentence(g)])]);
+  if (!L.u.generic) EN.preload([...L.u.words.map(w=>w[0]), ...L.u.sents.map(s=>s[0]), ...L.u.gram.flatMap(g=>[...g.o, fullSentence(g)])]);
   show('lesson'); A.startMusic({calm:true, level:0}); A.setIntensity(0);
   $('prompt').textContent = 'وحدة جديدة! يلا نبدأ'; A.sayAr('en_unit', () => next());
 }
@@ -295,6 +303,30 @@ function next(){
     $('sp').onclick = () => EN.say(it.w[0]); prompt('وش معنى هالكلمة؟', 'en_meaning', () => EN.say(it.w[0], {onEnd: () => readOpts(st)}));
     let sel; wireOptions(st, v => sel = v);
     answerFn = () => ({ok: sel === it.w[1], right: it.w[1], say: it.w[0]});
+  }
+  else if (it.t === 'mcq'){
+    const g = it.g, me = ++promptTok;
+    $('prompt').textContent = 'اختار الجواب الصح';
+    st.innerHTML = `<div class="stem ar">${g.q}</div><div class="opts">${g.o.map((o, k) => optBtn(k, o, null)).join('')}</div>`;
+    V.readQ(g, {onOption: i => st.querySelectorAll('.opt').forEach((b, j) => b.classList.toggle('reading', j === i))});
+    let sel; wireOptions(st, v => sel = +v);
+    answerFn = () => ({ok: sel === g.a, right: g.o[g.a], why: g.e && !/^الجواب/.test(g.e) ? g.e : ''});
+  }
+  else if (it.t === 'order'){
+    const [sent, q] = it.s, target = tokenize(sent);
+    $('prompt').textContent = 'رتّب القطع وسوّ الجملة الصح';
+    A.sayAr('en_build');
+    const pool = [...new Set(L.u.sents.flatMap(x => tokenize(x[0])))].filter(w => !target.includes(w));
+    const tiles = shuffle([...target, ...shuffle(pool).slice(0, target.length > 5 ? 1 : 2)]);
+    st.innerHTML = `<div class="arline">${q}</div><div class="answer ar" id="ans"></div><div class="bank ar" id="bank">${tiles.map((t,k) => `<button class="tile" data-k="${k}">${t}</button>`).join('')}</div>`;
+    const picked = [];
+    const render = () => {
+      $('ans').innerHTML = picked.map((k,p) => `<button class="tile" data-p="${p}">${tiles[k]}</button>`).join('');
+      $('ans').querySelectorAll('.tile').forEach(b => b.onclick = () => { if (checked) return; const k = picked.splice(+b.dataset.p,1)[0]; $('bank').querySelector(`[data-k="${k}"]`).classList.remove('used'); render(); });
+      $('cta').disabled = !picked.length;
+    };
+    $('bank').querySelectorAll('.tile').forEach(b => b.onclick = () => { if (checked || b.classList.contains('used')) return; b.classList.add('used'); picked.push(+b.dataset.k); A.sfxPop(); render(); });
+    answerFn = () => ({ok: picked.map(k => tiles[k]).join(' ') === target.join(' '), right: target.join(' ')});
   }
   else if (it.t === 'match') buildMatch(st);
   else if (it.t === 'gram'){
@@ -385,7 +417,7 @@ function checkNow(){
     const pi = Math.floor(Math.random()*6);
     $('foot').className = 'foot good'; $('fbBadge').textContent = '✅';
     $('fbTitle').textContent = ['كفو!','يا سلام عليك!','بطل!','صح لسانك!','ما شاء الله عليك!','عاش!'][pi];
-    $('fbSol').innerHTML = it.t === 'gram' || it.t === 'build' || it.t === 'prep' ? `<span class="en">${r.right}</span>` : '';
+    $('fbSol').innerHTML = it.t === 'gram' || it.t === 'build' || it.t === 'prep' ? `<span class="en">${r.right}</span>` : it.t === 'order' ? `<span>${r.right}</span>` : '';
     A.sfxSuccess(L.combo >= 3); mood($('lsMascot'), 'happy');
     if (L.combo >= 3){ $('combo').textContent = `🔥 ${arNum(L.combo)} ورا بعض!`; $('combo').classList.add('on'); }
     A.setIntensity(Math.min(3, Math.floor(L.combo/2)));

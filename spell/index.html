@@ -43,6 +43,7 @@ button{font-family:inherit;cursor:pointer}
 .pic{width:min(36vw,150px);height:min(36vw,150px);display:grid;place-items:center;font-size:min(26vw,110px);line-height:1}
 .pic img,.pic svg{width:100%;height:100%}
 .meaning{font-size:20px;font-weight:800;opacity:.8}
+.meaning.big{font-size:clamp(19px,5vw,25px);opacity:1;background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 4px 0 rgba(0,0,0,.12);max-width:560px;text-align:center}
 .ears{display:flex;gap:10px}
 .ear{border:3px solid var(--ink);border-radius:999px;background:var(--sky);color:var(--ink);font-weight:800;font-size:18px;padding:6px 18px;box-shadow:0 4px 0 var(--ink)}
 .ear.slow{background:#c7f0ff}
@@ -109,11 +110,12 @@ button{font-family:inherit;cursor:pointer}
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=8';
-import * as EN from '../shared/en-voice.js?v=8';
-import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=8';
-import { mountCourseButton } from '../shared/picker.js?v=8';
-import { pic, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=8';
+import * as A from '../shared/nx-audio.js?v=9';
+import * as EN from '../shared/en-voice.js?v=9';
+import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC } from '../shared/en-course.js?v=9';
+import * as V from '../shared/voice.js?v=9';
+import { mountCourseButton } from '../shared/picker.js?v=9';
+import { pic, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=9';
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 
 const $ = id => document.getElementById(id);
@@ -124,14 +126,18 @@ const saveBest = () => { try{ localStorage.setItem(KEY, JSON.stringify(best)); }
 const ROUND = 10;
 // words a child can spell: one word, letters only, 2–10 letters
 const spellable = w => /^[A-Za-z]{2,10}$/.test(w[0]);
-const wordsOf = u => u.words.filter(spellable);
+const wordsOf = u => u.generic ? (u.spell || []).map(x => [x.w, x.q, null, x.it]) : u.words.filter(spellable);
+// English words in the American voice; any other subject reads its question in the Saudi voice
+const sayW = (w, o = {}) => GENERIC ? V.readQ(w[3], {onEnd: o.onEnd}) : EN.say(w[0], o);
+const dirOf = w => /^[\u0660-\u0669\d٫.−-]+$/.test(w) || /^[A-Za-z]+$/.test(w) ? 'ltr' : 'rtl';
 const used = new Set();   // words already played in this visit, so a word does not come back while new ones remain
 
 function home(){
   A.stopMusic(); EN.stop(); show('home');
   const total = UNITS.reduce((a, u) => a + wordsOf(u).length, 0);
-  $('units').innerHTML = `<button class="ut all" data-u="-1"><span class="ic">🔀</span><span>كل الوحدات<small>${total} words</small></span><span class="st">${'★'.repeat(best.all || 0)}</span></button>` +
-    UNITS.map((u, i) => `<button class="ut" data-u="${i}"><span class="ic">${pic(u.icon, '')}</span><span>Unit ${u.n} · ${u.ar}<small>${u.t}</small></span><span class="st">${'★'.repeat(best[u.n] || 0)}</span></button>`).join('');
+  if (GENERIC){ document.querySelector('.title .abc').textContent = 'أ ب ت'; }
+  $('units').innerHTML = `<button class="ut all" data-u="-1"><span class="ic">🔀</span><span>كل ${GENERIC ? 'الدروس' : 'الوحدات'}<small>${GENERIC ? arNum(total) + ' كلمة' : total + ' words'}</small></span><span class="st">${'★'.repeat(best.all || 0)}</span></button>` +
+    UNITS.map((u, i) => wordsOf(u).length < 2 ? '' : `<button class="ut" data-u="${i}"><span class="ic">${pic(u.icon, '')}</span><span>${GENERIC ? 'الدرس ' + arNum(u.n) : 'Unit ' + u.n} · ${u.ar}<small>${u.t}</small></span><span class="st">${'★'.repeat(best[u.n] || 0)}</span></button>`).join('');
   $('units').querySelectorAll('.ut').forEach(b => b.onclick = () => start(+b.dataset.u));
 }
 
@@ -160,13 +166,16 @@ function next(){
   G.tiles = mixd.map((ch, i) => ({ch, i, used:false}));
   $('pic').innerHTML = w[2] ? pic(w[2], '') : '🔤'; $('pic').classList.remove('pop'); void $('pic').offsetWidth; $('pic').classList.add('pop');
   $('meaning').textContent = w[1];
+  $('slots').dir = $('tiles').dir = dirOf(G.word);
+  $('pic').style.display = GENERIC ? 'none' : '';
+  $('meaning').classList.toggle('big', GENERIC); $('slow').style.display = GENERIC ? 'none' : '';
   $('msg').textContent = ''; $('msg').className = 'msg'; $('next').style.display = 'none'; $('hint').style.display = ''; $('clear').style.display = '';
   $('bar').style.width = (G.i / G.list.length * 100) + '%';
   render(); setTimeout(() => say(false), 350);
 }
 function say(slow){
   const b = $(slow ? 'slow' : 'say'); b.classList.add('playing');
-  EN.say(G.list[G.i][0], {slow, onEnd: () => b.classList.remove('playing')});
+  sayW(G.list[G.i], {slow, onEnd: () => b.classList.remove('playing')});
 }
 function render(state){
   $('slots').innerHTML = G.word.split('').map((_, p) => {
@@ -196,7 +205,7 @@ function check(){
     render('ok'); A.sfxSuccess(earned === 3); burst($('slots'));
     $('msg').textContent = ['ممتاز! ⭐⭐⭐', 'زين! ⭐⭐', 'صح! ⭐'][3 - earned]; $('msg').className = 'msg good';
     $('score').textContent = '⭐ ' + arNum(G.stars);
-    setTimeout(() => EN.say(G.list[G.i][0]), 250);
+    if (!GENERIC) setTimeout(() => EN.say(G.list[G.i][0]), 250);
     $('next').style.display = ''; $('hint').style.display = 'none'; $('clear').style.display = 'none';
     return;
   }
@@ -207,7 +216,7 @@ function check(){
   setTimeout(render, 380);
   if (G.tries >= 3){ reveal(); return; }
   $('msg').textContent = 'قريب! الحروف الغلط رجعت، جرّب مرة ثانية'; $('msg').className = 'msg bad';
-  setTimeout(() => say(true), 450);
+  if (!GENERIC) setTimeout(() => say(true), 450);
 }
 function hint(){
   if (G.done) return; const p = firstEmpty(); if (p < 0) return;
@@ -221,7 +230,7 @@ function reveal(){
   G.word.split('').forEach((ch, p) => { const k = G.tiles.findIndex(t => !t.used && t.ch === ch); G.placed[p] = k; G.tiles[k].used = true; });
   setTimeout(() => render('ok'), 400);
   $('msg').textContent = 'هذي طريقة كتابتها، احفظها 👀'; $('msg').className = 'msg bad';
-  setTimeout(() => EN.say(G.list[G.i][0], {slow: true}), 500);
+  if (!GENERIC) setTimeout(() => EN.say(G.list[G.i][0], {slow: true}), 500);
   $('next').style.display = ''; $('hint').style.display = 'none'; $('clear').style.display = 'none';
 }
 function finish(){

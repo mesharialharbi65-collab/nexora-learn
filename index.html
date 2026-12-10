@@ -3,136 +3,164 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFF8EC">
-<title>نكسورا تعلّم — ألعاب تعليمية من منهجك</title>
-<meta name="description" content="ألعاب تعليمية سعودية لطلاب الابتدائي والمتوسط: رياضيات وعلوم ولغتي وإنجليزي. اختار صفك والدرس، والعب لحالك أو مع أهلك وربعك.">
-<meta name="claude:search" content="Nexora Learn home page: Saudi educational web games for primary and intermediate students in math, science, Arabic and English. Pick a grade and lesson and every game follows it; includes a same-device team challenge for families. Free test version.">
+<meta name="theme-color" content="#1B1442">
+<title>نكسورا تعلّم — ألعاب ومسابقات تعليمية من منهجك</title>
+<meta name="description" content="ألعاب ومسابقات تعليمية سعودية من الروضة إلى ثالث متوسط: رياضيات وعلوم ولغتي وإنجليزي. اختار صفك وفصلك، بعدها المادة واللعبة.">
+<meta name="claude:search" content="Nexora Learn home page: Saudi educational games and competitions from kindergarten to intermediate 3. Step one on this page: choose stage, grade and semester; then the games page lets you pick the subject (math, science, Arabic, English) and any of 11 games, all of which follow the chosen curriculum. Free test version.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/site.css?v=8">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/site.css?v=9">
 <style>
-.hero{padding:48px 0 30px}
-.hero .hg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:center}
-.hero h1{font-size:clamp(40px,6.4vw,72px)}
-.hero h1 em{font-style:normal;background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:0 12px;display:inline-block;transform:rotate(-2deg)}
-.hero p.lead{font-size:clamp(18px,2.2vw,21px);color:var(--muted);font-weight:500;margin:18px 0 24px;max-width:34em}
+.hero{position:relative;color:#fff;background:radial-gradient(1200px 600px at 85% -10%,#7C4DFF 0%,transparent 60%),radial-gradient(900px 500px at 0% 110%,#1FB6E0 0%,transparent 55%),linear-gradient(160deg,#2B1B8F 0%,#1B1442 70%);overflow:hidden;padding:56px 0 150px}
+.hero::before{content:'';position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff9,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff8,transparent),radial-gradient(2px 2px at 40% 80%,#fff6,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#fff8,transparent),radial-gradient(1px 1px at 10% 70%,#fff9,transparent),radial-gradient(1.5px 1.5px at 55% 45%,#fff5,transparent);animation:twinkle 6s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.4}}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:30px;align-items:center}
+.hero .eyebrow{background:rgba(255,255,255,.12);color:#FFE08A}
+.hero h1{font-size:clamp(44px,6.6vw,82px);margin:16px 0 0;text-shadow:0 6px 30px rgba(0,0,0,.25)}
+.hero h1 .hl{background:linear-gradient(90deg,#FFC93C,#FF8A5B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:clamp(17px,2vw,20px);color:#D9D3FF;font-weight:500;margin:16px 0 26px;max-width:32em}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
-.hero .note{margin-top:16px;font-size:14px;font-weight:700;color:var(--muted)}
-.stage-art{position:relative;aspect-ratio:1/1;max-width:430px;margin-inline:auto;width:100%}
-.stage-art .sun{position:absolute;inset:6%;border-radius:50%;background:var(--sky);border:4px solid var(--ink)}
-.stage-art .falcon{position:absolute;inset:8% 14% 0;animation:bob 3s ease-in-out infinite}
-.stage-art .badge{position:absolute;font:800 19px 'Baloo Bhaijaan 2',sans-serif;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 14px;box-shadow:0 4px 0 var(--ink)}
-.stage-art .b1{top:6%;left:0;transform:rotate(-6deg)}.stage-art .b2{bottom:16%;right:-2%;background:var(--green);transform:rotate(5deg)}.stage-art .b3{top:30%;right:-4%;background:var(--yellow)}
-@keyframes bob{50%{transform:translateY(-10px)}}
-.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
-.facts .card{padding:14px;text-align:center}
-.facts b{display:block;font:800 34px 'Baloo Bhaijaan 2',sans-serif;line-height:1}
-.facts span{font-weight:700;color:var(--muted);font-size:15px}
-.grades{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.grades .card{padding:22px}
-.grades h3{font-size:28px;margin-bottom:4px}
-.grades p{margin:0 0 14px;color:var(--muted);font-weight:500}
-.gbtns{display:flex;flex-wrap:wrap;gap:10px}
-.gbtns button{font:800 17px 'Baloo Bhaijaan 2',sans-serif;border:3px solid var(--ink);border-radius:16px;background:var(--light);color:var(--ink);padding:10px 16px;box-shadow:0 4px 0 var(--ink);cursor:pointer;min-width:120px;flex:1}
-.gbtns button:hover{background:var(--yellow)}
-.subj{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.subj .chip{font-size:14px;padding:3px 12px}
-.teams{background:var(--indigo);color:#fff;border-block:3px solid var(--ink)}
-.teams .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center}
-.teams h2{font-size:clamp(30px,4.4vw,46px)}
-.teams p{color:#D9D6FF;font-weight:500}
-.steps{display:grid;gap:10px;margin:18px 0 22px;padding:0;list-style:none;counter-reset:s}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.stats div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 14px;font-weight:700;color:#E8E4FF}
+.stats b{font:800 22px var(--num);color:#fff;margin-left:6px}
+.collage{position:relative;height:440px;transition:transform .2s ease-out}
+.collage .tile{position:absolute;width:56%;border-radius:22px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 5px rgba(255,255,255,.9);animation:float 6s ease-in-out infinite}
+.collage .tile svg{display:block;width:100%;height:auto}
+.collage .tile span{position:absolute;bottom:10px;right:10px;font:400 19px var(--disp);background:rgba(27,20,66,.78);backdrop-filter:blur(4px);color:#fff;border-radius:12px;padding:2px 12px}
+.collage .t1{top:4%;right:0;--r:-6deg;z-index:3}
+.collage .t2{top:0;left:2%;--r:7deg;width:46%;animation-delay:-1.5s;z-index:2}
+.collage .t3{top:44%;left:0;--r:-4deg;width:50%;animation-delay:-3s;z-index:4}
+.collage .t4{top:52%;right:8%;--r:5deg;width:48%;animation-delay:-4.5s;z-index:5}
+.collage .t5{top:30%;left:30%;--r:-2deg;width:38%;animation-delay:-2.2s;z-index:1;opacity:.9}
+@keyframes float{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-14px) rotate(calc(var(--r) * .6))}}
+.badge{position:absolute;z-index:9;font:800 17px var(--num);background:#fff;color:var(--ink);border-radius:999px;padding:6px 16px;box-shadow:0 14px 30px -10px rgba(0,0,0,.5);animation:float 5s ease-in-out infinite}
+.badge.b1{top:-2%;left:38%;--r:4deg}.badge.b2{bottom:2%;left:6%;--r:-5deg;background:var(--mint);color:#fff;animation-delay:-2s}.badge.b3{bottom:10%;right:-2%;--r:3deg;background:var(--sun);animation-delay:-3.4s}
+.wave{position:absolute;left:0;right:0;bottom:-1px;height:90px;width:100%;color:var(--bg)}
+.pick{position:relative;z-index:5;margin-top:-110px}
+.pick .card{padding:clamp(20px,3.4vw,36px);border-radius:30px;box-shadow:0 40px 80px -30px rgba(40,20,120,.45);border:0}
+.step-h{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.step-n{flex:none;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--violet),#A855F7);color:#fff;font:800 26px var(--num);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px -8px var(--violet)}
+.step-h h2{font-size:clamp(28px,3.6vw,40px)}
+.step-h p{margin:0;color:var(--muted);font-weight:600;font-size:15px}
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stage{display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:#FBFAFF;border-radius:20px;padding:14px 16px;cursor:pointer;text-align:right;transition:all .2s;font:inherit;color:inherit}
+.stage .em{font-size:34px;line-height:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.12))}
+.stage b{display:block;font:400 24px var(--disp)}
+.stage small{color:var(--muted);font-weight:700}
+.stage:hover{border-color:#CFC3FF;transform:translateY(-2px)}
+.stage.on{border-color:var(--violet);background:#F1ECFF;box-shadow:0 0 0 4px #E3D9FF}
+.lbl{font:800 15px var(--num);color:var(--muted);margin:22px 0 10px}
+.grades{display:flex;flex-wrap:wrap;gap:10px}
+.grade{flex:1 1 0;min-width:96px;border:0;border-radius:18px;padding:12px 8px 10px;background:#fff;box-shadow:0 0 0 2px var(--line) inset,0 4px 0 #E2DCF7;cursor:pointer;transition:all .15s;color:var(--ink)}
+.grade b{display:block;font:800 34px/1 var(--num)}
+.grade small{font-weight:800;font-size:13px;color:var(--muted)}
+.grade:hover{transform:translateY(-2px)}
+.grade.on{background:linear-gradient(160deg,#FFD35C,#FFB020);box-shadow:0 5px 0 #D08A00,0 14px 24px -10px #D08A00}
+.grade.on small{color:#6b4500}
+.sems{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:640px}
+.sem{border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px;font:800 17px var(--num);cursor:pointer;color:var(--ink);transition:all .15s}
+.sem.on{border-color:var(--mint);background:#EAFBF1;color:#0f6b33;box-shadow:0 0 0 4px #D3F5E0}
+.go-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:26px;padding-top:22px;border-top:1px dashed var(--line)}
+.go-row .now{font-weight:800;color:var(--muted)}
+.go-row .now b{color:var(--ink)}
+.show-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:24px}
+.marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);padding:10px 0 34px}
+.track{display:flex;gap:20px;width:max-content;animation:slide 70s linear infinite}
+.marquee:hover .track{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(50%)}}
+.track .gcard{width:290px;flex:none}
+.comp{background:linear-gradient(160deg,#2B1B8F,#1B1442);color:#fff;border-radius:36px;padding:clamp(26px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:center;position:relative;overflow:hidden}
+.comp::after{content:'';position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(#8B5CF6aa,transparent 70%);top:-160px;left:-120px}
+.comp > *{position:relative;z-index:1}
+.comp h2{font-size:clamp(32px,4.4vw,50px)}
+.comp p{color:#D9D3FF;font-weight:500}
+.steps{display:grid;gap:10px;margin:18px 0 24px;padding:0;list-style:none;counter-reset:s}
 .steps li{display:flex;gap:12px;align-items:center;font-weight:700}
-.steps li::before{counter-increment:s;content:counter(s);flex:none;width:34px;height:34px;border-radius:50%;background:var(--yellow);color:var(--ink);border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font:800 17px 'Baloo Bhaijaan 2',sans-serif}
-.race{background:#2A2668;border:3px solid var(--ink);border-radius:24px;padding:20px;display:grid;gap:12px;box-shadow:0 6px 0 var(--ink)}
-.race .row{display:grid;gap:5px}.race .row div:first-child{display:flex;justify-content:space-between;font-weight:800}
-.race .bar{height:22px;border-radius:999px;background:var(--ink);border:2px solid #000;overflow:hidden}
-.race .bar i{display:block;height:100%;border-radius:999px}
-.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.howto .card{padding:20px}
-.howto b{font:800 22px 'Baloo Bhaijaan 2',sans-serif;display:block;margin-bottom:4px}
-.howto p{margin:0;color:var(--muted)}
-.betabox{padding:22px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--light)}
-.betabox p{margin:0;font-weight:600;max-width:46em}
-@media (max-width:860px){.hero .hg,.teams .wrap{grid-template-columns:1fr}.stage-art{max-width:320px}.facts{grid-template-columns:1fr 1fr}.grades,.howto{grid-template-columns:1fr}}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:34px;height:34px;border-radius:12px;background:var(--sun);color:var(--ink);display:flex;align-items:center;justify-content:center;font:800 17px var(--num)}
+.race{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:26px;padding:22px;display:grid;gap:14px}
+.race .row{display:grid;gap:6px}.race .row div:first-child{display:flex;justify-content:space-between;font-weight:800}
+.race .bar{height:20px;border-radius:999px;background:rgba(0,0,0,.3);overflow:hidden}
+.race .bar i{display:block;height:100%;border-radius:999px;width:0;transition:width 1.6s cubic-bezier(.2,.9,.3,1)}
+.comp.in .race .bar i{width:var(--w)}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.how .card{padding:24px;position:relative;overflow:hidden}
+.how .n{font:800 64px/1 var(--num);color:#EDE7FF;position:absolute;left:16px;top:8px}
+.how b{font:400 26px var(--disp);display:block;margin-bottom:4px;position:relative}
+.how p{margin:0;color:var(--muted);position:relative;font-weight:500}
+.betabox{margin-top:26px;padding:24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#FFF6DA,#FFE9F1);border:0}
+.betabox p{margin:0;font-weight:700;max-width:46em}
+@media (max-width:900px){
+  .hero{padding:34px 0 140px}.hero .wrap{grid-template-columns:1fr}.collage{height:320px;max-width:520px;margin-inline:auto;width:100%}
+  .comp{grid-template-columns:1fr}.how{grid-template-columns:1fr}
+}
+@media (max-width:640px){.stages{grid-template-columns:1fr}.stage{padding:10px 14px}.grade{min-width:64px}.grade b{font-size:28px}.collage{height:250px}.badge{font-size:14px}.sems{grid-template-columns:1fr 1fr 1fr}.sem{font-size:15px;padding:10px 6px}}
 </style>
 </head>
 <body>
-<header class="nav"><div class="wrap">
+<header class="nav dark"><div class="wrap">
   <a class="brand" href="./"><svg id="logoFalcon" viewBox="0 0 300 330" aria-hidden="true"></svg>نكسورا تعلّم <span class="beta">تجريبي</span></a>
-  <nav aria-label="الأقسام"><a href="#grades">الصفوف</a><a href="#games">الألعاب</a><a href="#teams">تحدي الفرق</a></nav>
-  <a class="btn green" href="games/">العب الحين</a>
+  <nav aria-label="الأقسام"><a href="#pick">اختار صفك</a><a href="#games">الألعاب</a><a href="#comp">المسابقات</a></nav>
+  <a class="btn" href="#pick">ابدأ</a>
 </div></header>
 
 <main>
-<section class="hero"><div class="wrap hg">
-  <div>
-    <h1>العب وتعلّم<br>من <em>منهجك</em></h1>
-    <p class="lead">ألعاب تعليمية سعودية لطلاب الابتدائي والمتوسط في الرياضيات والعلوم ولغتي والإنجليزي. اختار صفك والدرس، وكل لعبة تمشي عليه.</p>
-    <div class="ctas"><a class="btn green" href="games/">ابدأ اللعب</a><a class="btn white" href="teams/">تحدي الفرق مع أهلك</a></div>
-    <div class="note">نسخة تجريبية مجانية للأهل والأصدقاء. بدون تسجيل وبدون دفع.</div>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">✨ من الروضة إلى ثالث متوسط · طبعة ١٤٤٨</span>
+      <h1>العب، تحدّى،<br>وتعلّم <span class="hl">من منهجك</span></h1>
+      <p class="lead">ألعاب ومسابقات سعودية في الرياضيات والعلوم ولغتي والإنجليزي. اختار صفك وفصلك، بعدها المادة واللعبة اللي تبيها، وكل لعبة تمشي على نفس المنهج.</p>
+      <div class="ctas"><a class="btn big" href="#pick">اختار صفك وابدأ</a><a class="btn big ghost" href="teams/">مسابقة الفرق</a></div>
+      <div class="stats"><div><b>١١</b>لعبة</div><div><b>٤</b>مواد</div><div><b>١٠</b>صفوف</div><div><b>+٥٠٠٠</b>جملة بصوت سعودي</div></div>
+    </div>
+    <div class="collage" id="collage" aria-hidden="true">
+      <div class="badge b1">+١٠٠ نقطة 🔥</div><div class="badge b2">كفو! ✔</div><div class="badge b3">٧ × ٨ = ٥٦</div>
+    </div>
   </div>
-  <div class="stage-art" aria-hidden="true">
-    <div class="sun"></div>
-    <svg class="falcon" id="heroFalcon" viewBox="0 0 300 330"></svg>
-    <div class="badge b1">+١٠٠ نقطة!</div>
-    <div class="badge b3">٧ × ٨ = ٥٦</div>
-    <div class="badge b2">كفو!</div>
-  </div>
-</div>
-<div class="wrap facts">
-  <div class="card"><b>٩</b><span>صفوف: ابتدائي ومتوسط</span></div>
-  <div class="card"><b>٤</b><span>مواد</span></div>
-  <div class="card"><b>١١</b><span>لعبة</span></div>
-  <div class="card"><b>+٨٠٠</b><span>سؤال وكلمة، والرياضيات ما تخلص</span></div>
-</div>
+  <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50 C 240 90, 480 10, 720 40 C 960 70, 1200 20, 1440 50 L1440 90 L0 90Z" fill="currentColor"/></svg>
 </section>
 
-<section class="sec" id="grades"><div class="wrap">
-  <div class="sec-h"><h2>وش صفك؟</h2><p>اضغط صفك وتفتح لك الألعاب على منهجه — مناهج طبعة ١٤٤٨ بفصليها الدراسيين. تقدر تغيّره بأي وقت من داخل أي لعبة.</p></div>
-  <div class="grades">
-    <div class="card" style="grid-column:1/-1"><h3>الروضة</h3><p>عدّ وأشكال وحواس وألوان وأول كلمات إنجليزي، بالصوت والصور.</p>
-      <div class="gbtns" data-stage="k"></div>
-      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">إنجليزي</span></div></div>
-    <div class="card"><h3>الابتدائي</h3><p>من الحروف والأرقام إلى الكسور والنسبة المئوية.</p>
-      <div class="gbtns" data-stage="p"></div>
-      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">لغتي</span><span class="chip">إنجليزي · We Can و Top Goal</span></div></div>
-    <div class="card"><h3>المتوسط</h3><p>من الأعداد الصحيحة إلى الدوال، ومن الخلية إلى الجدول الدوري.</p>
-      <div class="gbtns" data-stage="m"></div>
-      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">لغتي</span><span class="chip">إنجليزي · SuperGoal 1-3</span></div></div>
-  </div>
-</div></section>
+<section class="pick" id="pick"><div class="wrap"><div class="card">
+  <div class="step-h"><span class="step-n">١</span><div><h2>وش صفك؟</h2><p>اختار المرحلة والصف والفصل الدراسي. بعدها تختار المادة واللعبة.</p></div></div>
+  <div class="stages" id="stages"></div>
+  <div class="lbl" id="gLbl">الصف</div>
+  <div class="grades" id="grades"></div>
+  <div id="semBox"><div class="lbl">الفصل الدراسي</div><div class="sems" id="sems"></div></div>
+  <div class="go-row"><div class="now" id="now"></div><a class="btn green big" id="go" href="games/">التالي: المادة واللعبة ←</a></div>
+</div></div></section>
 
-<section class="sec" id="games" style="padding-top:10px"><div class="wrap">
-  <div class="sec-h"><h2>الألعاب</h2><p>سهلة للصغار ومعقدة للكبار. كل لعبة فيها خيار تختار منه المنهج والدرس.</p></div>
-  <div class="games" id="gameGrid"></div>
-</div></section>
+<section class="sec" id="games"><div class="wrap">
+  <div class="show-h"><div class="sec-h" style="margin:0"><span class="eyebrow">🎮 ١١ لعبة</span><h2>كل لعبة، كل مادة</h2><p>الرياضيات والعلوم ولغتي والإنجليزي، في كل الألعاب.</p></div><a class="btn violet" href="#pick">اختار صفك أول</a></div>
+</div>
+<div class="marquee"><div class="track" id="track"></div></div>
+</section>
 
-<section class="sec teams" id="teams"><div class="wrap">
+<section class="sec" id="comp" style="padding-top:10px"><div class="wrap"><div class="comp rv" id="compBox">
   <div>
-    <h2>تحدي الفرق: العبوا مع بعض</h2>
-    <p>جهاز واحد يكفي. اجمع أهلك أو ربعك، قسّموا أنفسكم من فريقين إلى أربعة، وخلوا المنافسة تشتعل.</p>
-    <ol class="steps"><li>اختاروا الصف والمادة وعدد الفرق</li><li>كل فريق يجاوب بدوره قبل لا يخلص الوقت</li><li>اللي يغلط، الفريق اللي بعده يقدر يسرق السؤال</li></ol>
-    <a class="btn" href="teams/">ابدأ تحدي الفرق</a>
+    <span class="eyebrow" style="background:rgba(255,255,255,.12);color:#FFE08A">🏆 المسابقات</span>
+    <h2 style="margin-top:10px">تحدّوا بعض على جهاز واحد</h2>
+    <p>اجمع أهلك أو ربعك أو فصلك، قسّموا أنفسكم من فريقين إلى أربعة، وخلوا المنافسة تشتعل.</p>
+    <ol class="steps"><li>اختاروا الصف والمادة وعدد الفرق</li><li>كل فريق يجاوب بدوره قبل لا يخلص الوقت</li><li>اللي يغلط، الفريق اللي بعده يسرق السؤال</li></ol>
+    <div style="display:flex;flex-wrap:wrap;gap:12px"><a class="btn big" href="teams/">ابدأ مسابقة الفرق</a><a class="btn big ghost" href="quiz/">تحدي نكسورا</a></div>
   </div>
   <div class="race" aria-hidden="true">
-    <div class="row"><div><span>فريق الصقور</span><span>٤٠٠</span></div><div class="bar"><i style="width:90%;background:var(--yellow)"></i></div></div>
-    <div class="row"><div><span>فريق النمور</span><span>٣٥٠</span></div><div class="bar"><i style="width:78%;background:var(--coral)"></i></div></div>
-    <div class="row"><div><span>فريق النخيل</span><span>٣٠٠</span></div><div class="bar"><i style="width:66%;background:var(--green)"></i></div></div>
-    <div class="row"><div><span>فريق الذيب</span><span>٢٠٠</span></div><div class="bar"><i style="width:46%;background:var(--sky)"></i></div></div>
+    <div class="row"><div><span>🦅 فريق الصقور</span><span>٤٠٠</span></div><div class="bar"><i style="--w:90%;background:linear-gradient(90deg,#FFC93C,#FF9F1C)"></i></div></div>
+    <div class="row"><div><span>🐯 فريق النمور</span><span>٣٥٠</span></div><div class="bar"><i style="--w:78%;background:linear-gradient(90deg,#FF8A7A,#FF6B5B)"></i></div></div>
+    <div class="row"><div><span>🌴 فريق النخيل</span><span>٣٠٠</span></div><div class="bar"><i style="--w:66%;background:linear-gradient(90deg,#4ADE80,#22C55E)"></i></div></div>
+    <div class="row"><div><span>🐺 فريق الذيب</span><span>٢٠٠</span></div><div class="bar"><i style="--w:46%;background:linear-gradient(90deg,#67E8F9,#2EC4F1)"></i></div></div>
   </div>
-</div></section>
+</div></div></section>
 
-<section class="sec"><div class="wrap">
-  <div class="sec-h"><h2>كيف تختار المنهج؟</h2><p>نفس الاختيار يمشي على كل الألعاب.</p></div>
-  <div class="howto">
-    <div class="card"><b>١. الصف</b><p>من أول ابتدائي إلى ثالث متوسط.</p></div>
-    <div class="card"><b>٢. المادة</b><p>رياضيات، علوم، لغتي، أو إنجليزي.</p></div>
-    <div class="card"><b>٣. الدرس</b><p>درس واحد تراجعه، أو كل دروس الصف مخلوطة.</p></div>
+<section class="sec" style="padding-top:10px"><div class="wrap">
+  <div class="sec-h"><h2>ثلاث خطوات وتلعب</h2></div>
+  <div class="how">
+    <div class="card rv"><span class="n">١</span><b>الصف والفصل</b><p>من الروضة إلى ثالث متوسط، الفصل الأول أو الثاني أو الاثنين.</p></div>
+    <div class="card rv"><span class="n">٢</span><b>المادة</b><p>رياضيات، علوم، لغتي، أو إنجليزي، ودرس واحد أو كل الدروس.</p></div>
+    <div class="card rv"><span class="n">٣</span><b>اللعبة</b><p>اختار من ١١ لعبة، وكلها تاخذ أسئلتها من نفس المنهج.</p></div>
   </div>
-  <div class="card betabox" style="margin-top:26px">
-    <p>هذي نسخة تجريبية. الأسئلة من إعداد نكسورا على مواضيع كل صف، وتقدر تجربها كلها ببلاش. جربوها وقولوا لنا وش عجبكم ووش نزيد.</p>
-    <a class="btn green" href="games/">جرّب الحين</a>
+  <div class="card betabox rv">
+    <p>هذي نسخة تجريبية مجانية. جربوها وقولوا لنا وش عجبكم ووش نزيد.</p>
+    <a class="btn green" href="#pick">جرّب الحين</a>
   </div>
 </div></section>
 </main>
@@ -140,18 +168,45 @@
 <footer class="foot"><div class="wrap"><span>نكسورا تك · الدمام</span><span>نكسورا تعلّم — نسخة تجريبية</span></div></footer>
 
 <script type="module">
-import { GAMES, cardHTML } from './shared/game-list.js?v=8';
-import { STAGES, gradeName, getSel, setSel } from './shared/curriculum.js?v=8';
-const FALCON = await fetch('shared/falcon.svg').then(r => r.text()).catch(() => '');
-const inner = FALCON.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
-document.getElementById('heroFalcon').innerHTML = inner;
-document.getElementById('logoFalcon').innerHTML = inner;
-document.getElementById('gameGrid').innerHTML = GAMES.map(g => cardHTML(g)).join('');
-document.querySelectorAll('.gbtns').forEach(el => {
-  const st = STAGES.find(s => s.id === el.dataset.stage); if (!st) return;
-  el.innerHTML = st.grades.map(g => `<button type="button" data-g="${g}">${gradeName(g)}</button>`).join('');
-  el.querySelectorAll('button').forEach(b => b.onclick = () => { const s = getSel(); s.grade = b.dataset.g; s.unit = -1; setSel(s); location.href = 'games/'; });
-});
+import { GAMES, cardHTML } from './shared/game-list.js?v=9';
+import { art } from './shared/art.js?v=9';
+import { STAGES, SEMS, gradeName, getSel, setSel } from './shared/curriculum.js?v=9';
+const $ = id => document.getElementById(id);
+fetch('shared/falcon.svg').then(r => r.text()).then(t => $('logoFalcon').innerHTML = t.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')).catch(() => {});
+
+// hero collage
+const pick = ['falcon', 'teams', 'balloons', 'pearls', 'runner'];
+$('collage').insertAdjacentHTML('beforeend', pick.map((id, i) => `<div class="tile t${i + 1}">${art(id, './')}<span>${GAMES.find(g => g.id === id).t}</span></div>`).join(''));
+const col = $('collage');
+addEventListener('pointermove', e => { if (matchMedia('(pointer:fine)').matches){ const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5; col.style.transform = `perspective(900px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`; } });
+
+// showcase (twice, for a seamless loop); the cards send you to step 1 first
+const cards = GAMES.map(g => cardHTML(g, '', art(g.id, './')).replace(`href="${g.href}"`, 'href="#pick"')).join('');
+$('track').innerHTML = cards + cards;
+
+// step 1: stage → grade → semester
+const sel = getSel();
+const STAGE_UI = {k:{em:'🧸', t:'الروضة', d:'عدّ وألوان وحروف'}, p:{em:'🎒', t:'الابتدائي', d:'من أول إلى سادس'}, m:{em:'🎓', t:'المتوسط', d:'من أول إلى ثالث'}};
+const ORD = ['أول','ثاني','ثالث','رابع','خامس','سادس'];
+function render(){
+  const st = STAGES.find(s => s.id === sel.grade[0]);
+  $('stages').innerHTML = STAGES.map(s => `<button type="button" class="stage ${s.id === st.id ? 'on' : ''}" data-st="${s.id}"><span class="em">${STAGE_UI[s.id].em}</span><span><b>${STAGE_UI[s.id].t}</b><small>${STAGE_UI[s.id].d}</small></span></button>`).join('');
+  const multi = st.grades.length > 1;
+  $('gLbl').style.display = $('grades').style.display = multi ? '' : 'none';
+  $('grades').innerHTML = st.grades.map(g => `<button type="button" class="grade ${g === sel.grade ? 'on' : ''}" data-g="${g}"><b>${'١٢٣٤٥٦'[+g[1] - 1]}</b><small>${ORD[+g[1] - 1]}</small></button>`).join('');
+  $('semBox').style.display = sel.grade === 'k1' ? 'none' : '';
+  $('sems').innerHTML = [1, 2, 0].map(m => `<button type="button" class="sem ${m === sel.sem ? 'on' : ''}" data-sem="${m}">${m === 1 ? 'الفصل الأول' : m === 2 ? 'الفصل الثاني' : 'الفصلين'}</button>`).join('');
+  $('now').innerHTML = `اخترت: <b>${gradeName(sel.grade)}${sel.grade !== 'k1' ? ' · ' + (sel.sem ? SEMS[sel.sem].replace('الفصل الدراسي ', 'الفصل ') : 'الفصلين') : ''}</b>`;
+  document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const s = STAGES.find(x => x.id === b.dataset.st); if (sel.grade[0] !== s.id){ sel.grade = s.grades[0]; sel.unit = -1; if (s.id === 'k') sel.sem = 0; } save(); });
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { sel.grade = b.dataset.g; sel.unit = -1; save(); });
+  document.querySelectorAll('[data-sem]').forEach(b => b.onclick = () => { sel.sem = +b.dataset.sem; sel.unit = -1; save(); });
+}
+const save = () => { if (sel.grade === 'k1' && sel.subject === 'arabic') sel.subject = 'math'; setSel(sel); render(); };
+render(); setSel(sel);
+
+// reveal on scroll
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.08});
+document.querySelectorAll('.rv').forEach(el => io.observe(el));
 </script>
 </body>
 </html>

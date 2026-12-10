@@ -13,19 +13,22 @@ const I = {
   spell: `<svg viewBox="0 0 100 100"><rect x="8" y="30" width="26" height="30" rx="7" fill="#FFC93C" ${S}/><rect x="37" y="30" width="26" height="30" rx="7" fill="#2EC4F1" ${S}/><rect x="66" y="30" width="26" height="30" rx="7" fill="#3DD68C" ${S}/><text x="21" y="53" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="20" fill="#1E1B4B">C</text><text x="50" y="53" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="20" fill="#1E1B4B">A</text><text x="79" y="53" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="20" fill="#1E1B4B">T</text><path d="M30 76q20 12 40 0" fill="none" ${S}/><path d="M64 70l6 6-8 3" fill="none" ${S}/></svg>`,
   flask: `<svg viewBox="0 0 100 100"><path d="M38 10h24M42 10v26L18 80q-4 10 8 10h48q12 0 8-10L58 36V10" fill="#fff" ${S}/><path d="M28 64h44l10 18q2 6-6 6H24q-8 0-6-6Z" fill="#3DD68C"/><path d="M42 10v26L18 80q-4 10 8 10h48q12 0 8-10L58 36V10" fill="none" ${S}/><circle cx="44" cy="74" r="4" fill="#fff"/><circle cx="58" cy="68" r="3" fill="#fff"/></svg>`
 };
+// every game takes the subject and lesson the player chose (math, science, لغتي or English)
 export const GAMES = [
-  {href:'teams/', t:'تحدي الفرق', d:'قسّموا أنفسكم فرق على جهاز واحد: كل فريق يجاوب بدوره، واللي يغلط ينسرق سؤاله!', tags:['جماعي','كل المواد'], bg:'#FFE3DF', icon:I.teams, group:'compete', hot:true},
-  {href:'quiz/', t:'تحدي نكسورا', d:'١٠ أسئلة على الوقت ضد ٣ منافسين. الأسرع ياخذ نقاط أكثر.', tags:['فردي','كل المواد'], bg:'#E7E4FF', icon:I.trophy, group:'compete'},
-  {href:'pearls/', t:'غواص اللؤلؤ', d:'جاوب صح وافتح محارة: لؤلؤ، لؤلؤة نادرة، أو مفاجأة!', tags:['فردي','كل المواد'], bg:'#DDF3FB', icon:I.pearl, group:'compete'},
-  {href:'falcon/', t:'مغامرة الصقر', d:'حرّر مناطق الجزيرة: كل جواب صح هجمة على الوحش.', tags:['مغامرة','كل المواد'], bg:'#F1E6FF', icon:I.sword, group:'compete'},
-  {href:'runner/', t:'ركض الأرقام', d:'اركض في المسار اللي فيه الجواب الصح واجمع العملات.', tags:['رياضيات','ثلاثي الأبعاد'], bg:'#DDF0FF', icon:I.run, group:'math'},
-  {href:'balloons/', t:'فقّع البالونات', d:'فقّع البالونة اللي فيها الجواب قبل لا يخلص الوقت.', tags:['رياضيات','سرعة'], bg:'#FFE6EE', icon:I.balloon, group:'math'},
-  {href:'camel/', t:'جمّول الجوعان', d:'أكّل جمّول التمرة الصح. بدون وقت، على راحتك.', tags:['رياضيات','هادية'], bg:'#FFEBD2', icon:I.camel, group:'math'},
-  {href:'english/', t:'مشوار الإنجليزي', d:'وحدات صفك: صور، استماع، توصيل، قواعد وترتيب جمل.', tags:['إنجليزي','نطق أمريكي'], bg:'#FFF2C9', icon:I.abc, group:'english'},
-  {href:'puzzle/', t:'مكينة الجمل', d:'ركّب قطع الكلمات الملونة في مكانها وخلّ المكينة تشتغل.', tags:['إنجليزي','قواعد'], bg:'#E6E9FF', icon:I.gear, group:'english'},
-  {href:'spell/', t:'تهجئة الكلمات', d:'اسمع الكلمة بصوت أمريكي ورتّب الحروف المبعثرة عشان تكتبها صح.', tags:['إنجليزي','تهجئة'], bg:'#EDE4FF', icon:I.spell, group:'english', hot:true},
-  {href:'falcon-en/', t:'مغامرة الصقر — إنجليزي', d:'كل معركة وحدة من منهج صفك: اسمع، اختار، هاجم!', tags:['إنجليزي','مغامرة'], bg:'#FFE9CC', icon:I.sword, group:'english'},
-  {href:'lab/', t:'مختبر نكسورا', d:'سخّن وبرّد الماء، جرّب وش يطفو، واختبر نفسك في علوم صفك.', tags:['علوم','تجارب'], bg:'#DDF7E9', icon:I.flask, group:'science'}
+  {id:'teams', href:'teams/', t:'تحدي الفرق', d:'قسّموا أنفسكم فرق على جهاز واحد، كل فريق يجاوب بدوره، واللي يغلط ينسرق سؤاله!', tags:['جماعي','٢–٤ فرق'], icon:I.teams, group:'compete', hot:true, color:'#6D3BF5'},
+  {id:'quiz', href:'quiz/', t:'تحدي نكسورا', d:'١٠ أسئلة على الوقت ضد ٣ منافسين. الأسرع ياخذ نقاط أكثر.', tags:['فردي','على الوقت'], icon:I.trophy, group:'compete', color:'#8B5CF6'},
+  {id:'falcon', href:'falcon/', en:'falcon-en/', t:'مغامرة الصقر', d:'حرّر مناطق الجزيرة: كل جواب صح هجمة على الوحش.', tags:['مغامرة','معارك'], icon:I.sword, group:'compete', color:'#F08A4B'},
+  {id:'pearls', href:'pearls/', t:'غواص اللؤلؤ', d:'جاوب صح وافتح محارة: لؤلؤ، لؤلؤة نادرة، أو مفاجأة!', tags:['فردي','كنوز'], icon:I.pearl, group:'compete', color:'#0EA5E9'},
+  {id:'runner', href:'runner/', t:'الركض السريع', d:'اركض في المسار اللي فيه الجواب الصح واجمع العملات.', tags:['حركة','ثلاثي الأبعاد'], icon:I.run, group:'action', color:'#2EC4F1'},
+  {id:'balloons', href:'balloons/', t:'فقّع البالونات', d:'فقّع البالونة اللي فيها الجواب قبل لا يخلص الوقت.', tags:['حركة','سرعة'], icon:I.balloon, group:'action', color:'#FF6B9A'},
+  {id:'camel', href:'camel/', t:'جمّول الجوعان', d:'أكّل جمّول التمرة اللي فيها الجواب الصح. بدون وقت، على راحتك.', tags:['هادية','للصغار'], icon:I.camel, group:'action', color:'#F2A541'},
+  {id:'english', href:'english/', t:'مشوار الدروس', tEn:'مشوار الإنجليزي', d:'كل محطة درس من منهجك: أسئلة وترتيب جمل، وتاخذ تيجان.', dEn:'وحدات صفك: صور، استماع، توصيل، قواعد وترتيب جمل.', tags:['تعلّم','تيجان'], icon:I.abc, group:'learn', color:'#22C55E'},
+  {id:'puzzle', href:'puzzle/', t:'مكينة الجمل', d:'ركّب القطع في مكانها الصح وخلّ المكينة تشتغل.', tags:['ترتيب','تفكير'], icon:I.gear, group:'learn', color:'#4F46E5'},
+  {id:'spell', href:'spell/', t:'تهجئة الأجوبة', tEn:'تهجئة الكلمات', d:'رتّب الحروف (أو الأرقام) المبعثرة واكتب الجواب صح.', dEn:'اسمع الكلمة بصوت أمريكي ورتّب الحروف المبعثرة عشان تكتبها صح.', tags:['حروف','تهجئة'], icon:I.spell, group:'learn', hot:true, color:'#A855F7'},
+  {id:'lab', href:'lab/', t:'مختبر نكسورا', d:'تجارب تفاعلية، وبعدها اختبر نفسك في مادتك.', tags:['تجارب','اختبار'], icon:I.flask, group:'learn', color:'#14B8A6'}
 ];
-export const GROUPS = {compete:'ألعاب التحدي — كل المواد', math:'ألعاب الأرقام — رياضيات صفك', english:'الإنجليزي — منهج صفك', science:'العلوم'};
-export const cardHTML = (g, base = '') => `<a class="card game" href="${base}${g.href}"><div class="art" style="background:${g.bg}">${g.icon}</div><div class="body"><h3>${g.t}</h3><p>${g.d}</p><div class="tags">${g.tags.map(x => `<span class="chip">${x}</span>`).join('')}</div></div></a>`;
+export const GROUPS = {compete:'المسابقات والتحديات', action:'ألعاب الحركة', learn:'ألعاب التعلّم'};
+export const GROUP_NOTE = {compete:'نافس أهلك وربعك أو نافس الوقت.', action:'جاوب وأنت تتحرك: اركض، فقّع، أكّل.', learn:'تعلّم الدرس خطوة خطوة.'};
+// the card of a game for the chosen subject (English swaps in the English course versions)
+export const gameFor = (g, subject) => subject === 'english' ? {...g, href: g.en || g.href, t: g.tEn || g.t, d: g.dEn || g.d} : g;
+export const cardHTML = (g, base = '', artSvg = '') => `<a class="gcard" href="${base}${g.href}" style="--gc:${g.color}"><div class="gart">${artSvg || `<div class="gico">${g.icon}</div>`}${g.hot ? '<span class="ghot">جديد</span>' : ''}<span class="gplay" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></div><div class="gbody"><h3>${g.t}</h3><p>${g.d}</p><div class="gtags">${g.tags.map(x => `<span>${x}</span>`).join('')}</div></div></a>`;

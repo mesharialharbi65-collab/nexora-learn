@@ -1,9 +1,9 @@
 // Nexora Learn — reads a question and then its options out loud.
 // Each piece uses a recorded human clip when there is one (audio/v/, audio/en/, audio/), otherwise the device voice.
 // A spoken line is a list of segments:  {t:'text'} recorded text · {k:'key'} short phrase · {n:12.5} number · {p:300} pause (ms)
-import * as A from './nx-audio.js?v=8';
-import { clipId as enClipId } from './sg1.js?v=8';
-import { speakAr } from './speech.js?v=8';
+import * as A from './nx-audio.js?v=9';
+import { clipId as enClipId } from './sg1.js?v=9';
+import { speakAr } from './speech.js?v=9';
 
 // short phrases (Saudi Arabic) used to build math questions and prompts
 export const FR = {

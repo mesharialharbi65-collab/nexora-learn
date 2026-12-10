@@ -53,6 +53,10 @@
   .date svg{width:100%;height:100%;filter:drop-shadow(0 4px 0 rgba(60,25,0,.35))}
   .date b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,7vw,36px);font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);padding-top:6%}
   .date:active{transform:scale(1.08)}
+  .tray:has(.txt){flex-wrap:wrap;border-radius:34px}
+  .date.txt{width:auto;min-width:clamp(96px,26vw,150px);max-width:46vw;height:auto;min-height:clamp(70px,18vw,96px);padding:10px 14px;background:radial-gradient(circle at 35% 30%,#b8642a,#7a3410 70%);border-radius:44% 44% 40% 40%/55% 55% 45% 45%;box-shadow:0 5px 0 rgba(60,25,0,.35)}
+  .date.txt svg{display:none}
+  .date.txt b{position:static;font-size:clamp(14px,3.8vw,19px);line-height:1.25;padding:0;text-align:center}
   .date.hint{animation:hint 1s ease-in-out infinite}
   .date.gone{visibility:hidden}
   @keyframes hint{50%{transform:translateY(-8px) scale(1.1);filter:drop-shadow(0 0 12px #fff)}}
@@ -181,11 +185,11 @@
 </template>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=8';
-import { numQuestion, fmt } from '../shared/curriculum.js?v=8';
-import { mountPicker } from '../shared/picker.js?v=8';
-import * as V from '../shared/voice.js?v=8';
-const vq = q => ({say: q.say, o: q.options.map(fmt), os: q.options.map(v => [{n: v}])});
+import * as A from '../shared/nx-audio.js?v=9';
+import { playQuestion, fmt } from '../shared/curriculum.js?v=9';
+import { mountPicker } from '../shared/picker.js?v=9';
+import * as V from '../shared/voice.js?v=9';
+const vq = q => q.vq;
 
 const {ar, rnd} = A;
 const $ = id => document.getElementById(id);
@@ -198,14 +202,14 @@ function setMsg(t){ $('msg').textContent = t || ''; }
 function anim(cls, ms){ camel.classList.remove(cls); void camel.getBoundingClientRect(); camel.classList.add(cls); setTimeout(()=>camel.classList.remove(cls), ms); }
 
 function nextQuestion(){
-  S.q = numQuestion(SEL, 4); S.tries = 0; S.busy = false;
-  $('qtext').textContent = S.q.text; $('qtext').style.fontSize = S.q.text.length > 12 ? 'clamp(18px,5vw,28px)' : '';
-  $('blbl').textContent = S.q.op === 'count' ? 'أبي التمرة اللي فيها' : 'كم تطلع؟';
+  S.q = playQuestion(SEL, 4); S.tries = 0; S.busy = false;
+  $('qtext').textContent = S.q.text; $('qtext').style.fontSize = S.q.text.length > 34 ? 'clamp(15px,4vw,20px)' : S.q.text.length > 12 ? 'clamp(18px,5vw,28px)' : '';
+  $('blbl').textContent = S.q.op === 'count' ? 'أبي التمرة اللي فيها' : S.q.op === 'text' ? 'أكّلني التمرة الصح' : 'كم تطلع؟';
   $('bubble').classList.add('show');
   setMsg('');
   const tray = $('tray'); tray.innerHTML = '';
   S.q.options.forEach(v => {
-    const b = document.createElement('button'); b.className = 'date'; b.dataset.v = v;
+    const b = document.createElement('button'); b.className = 'date' + (typeof v === 'string' ? ' txt' : ''); b.dataset.v = v;
     b.setAttribute('aria-label', `تمرة ${v}`);
     b.innerHTML = $('dateTpl').innerHTML + `<b>${fmt(v)}</b>`;
     attachDrag(b); tray.appendChild(b);
@@ -218,7 +222,7 @@ function mouthRect(){ return $('mouthPt').getBoundingClientRect(); }
 function feed(btn){
   if (S.busy || !S.running || S.paused) return;
   S.busy = true; S.tries++; V.stop();
-  const v = +btn.dataset.v, ok = v === S.q.ans;
+  const v = btn.dataset.v, ok = v === String(S.q.ans);
   const r = btn.getBoundingClientRect(), m = mouthRect();
   const fly = btn.cloneNode(true); fly.className = 'date flyer';
   Object.assign(fly.style, {left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
@@ -244,8 +248,8 @@ function feed(btn){
       setTimeout(() => { fly.remove(); btn.classList.remove('gone'); S.busy = false; }, 470);
       if (S.tries >= 2){
         setMsg('شوف التمرة اللي تلمع ✨');
-        document.querySelectorAll('.date').forEach(d => { if (+d.dataset.v === S.q.ans) d.classList.add('hint'); });
-        A.speak(Number.isInteger(S.q.ans) && S.q.ans >= 0 && S.q.ans <= 499 ? ['wrong', ...A.numClips(S.q.ans)] : null, `ولا يهمك، الجواب الصح ${S.q.ans}`);
+        document.querySelectorAll('.date').forEach(d => { if (d.dataset.v === String(S.q.ans)) d.classList.add('hint'); });
+        A.speak(typeof S.q.ans === 'number' && Number.isInteger(S.q.ans) && S.q.ans >= 0 && S.q.ans <= 499 ? ['wrong', ...A.numClips(S.q.ans)] : null, `ولا يهمك، الجواب الصح ${S.q.ans}`);
       } else { setMsg('لا لا، مو هذي 🙈 جرّب مرة ثانية'); A.speak(['nope', '|', 'tryagain'], 'لا لا، مو هذي. جرّب مرة ثانية'); }
     }
   }, 600);
@@ -300,7 +304,7 @@ function finish(){
   }, 3200);
 }
 
-let SEL; const PK = mountPicker(document.getElementById('picker'), {subjects:['math'], onChange: v => SEL = v}); SEL = PK.get();
+let SEL; const PK = mountPicker(document.getElementById('picker'), {onChange: v => SEL = v}); SEL = PK.get();
 document.querySelectorAll('#ops .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#ops .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.op = b.dataset.op; });
 document.querySelectorAll('#lvs .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#lvs .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.lv = +b.dataset.lv; });
 $('go').onclick = start; $('again').onclick = start;

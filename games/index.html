@@ -3,50 +3,107 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFF8EC">
-<title>الألعاب | نكسورا تعلّم</title>
-<meta name="claude:search" content="Nexora Learn games hub: choose grade (primary 1-6, intermediate 1-3), subject and lesson once, then open any of 11 educational games that follow that choice: team challenge, quiz race, pearl diver, falcon adventure, number runner, balloons, camel, English path, sentence machine and science lab.">
+<meta name="theme-color" content="#1B1442">
+<title>اختار المادة واللعبة | نكسورا تعلّم</title>
+<meta name="claude:search" content="Nexora Learn games page, step two and three: with the grade and semester chosen on the home page, pick the subject (math, science, Arabic, English) and optionally one lesson, then open any of 11 games; every game uses the chosen subject and lesson.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/site.css?v=8">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/site.css?v=9">
 <style>
-.top{padding:30px 0 10px}
-.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:24px;align-items:start}
-.top h1{font-size:clamp(34px,5vw,52px)}
-.top p{color:var(--muted);font-weight:500;margin:10px 0 0}
-.pick{padding:18px}
-.pick h2{font-size:22px;margin-bottom:8px}
-.group{margin-top:38px}
-.group h2{font-size:26px;margin-bottom:6px}
-.group .why{margin:0 0 16px;color:var(--muted);font-size:15px;font-weight:600}
-.hot{position:relative}
-.hot::after{content:'جديد';position:absolute;top:12px;left:12px;font:800 13px 'Baloo Bhaijaan 2',sans-serif;background:var(--coral);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:1px 10px}
-@media (max-width:860px){.top .wrap{grid-template-columns:1fr}}
+.top{color:#fff;background:radial-gradient(900px 400px at 90% -20%,#7C4DFF,transparent 60%),linear-gradient(160deg,#2B1B8F,#1B1442 80%);padding:28px 0 92px;position:relative;overflow:hidden}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.top h1{font-size:clamp(32px,4.6vw,52px)}
+.top p{margin:4px 0 0;color:#D9D3FF;font-weight:600}
+.who{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:10px 12px 10px 16px}
+.who b{font:400 22px var(--disp)}
+.who a{font:800 14px var(--num);text-decoration:none;background:#fff;color:var(--ink);border-radius:12px;padding:6px 12px}
+.wave{position:absolute;left:0;right:0;bottom:-1px;height:70px;width:100%;color:var(--bg)}
+.panel{position:relative;z-index:2;margin-top:-70px}
+.panel .card{padding:clamp(18px,3vw,30px);border-radius:28px;border:0;box-shadow:0 34px 70px -30px rgba(40,20,120,.4)}
+.step-h{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.step-n{flex:none;width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,var(--violet),#A855F7);color:#fff;font:800 24px var(--num);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px -8px var(--violet)}
+.step-h h2{font-size:clamp(26px,3.2vw,36px)}
+.step-h p{margin:0;color:var(--muted);font-weight:600;font-size:15px}
+.subjects{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.subj{--c:#6D3BF5;position:relative;border:0;border-radius:22px;padding:18px 16px 16px;cursor:pointer;text-align:right;color:var(--ink);background:color-mix(in srgb,var(--c) 10%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 22%,#fff) inset;transition:transform .2s,box-shadow .2s;overflow:hidden}
+.subj .ic{font-size:40px;line-height:1;display:block;margin-bottom:8px;transition:transform .3s cubic-bezier(.2,.9,.3,1.6)}
+.subj b{display:block;font:400 27px var(--disp)}
+.subj small{font-weight:800;color:var(--muted)}
+.subj:hover{transform:translateY(-3px)}
+.subj:hover .ic{transform:scale(1.15) rotate(-8deg)}
+.subj.on{background:var(--c);color:#fff;box-shadow:0 10px 0 color-mix(in srgb,var(--c) 70%,#000),0 22px 36px -14px var(--c)}
+.subj.on small{color:#fffd}
+.subj.on::after{content:'✓';position:absolute;top:12px;left:14px;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--c);display:flex;align-items:center;justify-content:center;font-weight:900}
+.lesson{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.lesson label{font:800 15px var(--num);color:var(--muted)}
+.lesson select{flex:1;min-width:240px;font:700 16px Tajawal,sans-serif;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;color:var(--ink)}
+.group{margin-top:44px}
+.group-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;margin-bottom:18px}
+.group-h h2{font-size:clamp(26px,3.2vw,36px)}
+.group-h p{margin:0;color:var(--muted);font-weight:600}
+.games .gcard{animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.97)}}
+.step3{margin-top:40px}
+@media (max-width:860px){.subjects{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
-<header class="nav"><div class="wrap">
+<header class="nav dark"><div class="wrap">
   <a class="brand" href="../"><svg id="logoFalcon" viewBox="0 0 300 330" aria-hidden="true"></svg>نكسورا تعلّم <span class="beta">تجريبي</span></a>
-  <a class="btn white" href="../teams/">تحدي الفرق</a>
+  <a class="btn" href="../teams/">مسابقة الفرق</a>
 </div></header>
 <main>
 <section class="top"><div class="wrap">
-  <div>
-    <h1>وش نلعب اليوم؟</h1>
-    <p>اختار صفك والمادة والدرس مرة وحدة، وكل الألعاب تمشي عليه. ألعاب الأرقام تاخذ رياضيات صفك، وألعاب الإنجليزي تاخذ منهج الإنجليزي لصفك.</p>
-  </div>
-  <div class="card pick"><h2>منهجك</h2><div id="picker"></div></div>
-</div></section>
-<section class="wrap" id="groups" style="padding-bottom:40px"></section>
+  <div><h1>وش نلعب اليوم؟</h1><p>اختار المادة، وبعدها أي لعبة تبيها. كل الألعاب تمشي على منهجك.</p></div>
+  <div class="who"><span>صفك:</span><b id="who"></b><a href="../#pick">تغيير</a></div>
+</div>
+<svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 300 70, 600 0, 900 30 C 1150 55, 1300 20, 1440 36 L1440 70 L0 70Z" fill="currentColor"/></svg>
+</section>
+
+<section class="panel"><div class="wrap"><div class="card">
+  <div class="step-h"><span class="step-n">٢</span><div><h2>اختار المادة</h2><p>وتقدر تختار درس واحد تراجعه، أو تخليها على كل الدروس.</p></div></div>
+  <div class="subjects" id="subjects"></div>
+  <div class="lesson"><label for="lessonSel">الدرس:</label><select id="lessonSel"></select></div>
+</div></div></section>
+
+<section class="wrap step3">
+  <div class="step-h"><span class="step-n">٣</span><div><h2>اختار اللعبة</h2><p id="gNote"></p></div></div>
+  <div id="groups"></div>
+</section>
 </main>
 <footer class="foot"><div class="wrap"><span>نكسورا تك · الدمام</span><span>نسخة تجريبية مجانية</span></div></footer>
 <script type="module">
-import { GAMES, GROUPS, cardHTML } from '../shared/game-list.js?v=8';
-import { mountPicker } from '../shared/picker.js?v=8';
-mountPicker(document.getElementById('picker'));
-const why = {compete:'تشتغل على المادة والدرس اللي اخترتها فوق.', math:'تاخذ رياضيات صفك. وتقدر تختار الدرس من داخل اللعبة.', english:'تاخذ وحدات الإنجليزي لصفك.', science:'تجارب، وبعدها اختبر نفسك في علوم صفك.'};
-document.getElementById('groups').innerHTML = Object.entries(GROUPS).map(([k, t]) => `<div class="group"><h2>${t}</h2><p class="why">${why[k]}</p><div class="games">${GAMES.filter(g => g.group === k).map(g => cardHTML(g, '../').replace('class="card game"', `class="card game${g.hot ? ' hot' : ''}"`)).join('')}</div></div>`).join('');
-fetch('../shared/falcon.svg').then(r => r.text()).then(t => document.getElementById('logoFalcon').innerHTML = t.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')).catch(() => {});
+import { GAMES, GROUPS, GROUP_NOTE, cardHTML, gameFor } from '../shared/game-list.js?v=9';
+import { art } from '../shared/art.js?v=9';
+import { SUBJECTS, SEMS, getSel, setSel, gradeName, gradeSubjects, unitInfo, enCourseName } from '../shared/curriculum.js?v=9';
+const $ = id => document.getElementById(id);
+fetch('../shared/falcon.svg').then(r => r.text()).then(t => $('logoFalcon').innerHTML = t.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')).catch(() => {});
+const sel = getSel();
+const ICON = {math:'🔢', science:'🔬', arabic:'📖', english:'🔤'};
+const COLOR = {math:'#2E8BF0', science:'#16B57F', arabic:'#F0643C', english:'#9B51E0'};
+const ARTS = Object.fromEntries(GAMES.map(g => [g.id, art(g.id, '../')]));
+$('who').textContent = gradeName(sel.grade) + (sel.grade !== 'k1' ? ' · ' + (sel.sem ? SEMS[sel.sem].replace('الفصل الدراسي ', 'الفصل ') : 'الفصلين') : '');
+
+function units(){ const all = unitInfo(sel.grade, sel.subject); const f = sel.sem ? all.filter(u => u.sem === sel.sem) : all; return f.length ? f : all; }
+function renderSubjects(){
+  $('subjects').innerHTML = gradeSubjects(sel.grade).map(k => {
+    const all = unitInfo(sel.grade, k), n = (sel.sem ? all.filter(u => u.sem === sel.sem) : all).length || all.length;
+    return `<button type="button" class="subj ${k === sel.subject ? 'on' : ''}" data-s="${k}" style="--c:${COLOR[k]}"><span class="ic">${ICON[k]}</span><b>${SUBJECTS[k].name}</b><small>${k === 'english' ? enCourseName(sel.grade).split(' — ')[0] : String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + ' ' + (n > 10 ? 'درس' : 'دروس')}</small></button>`;
+  }).join('');
+  $('subjects').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sel.subject = b.dataset.s; sel.unit = -1; setSel(sel); renderAll(); });
+}
+function renderLesson(){
+  const us = units();
+  $('lessonSel').innerHTML = `<option value="-1">كل الدروس${sel.sem ? ' — ' + SEMS[sel.sem] : ''}</option>` + us.map(u => `<option value="${u.i}" ${u.i === sel.unit ? 'selected' : ''}>${u.t}</option>`).join('');
+  $('lessonSel').onchange = () => { sel.unit = +$('lessonSel').value; setSel(sel); renderGames(false); };
+}
+function renderGames(anim = true){
+  $('gNote').textContent = `كل الألعاب بأسئلة ${SUBJECTS[sel.subject].name} — ${sel.unit >= 0 ? unitInfo(sel.grade, sel.subject)[sel.unit]?.t : 'كل الدروس'}.`;
+  let d = 0;
+  $('groups').innerHTML = Object.entries(GROUPS).map(([k, t]) => `<div class="group"><div class="group-h"><h2>${t}</h2><p>${GROUP_NOTE[k]}</p></div><div class="games">${GAMES.filter(g => g.group === k).map(g => cardHTML(gameFor(g, sel.subject), '../', ARTS[g.id]).replace(`style="--gc:${g.color}"`, `style="--gc:${g.color};animation-delay:${anim ? (d++) * 50 : 0}ms"`)).join('')}</div></div>`).join('');
+}
+function renderAll(){ renderSubjects(); renderLesson(); renderGames(); }
+renderAll(); setSel(sel);
 </script>
 </body>
 </html>

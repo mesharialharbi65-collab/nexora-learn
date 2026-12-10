@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Same-device team quiz game for families and classes: 2 to 4 teams take turns answering curriculum questions (Saudi primary and intermediate, any subject and lesson) against a timer; a wrong answer lets the next team steal the question. Live race bars and a winner podium.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/site.css?v=8">
+<link rel="stylesheet" href="../shared/site.css?v=9">
 <style>
 body{background:var(--ink);color:#fff;min-height:100vh}
 .view{display:none;min-height:100vh;padding:calc(env(safe-area-inset-top) + 18px) 0 calc(env(safe-area-inset-bottom) + 24px)}
@@ -119,11 +119,11 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <canvas class="confetti" id="cf"></canvas>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=8';
-import * as V from '../shared/voice.js?v=8';
+import * as A from '../shared/nx-audio.js?v=9';
+import * as V from '../shared/voice.js?v=9';
 
-import { questions, selLabel } from '../shared/curriculum.js?v=8';
-import { mountPicker } from '../shared/picker.js?v=8';
+import { questions, selLabel } from '../shared/curriculum.js?v=9';
+import { mountPicker } from '../shared/picker.js?v=9';
 const $ = id => document.getElementById(id), ar = A.ar;
 const TEAMS = [
   {name:'فريق الصقور', color:'#FFC93C'}, {name:'فريق النمور', color:'#FF6B5B'},

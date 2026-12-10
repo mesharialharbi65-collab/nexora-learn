@@ -144,21 +144,25 @@ img.pic,img.ico{display:block}
 </div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=8';
-import * as EN from '../shared/en-voice.js?v=8';
-import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=8';
-import { mountCourseButton } from '../shared/picker.js?v=8';
-import * as V from '../shared/voice.js?v=8';
+import * as A from '../shared/nx-audio.js?v=9';
+import * as EN from '../shared/en-voice.js?v=9';
+import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC, tokenize } from '../shared/en-course.js?v=9';
+import { mountCourseButton } from '../shared/picker.js?v=9';
+import * as V from '../shared/voice.js?v=9';
 
-import { CLASSES, classify, wclass } from '../shared/sg-pos.js?v=8';
-import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=8';
+import { CLASSES, classify, wclass } from '../shared/sg-pos.js?v=9';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=9';
 const $ = id => document.getElementById(id);
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 $('mcss').textContent = MASCOT_CSS; $('mascot').innerHTML = MASCOT;
 
 // ---------- levels from the book ----------
-const tok = s => s.replace(/[.!?]+$/,'').replace(/,/g,'').split(' ');
+const tok = s => GENERIC ? tokenize(s) : s.replace(/[.!?]+$/,'').replace(/,/g,'').split(' ');
+// English pieces say themselves; the other subjects stay quiet on a tap and read the whole sentence at the end
+const sayT = (t, o) => { if (!GENERIC) EN.say(t, o); else if (o && o.onEnd) V.play([{t}], o); };
+const GEN_COLORS = ['#3b82f6', '#10b981', '#f97316', '#8b5cf6', '#ec4899', '#eab308', '#ef4444', '#0ea5e9'];
 function levelsFor(u){
+  if (u.generic) return u.sents.map(x => ({s: x[0], ar: x[1]})).slice(0, 11);
   const L = [];
   u.sents.forEach(s => L.push({s: s[0], ar: s[1]}));
   u.gram.forEach(g => {
@@ -182,16 +186,18 @@ const sKey = (u,i) => u + '_' + i;
 
 // ---------- home ----------
 function home(){
+  if (!levelsFor(UNITS[P.unit] || UNITS[0]).length || !UNITS[P.unit]){ const f = UNITS.findIndex(u => levelsFor(u).length); P.unit = f < 0 ? 0 : f; }
   const tot = Object.values(P.stars).reduce((a,b) => a+b, 0); $('totStars').textContent = arNum(tot);
-  $('units').innerHTML = UNITS.map((u,i) => `<button class="ut ${i===P.unit?'on':''}" data-i="${i}">${pic(u.icon,'ico')}<span>${arNum(u.n)}</span></button>`).join('');
+  $('units').innerHTML = UNITS.map((u,i) => !levelsFor(u).length ? '' : `<button class="ut ${i===P.unit?'on':''}" data-i="${i}">${pic(u.icon,'ico')}<span>${arNum(u.n)}</span></button>`).join('');
   $('units').querySelectorAll('.ut').forEach(b => b.onclick = () => { P.unit = +b.dataset.i; save(); home(); });
   const u = UNITS[P.unit], lv = levelsFor(u);
-  $('uname').innerHTML = `الوحدة ${arNum(u.n)}: ${u.ar}<small>${u.t}</small>`;
+  $('uname').innerHTML = `${GENERIC ? 'الدرس' : 'الوحدة'} ${arNum(u.n)}: ${u.ar}<small>${u.t}</small>`;
   $('levels').innerHTML = lv.map((l,i) => {
     const st = P.stars[sKey(u.n,i)] || 0, open = i === 0 || P.stars[sKey(u.n,i-1)];
     return `<button class="lv ${open?'':'lock'} ${stageOf(i)==='C'?'c':''}" data-i="${i}" ${open?'':'disabled'}>${open?arNum(i+1):'🔒'}<span class="st">${st?'⭐'.repeat(st):''}</span></button>`;
   }).join('');
   $('levels').querySelectorAll('.lv').forEach(b => b.onclick = () => play(+b.dataset.i));
+  $('legend').style.display = GENERIC ? 'none' : '';
   $('legend').innerHTML = Object.values(CLASSES).map(c => `<span><i style="background:${c.c}"></i>${c.ar}</span>`).join('');
   $('units').querySelector('.on')?.scrollIntoView({inline:'center', block:'nearest'});
   show('home');
@@ -203,39 +209,41 @@ const G = {};
 function play(i){
   A.unlock();
   const u = UNITS[P.unit], lv = levelsFor(u)[i];
-  const words = tok(lv.s), cls = classify(words), stage = stageOf(i);
+  const words = tok(lv.s), cls = GENERIC ? words.map(() => 'n') : classify(words), stage = stageOf(i);
   const picOf = w => { const m = u.words.find(x => x[0].toLowerCase() === w.toLowerCase() && x[2] && x[2][0] !== '@'); return m ? m[2] : null; };
   let blocks = words.map((w,k) => ({t: w, c: cls[k], p: stage === 'A' ? picOf(w) : null}));
   // traps
   const nTrap = stage === 'A' ? 0 : stage === 'B' ? 1 : 2;
   let traps = [];
   if (lv.traps) traps = shuffle(lv.traps).filter(t => t.split(' ').length === 1);
+  else if (GENERIC) traps = u.sents.flatMap(x => tok(x[0]));
   else words.forEach(w => (SWAP[w.toLowerCase()] || []).forEach(x => traps.push(/^[A-Z]/.test(w) ? x[0].toUpperCase() + x.slice(1) : x)));
   traps = shuffle([...new Set(traps)].filter(t => !words.includes(t))).slice(0, nTrap);
   blocks = blocks.concat(traps.map(t => ({t, c: wclass(t), p: null, trap: true})));
   Object.assign(G, {i, u, lv, words, cls, stage, blocks, slots: words.map(() => null), tray: shuffle(blocks.map((_,k) => k)), mistakes: 0, hints: 0, done: false});
-  $('lvname').innerHTML = `الوحدة ${arNum(u.n)} · مرحلة ${arNum(i+1)}<small>${stage==='A'?'الألوان والصور تساعدك':stage==='B'?'الألوان بس… وفيه قطعة زيادة!':'بدون مساعدة — قواعد خالصة 💪'}</small>`;
-  $('hint').innerHTML = lv.ar ? `${lv.ar}<small>رتّب الجملة بالإنجليزي</small>` : `كمّل الجملة صح<small>انتبه للقطع الزايدة!</small>`;
+  $('lvname').innerHTML = `${GENERIC ? 'الدرس' : 'الوحدة'} ${arNum(u.n)} · مرحلة ${arNum(i+1)}<small>${GENERIC ? (stage==='A'?'رتّبها على راحتك':stage==='B'?'فيه قطعة زيادة!':'قطعتين زيادة — ركّز 💪') : stage==='A'?'الألوان والصور تساعدك':stage==='B'?'الألوان بس… وفيه قطعة زيادة!':'بدون مساعدة — قواعد خالصة 💪'}</small>`;
+  $('hint').innerHTML = lv.ar ? `${lv.ar}<small>${GENERIC ? 'رتّب القطع وسوّ الجملة الصح' : 'رتّب الجملة بالإنجليزي'}</small>` : `كمّل الجملة صح<small>انتبه للقطع الزايدة!</small>`;
   $('listen').disabled = true; $('win').classList.remove('on');
   $('machine').className = 'machine';
   render(); show('play');
   A.startMusic({calm:true, level:1}); A.setIntensity(stage === 'C' ? 2 : 1);
   const readHint = () => V.play([{t: lv.ar || 'كمّل الجملة صح'}]);
   if (i === 0) A.sayAr('pz_intro', readHint); else readHint();
-  EN.preload([lv.s, ...blocks.map(b => b.t)]);
+  if (!GENERIC) EN.preload([lv.s, ...blocks.map(b => b.t)]);
+  const rtl = /[\u0621-\u064A]/.test(lv.s); $('slots').style.direction = $('tray').style.direction = rtl ? 'rtl' : 'ltr';
 }
 
 function blockHTML(k, inSlot){
   const b = G.blocks[k], colored = G.stage !== 'C';
-  const col = colored ? CLASSES[b.c].c : null;
+  const col = colored ? (GENERIC ? GEN_COLORS[k % GEN_COLORS.length] : CLASSES[b.c].c) : null;
   return `<button class="blk ${colored?'':'plain'}" data-b="${k}" style="${col?`--bc:${col}`:''}">${b.p ? pic(b.p,'pic') : ''}<span>${b.t}</span></button>`;
 }
 function render(anim){
   const before = {}; if (anim) document.querySelectorAll('.blk[data-b]').forEach(e => before[e.dataset.b] = e.getBoundingClientRect());
   const end = (G.lv.s.match(/[.!?]$/) || [''])[0];
   $('slots').innerHTML = G.slots.map((k,si) => {
-    const c = CLASSES[G.cls[si]], show = G.stage !== 'C';
-    return `<div class="slot ${k!==null?'filled':''}" data-s="${si}" style="${show?`--sc:${c.c}`:''}">${G.stage==='A' && k===null ? `<span class="lab">${c.ar}</span>` : ''}${k!==null ? blockHTML(k, true) : ''}</div>`;
+    const c = CLASSES[G.cls[si]], show = G.stage !== 'C' && !GENERIC;
+    return `<div class="slot ${k!==null?'filled':''}" data-s="${si}" style="${show?`--sc:${c.c}`:''}">${G.stage==='A' && !GENERIC && k===null ? `<span class="lab">${c.ar}</span>` : ''}${k!==null ? blockHTML(k, true) : ''}</div>`;
   }).join('') + (end ? `<span class="punct">${end}</span>` : '');
   $('tray').innerHTML = G.tray.map(k => blockHTML(k)).join('');
   document.querySelectorAll('.blk[data-b]').forEach(e => {
@@ -258,7 +266,7 @@ function attachDrag(el){
     const move = ev => {
       if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8){
         dragging = true; clone = el.cloneNode(true); clone.classList.add('drag'); document.body.appendChild(clone); el.classList.add('ghost');
-        EN.say(G.blocks[k].t);
+        sayT(G.blocks[k].t);
       }
       if (!dragging) return;
       clone.style.left = (ev.clientX - r.width/2) + 'px'; clone.style.top = (ev.clientY - r.height/2) + 'px';
@@ -277,7 +285,7 @@ function attachDrag(el){
   };
 }
 function tap(k){
-  EN.say(G.blocks[k].t); A.sfxPop();
+  sayT(G.blocks[k].t); A.sfxPop();
   if (G.slots.includes(k)) toTray(k);
   else { const s = G.slots.indexOf(null); if (s >= 0) placeAt(k, s); }
 }
@@ -308,7 +316,7 @@ function hint(){
   const k = G.blocks.findIndex((b,bi) => b.t === G.words[s] && !b.trap && (G.slots.indexOf(bi) < 0 || G.blocks[G.slots[G.slots.indexOf(bi)]].t !== G.words[G.slots.indexOf(bi)]));
   if (k < 0) return;
   G.hints++; if (G.slots[s] !== null) toTray(G.slots[s]);
-  EN.say(G.blocks[k].t); placeAt(k, s);
+  sayT(G.blocks[k].t); placeAt(k, s);
 }
 function win(){
   G.done = true;
@@ -316,7 +324,7 @@ function win(){
   const key = sKey(G.u.n, G.i); P.stars[key] = Math.max(P.stars[key] || 0, stars); save();
   $('machine').classList.add('run'); A.sfxSuccess(true); mood($('mascot').parentElement, 'happy');
   $('slots').querySelectorAll('.slot').forEach((el,s) => setTimeout(() => { el.classList.add('right'); burst(el, ['✨']); }, s * 90));
-  setTimeout(() => EN.say(G.lv.s, {onEnd: () => A.speak([A.praiseClip(Math.floor(Math.random()*6))], '')}), 300);
+  setTimeout(() => sayT(G.lv.s, {onEnd: () => A.speak([A.praiseClip(Math.floor(Math.random()*6))], '')}), 300);
   setTimeout(() => {
     const p = G.blocks.map(b => b.p || G.u.words.find(w => w[0].toLowerCase() === b.t.toLowerCase() && w[2] && w[2][0] !== '@')?.[2]).find(Boolean);
     $('wStars').innerHTML = [1,2,3].map(n => `<span class="${n<=stars?'':'off'}">⭐</span>`).join('');
@@ -325,13 +333,13 @@ function win(){
     $('wAr').textContent = G.lv.ar || '';
     const last = G.i >= levelsFor(G.u).length - 1;
     $('wNext').textContent = last ? 'الوحدة الجاية ▶' : 'المرحلة الجاية ▶';
-    $('wNext').onclick = () => { $('win').classList.remove('on'); if (last){ P.unit = Math.min(UNITS.length-1, P.unit+1); save(); home(); } else play(G.i + 1); };
+    $('wNext').onclick = () => { $('win').classList.remove('on'); if (last){ let n = P.unit + 1; while (n < UNITS.length && !levelsFor(UNITS[n]).length) n++; P.unit = Math.min(UNITS.length-1, n); save(); home(); } else play(G.i + 1); };
     $('win').classList.add('on'); if (stars === 3) confetti(90);
     A.sfxFanfare();
   }, 1500);
 }
 
-$('listen').onclick = () => EN.say(G.lv.s);
+$('listen').onclick = () => sayT(G.lv.s, {onEnd(){}});
 $('hintBtn').onclick = hint;
 $('reset').onclick = () => { if (G.done) return; G.slots.forEach((k,s) => { if (k !== null){ G.tray.push(k); G.slots[s] = null; } }); render(true); };
 $('back').onclick = () => { A.stopMusic(); EN.stop(); $('win').classList.remove('on'); home(); };

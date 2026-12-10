@@ -1,5 +1,5 @@
 // Nexora Learn — اختيار المنهج داخل كل لعبة: المرحلة ← الصف ← المادة ← الدرس
-import { STAGES, SUBJECTS, SEMS, getSel, setSel, unitList, gradeName, gradeShort, enCourseName, gradeSubjects } from './curriculum.js?v=8';
+import { STAGES, SUBJECTS, SEMS, getSel, setSel, unitList, gradeName, gradeShort, enCourseName, gradeSubjects } from './curriculum.js?v=9';
 
 const CSS = `
 .nxp{display:flex;flex-direction:column;gap:10px;text-align:right;font-family:inherit;color:inherit}
@@ -37,7 +37,7 @@ export function mountPicker(el, opts = {}){
       ${stage.grades.length > 1 ? `<div class="nxp-h">الصف</div>
       <div class="nxp-row nxp-grade">${stage.grades.map(g => `<button type="button" data-g="${g}" class="${g === sel.grade ? 'on' : ''}" aria-label="${gradeName(g)}">${gradeShort(g)}</button>`).join('')}</div>` : ''}
       ${allowed.length > 1 ? `<div class="nxp-h">المادة</div><div class="nxp-row nxp-subj">${allowed.map(k => `<button type="button" data-s="${k}" class="${k === sel.subject ? 'on' : ''}">${SUBJECTS[k].name}</button>`).join('')}</div>` : ''}
-      ${showUnits && sel.grade !== 'k1' ? `<div class="nxp-h">الفصل الدراسي</div><div class="nxp-row nxp-sem">${[1, 2, 0].map(m => `<button type="button" data-sem="${m}" class="${m === sel.sem ? 'on' : ''}">${m ? SEMS[m].replace('الفصل الدراسي ', '') : 'الكل'}</button>`).join('')}</div>` : ''}
+      ${(showUnits || opts.sems) && sel.grade !== 'k1' ? `<div class="nxp-h">الفصل الدراسي</div><div class="nxp-row nxp-sem">${[1, 2, 0].map(m => `<button type="button" data-sem="${m}" class="${m === sel.sem ? 'on' : ''}">${m ? SEMS[m].replace('الفصل الدراسي ', '') : 'الكل'}</button>`).join('')}</div>` : ''}
       ${showUnits ? `<div class="nxp-h">${sel.subject === 'english' ? 'الوحدة' : 'الفصل / الوحدة'}</div><select aria-label="الوحدة"><option value="-1">${sel.sem ? 'كل وحدات ' + SEMS[sel.sem] : 'كل وحدات الصف'}</option>${sel.sem ? group(sel.sem, shown) : group(1, units.filter(u => u.sem === 1)) + group(2, units.filter(u => u.sem === 2))}</select>` : ''}
       <div class="nxp-now">${sel.subject === 'english' ? 'منهج الإنجليزي: ' + enCourseName(sel.grade) : gradeName(sel.grade) + ' · ' + SUBJECTS[sel.subject].name}</div>
     </div>`;
@@ -62,14 +62,15 @@ export function mountCourseButton(el, label){
 .nxc-card{background:#FFF8EC;color:#1E1B4B;width:min(100%,480px);border-radius:26px 26px 0 0;border:3px solid #1E1B4B;border-bottom:0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);font-family:inherit;direction:rtl}
 .nxc-card h3{margin:0 0 10px;font-size:20px}
 .nxc-ok{margin-top:14px;width:100%;font:inherit;font-weight:800;font-size:20px;border:3px solid #1E1B4B;border-radius:16px;background:#3DD68C;color:#1E1B4B;padding:10px;box-shadow:0 4px 0 #1E1B4B;cursor:pointer}`; document.head.appendChild(s); }
-  el.innerHTML = `<button type="button" class="nxc-btn">المنهج: ${label} ▾</button>`;
+  el.innerHTML = `<button type="button" class="nxc-btn">${label} ▾</button>`;
   el.querySelector('button').onclick = () => {
-    const before = getSel().grade;
+    const key = () => { const s = getSel(); return [s.grade, s.subject, s.sem].join('|'); };
+    const before = key();
     const sh = document.createElement('div'); sh.className = 'nxc-sheet';
-    sh.innerHTML = `<div class="nxc-card"><h3>اختار صفك</h3><div class="nxc-p"></div><button type="button" class="nxc-ok">تم</button></div>`;
+    sh.innerHTML = `<div class="nxc-card"><h3>اختار صفك ومادتك</h3><div class="nxc-p"></div><button type="button" class="nxc-ok">تم</button></div>`;
     document.body.appendChild(sh);
-    mountPicker(sh.querySelector('.nxc-p'), {subjects:['english'], units:false});
-    const close = () => { const g = getSel().grade; sh.remove(); if (g !== before) location.reload(); };
+    mountPicker(sh.querySelector('.nxc-p'), {units:false, sems:true});
+    const close = () => { sh.remove(); if (key() !== before) location.reload(); };
     sh.querySelector('.nxc-ok').onclick = close;
     sh.onclick = e => { if (e.target === sh) close(); };
   };

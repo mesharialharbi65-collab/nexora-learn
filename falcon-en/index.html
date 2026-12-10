@@ -153,13 +153,14 @@ canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z
 </div></div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=8';
-import * as EN from '../shared/en-voice.js?v=8';
-import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=8';
-import { mountCourseButton } from '../shared/picker.js?v=8';
-import * as V from '../shared/voice.js?v=8';
-import { fullSentence } from '../shared/sg1.js?v=8';
-import { pic, confetti, arNum, shuffle } from '../shared/sg-ui.js?v=8';
+import * as A from '../shared/nx-audio.js?v=9';
+import * as EN from '../shared/en-voice.js?v=9';
+import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC } from '../shared/en-course.js?v=9';
+if (GENERIC) location.replace('../falcon/');
+import { mountCourseButton } from '../shared/picker.js?v=9';
+import * as V from '../shared/voice.js?v=9';
+import { fullSentence } from '../shared/sg1.js?v=9';
+import { pic, confetti, arNum, shuffle } from '../shared/sg-ui.js?v=9';
 const $ = id => document.getElementById(id);
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 

@@ -1,10 +1,10 @@
 // Nexora Learn — الرياضيات: مولّدات أسئلة لكل صف (ابتدائي ١-٦، متوسط ١-٣)
 // كل مولّد يرجع: {text, ans, speech, clips?, neg?}  — الجواب محسوب بالكود فيكون صحيح دائمًا
-import { numClips, questionClips } from './nx-audio.js?v=8';
+import { numClips, questionClips } from './nx-audio.js?v=9';
 
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[R(0, a.length - 1)];
-export const fmt = n => { n = Math.round(n * 100) / 100; return String(n).replace('-', '−').replace('.', '٫').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); };
+export const fmt = n => { if (typeof n === 'string') return n; n = Math.round(n * 100) / 100; return String(n).replace('-', '−').replace('.', '٫').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); };
 const f = fmt;
 const N = n => ({n}), K = k => ({k}), P = {p: 250};
 // a number as it is spoken inside a sentence (negative → سالب، decimal point → فاصلة)

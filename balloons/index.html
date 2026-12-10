@@ -89,11 +89,22 @@
 </div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=8';
-import { numQuestion, fmt } from '../shared/curriculum.js?v=8';
-import { mountPicker } from '../shared/picker.js?v=8';
-import * as V from '../shared/voice.js?v=8';
-const vq = q => ({say: q.say, o: q.options.map(fmt), os: q.options.map(v => [{n: v}])});
+import * as A from '../shared/nx-audio.js?v=9';
+import { playQuestion, fmt } from '../shared/curriculum.js?v=9';
+import { mountPicker } from '../shared/picker.js?v=9';
+import * as V from '../shared/voice.js?v=9';
+const vq = q => q.vq;
+// text answers (any subject): split into lines that fit a width
+function fitLines(ctx, text, maxW, size, weight, maxLines = 3){
+  for (let s = size; s >= 9; s -= 1){
+    ctx.font = `${weight} ${s}px "Baloo Bhaijaan 2", Tajawal, sans-serif`;
+    const words = String(text).split(' '), lines = []; let cur = '';
+    for (const w of words){ const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }
+    if (cur) lines.push(cur);
+    if (lines.length <= maxLines && lines.every(l => ctx.measureText(l).width <= maxW)) return {lines, s};
+  }
+  return {lines:[String(text)], s:9};
+}
 
 const {ar, rnd} = A;
 
@@ -174,8 +185,10 @@ function fillBalloons(){
   while (balloons.filter(b=>!b.dead && !b.fading && b.y > H*0.25).length < want){
     const pool = S.q.options.filter(v => v !== S.q.ans);
     let v = pool.length ? pool[rnd(0,pool.length-1)] : S.q.ans + rnd(1,5);
-    if (Math.random() < 0.25) v = S.q.ans + [ -3,-2,2,3,10 ][rnd(0,4)];
-    if (v < 0 || v === S.q.ans) v = S.q.ans + rnd(1,4);
+    if (typeof S.q.ans === 'number'){
+      if (Math.random() < 0.25) v = S.q.ans + [ -3,-2,2,3,10 ][rnd(0,4)];
+      if (v < 0 || v === S.q.ans) v = S.q.ans + rnd(1,4);
+    }
     spawn(v, {gold: Math.random() < 0.06 && S.t < ROUND-5});
   }
 }
@@ -195,10 +208,15 @@ function drawBalloon(b, time){
   if (b.hint){ g.strokeStyle = `rgba(255,255,255,${.5+.5*Math.sin(time*8)})`; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, r*1.05, r*1.2, 0, 0, Math.PI*2); g.stroke(); }
   // number
   g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 4;
-  g.font = `800 ${Math.round(r*(String(b.value).length>2?0.62:0.78))}px "Baloo Bhaijaan 2", sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const label = b.gold ? '⏱' : fmt(b.value);
-  g.strokeText(label, x, y + 2); g.fillText(label, x, y + 2);
+  if (typeof b.value === 'string' && !b.gold){
+    const {lines, s: fs} = fitLines(g, label, r * 1.55, Math.round(r * 0.5), 800);
+    lines.forEach((l, k) => { const yy = y + 2 + (k - (lines.length - 1) / 2) * fs * 1.15; g.strokeText(l, x, yy); g.fillText(l, x, yy); });
+  } else {
+    g.font = `800 ${Math.round(r*(String(b.value).length>2?0.62:0.78))}px "Baloo Bhaijaan 2", sans-serif`;
+    g.strokeText(label, x, y + 2); g.fillText(label, x, y + 2);
+  }
 }
 function shade(hex, amt){ const n = parseInt(hex.slice(1),16); const c = v => Math.max(0,Math.min(255,v+amt)); return `rgb(${c(n>>16)},${c((n>>8)&255)},${c(n&255)})`; }
 function burst(x, y, color, n=22){
@@ -207,9 +225,9 @@ function burst(x, y, color, n=22){
 
 // ---------------- Game flow ----------------
 function nextQuestion(){
-  S.q = numQuestion(SEL, 4); S.wrongTries = 0; S.total++;
-  $('qtext').textContent = S.q.text; $('qtext').style.fontSize = S.q.text.length > 12 ? 'clamp(18px,5vw,28px)' : '';
-  $('qlbl').textContent = S.q.op === 'count' ? 'دوّر على الرقم وفقّعه' : 'فقّع الجواب الصح';
+  S.q = playQuestion(SEL, 4); S.wrongTries = 0; S.total++;
+  $('qtext').textContent = S.q.text; $('qtext').style.fontSize = S.q.text.length > 34 ? 'clamp(15px,4vw,20px)' : S.q.text.length > 12 ? 'clamp(18px,5vw,28px)' : '';
+  $('qlbl').textContent = S.q.op === 'count' ? 'دوّر على الرقم وفقّعه' : S.q.op === 'text' ? 'فقّع البالونة اللي فيها الجواب' : 'فقّع الجواب الصح';
   $('q').classList.add('show');
   balloons.forEach(b => { if (!b.dead){ b.vy *= 2.2; b.fading = true; } });  // old balloons fly away fast
   fillBalloons();
@@ -287,7 +305,7 @@ cv.addEventListener('pointerdown', e => {
     if (dx*dx + dy*dy < 1.25){ hit(b); return; }
   }
 });
-let SEL; const PK = mountPicker(document.getElementById('picker'), {subjects:['math'], onChange: v => SEL = v}); SEL = PK.get();
+let SEL; const PK = mountPicker(document.getElementById('picker'), {onChange: v => SEL = v}); SEL = PK.get();
 document.querySelectorAll('#ops .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#ops .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.op = b.dataset.op; });
 document.querySelectorAll('#lvs .chip').forEach(b => b.onclick = () => { document.querySelectorAll('#lvs .chip').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.lv = +b.dataset.lv; });
 $('go').onclick = start; $('again').onclick = start;
