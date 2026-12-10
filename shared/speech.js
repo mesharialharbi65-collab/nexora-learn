@@ -31,3 +31,51 @@ export function speakAr(t){
   if (s === had) return t;
   return s.replace(/\s+/g, ' ').replace(/\s+([،؟:.])/g, '$1').trim();
 }
+
+// ---------- what the human voice is sent: numbers as words, units spelled out, single words held still ----------
+const ONES = ['صفر','واحد','اثنين','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+const TENS = ['','','عشرين','ثلاثين','أربعين','خمسين','ستين','سبعين','ثمانين','تسعين'];
+const HUND = ['','مية','ميتين','ثلاثمية','أربعمية','خمسمية','ستمية','سبعمية','ثمانمية','تسعمية'];
+function under1000(n){
+  const h = Math.floor(n / 100), r = n % 100, out = [];
+  if (h) out.push(HUND[h]);
+  if (r){ if (r < 20) out.push(ONES[r]); else { const o = r % 10, t = Math.floor(r / 10); out.push(o ? `${ONES[o]} و${TENS[t]}` : TENS[t]); } }
+  return out.join(' و');
+}
+export function numWords(n){
+  n = Math.floor(n);
+  if (n === 0) return 'صفر';
+  if (n >= 1e6) return String(n);
+  const k = Math.floor(n / 1000), r = n % 1000, out = [];
+  if (k) out.push(k === 1 ? 'ألف' : k === 2 ? 'ألفين' : k <= 10 ? `${under1000(k)} آلاف` : `${under1000(k)} ألف`);
+  if (r) out.push(under1000(r));
+  return out.join(' و');
+}
+const toLatin = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const numText = s => {   // "١٢" → اثنا عشر ، "٢٫٥" → اثنين فاصلة خمسة
+  const [a, b] = toLatin(s).split(/[٫.]/);
+  const head = numWords(+a.replace(/[,،]/g, ''));
+  return b ? `${head} فاصلة ${b.length <= 2 && b[0] !== '0' ? numWords(+b) : [...b].map(d => ONES[+d]).join(' ')}` : head;
+};
+const UNITS = [['كجم','كيلوجرام'],['كغ','كيلوجرام'],['جم','جرام'],['ملم','مليمتر'],['مم','مليمتر'],['سم','سنتيمتر'],['كم','كيلومتر'],['مل','مليلتر'],['م','متر'],['ل','لتر'],['ث','ثانية'],['د','دقيقة'],['س','ساعة'],['ن','نيوتن'],['ج','جول'],['واط','واط']];
+const UNIT_RE = new RegExp(`([٠-٩]+(?:[٫.][٠-٩]+)?)\\s*(${UNITS.map(u => u[0]).join('|')})(?=$|[\\s،؟:.)²³])`, 'g');
+const UNIT_MAP = Object.fromEntries(UNITS);
+const NOTE = /[ً-ْ]/;
+export function arVoice(t){
+  let s = String(t);
+  s = s.replace(UNIT_RE, (m, n, u) => `${n} ${UNIT_MAP[u]}`)
+    .replace(/([٠-٩]+)\s*[-–]\s*([٠-٩]+)/g, 'من $1 إلى $2')
+    .replace(/([٠-٩]+)\s*%/g, '$1 بالمية')
+    .replace(/[٠-٩]+(?:[٫.][٠-٩]+)?/g, numText)
+    .replace(/[«»"]/g, '').replace(/[()]/g, '، ').replace(/\s*\/\s*/g, ' أو ').replace(/؛/g, '،');
+  s = s.replace(/\s+/g, ' ').replace(/\s+([،؟:.])/g, '$1').replace(/،\s*([:؟.])/g, '$1').replace(/^،\s*/, '').trim();
+  // a lone word: put a sukun on its last letter so the voice does not add an ending (سوق → سوقْ, not سوقًا)
+  const words = s.split(' ');
+  if (words.length === 1 && !/[؟:.!،]$/.test(s)){
+    const last = words[words.length - 1];
+    if (/[ء-ي]$/.test(last) && !/[اويى]$/.test(last) && !NOTE.test(last.slice(-1))){
+      s = s.replace(new RegExp(last + '([؟:.!،]*)$'), last + 'ْ$1');
+    }
+  }
+  return s;
+}

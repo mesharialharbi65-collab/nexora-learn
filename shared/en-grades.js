@@ -58,7 +58,7 @@ p1: [
   [['I am ___. I want water.',['thirsty','happy','tired','angry'],'العطشان يبي ماء.'],['___ you sad?',['Are','Is','Am','Do'],'Are you.'],['She ___ tired.',['is','am','are','be'],'She is.']])
 ],
 p2: [
- U(1,'Feelings','المشاعر','😊',[['happy','سعيد','😊'],['sad','حزين','😢'],['excited','متحمس','🤩'],['bored','ملول','🥱'],['worried','قلقان','😟'],['proud','فخور','😌'],['sleepy','نعسان','😪'],['surprised','متفاجئ','😮']],
+ U(1,'Feelings','المشاعر','😊',[['happy','سعيد','😊'],['sad','حزين','😢'],['excited','متحمس','🤩'],['bored','ملول','🥱'],['worried','قلق','😟'],['proud','فخور','😌'],['sleepy','نعسان','😪'],['surprised','متفاجئ','😮']],
   [['How do you feel?','وش شعورك؟'],["I'm excited.",'أنا متحمس.'],['He feels sleepy.','هو نعسان.']],
   [['How ___ you feel?',['do','does','is','are'],'How do you feel?'],['She ___ happy.',['feels','feel','feeling','to feel'],'مع She نضيف s.'],["I'm ___. I won!",['proud','sad','bored','worried'],'الفوز يخليك فخور.']]),
  U(2,'Things We Wear','الملابس','👕',[['shirt','قميص','👕'],['pants','بنطلون','👖'],['dress','فستان','👗'],['shoes','حذاء','👟'],['hat','قبعة','🧢'],['jacket','جاكيت','🧥'],['socks','جوارب','🧦'],['scarf','وشاح','🧣']],

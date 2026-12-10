@@ -8,11 +8,12 @@ const {UNITS, fullSentence, PREPS, prepSentence, clipId} = await import(R + 'sg1
 const {BANK} = await import(R + 'bank.js?v=8');
 const {MATH} = await import(R + 'cur-math.js?v=8');
 const V = await import(R + 'voice.js?v=8');
-const {speakAr} = await import(R + 'speech.js?v=8');
+const {speakAr, arVoice} = await import(R + 'speech.js?v=8');
 const fs = await import('fs');
 const EM = new Set(JSON.parse(fs.readFileSync('/home/claude/nl-repo/audio/en/manifest.json')));
 const lines = new Map();
-const arSay = t => V.spoken(t).replace(/×/g, ' ضرب ').replace(/÷/g, ' تقسيم ').replace(/\+/g, ' زائد ').replace(/[−]/g, ' ناقص ').replace(/=/g, ' يساوي ').replace(/٪/g, ' بالمية').replace(/²/g, ' تربيع').replace(/\s+/g, ' ').trim();
+const arSay0 = t => V.spoken(t).replace(/×/g, ' ضرب ').replace(/÷/g, ' تقسيم ').replace(/\+/g, ' زائد ').replace(/[−]/g, ' ناقص ').replace(/=/g, ' يساوي ').replace(/٪/g, ' بالمية').replace(/²/g, ' تربيع').replace(/\s+/g, ' ').trim();
+const arSay = t => arVoice(arSay0(t));
 function add(t){
   t = String(t).trim(); if (!t) return;
   const id = V.lineId(t), en = V.isEnText(t);
@@ -40,6 +41,12 @@ for (const [h, t] of Object.entries(H)){ extra.push({id: 'c_h' + h, lang: 'ar', 
 const K = ['ألف','ألفين','ثلاثة آلاف','أربعة آلاف','خمسة آلاف','ستة آلاف','سبعة آلاف','ثمانية آلاف','تسعة آلاف'];
 K.forEach((t, i) => { extra.push({id: 'c_k' + (i + 1), lang: 'ar', text: t}); extra.push({id: 'c_kw' + (i + 1), lang: 'ar', text: t + ' و'}); });
 const all = [...extra, ...lines.values()];
+// lines whose spoken text changed since the last recording get a new key, so the voice page records them again
+const OLD = new Map(JSON.parse(fs.readFileSync("/tmp/lines_old.json")).map(l => [l.id, l]));
+for (const l of all){ const o = OLD.get(l.id); if (o && o.key) l.key = o.key; if (o && o.text !== l.text) l.key = l.id + '~' + (((o.key || '').split('~')[1] | 0) + 2); }
+// order for recording: broken-sounding numbers and lone words first, then the other number lines
+const pri = l => { if (!l.key) return 0; const o = (OLD.get(l.id) || {}).text || ''; if (!/\s/.test(l.src || '')) return 1; if (/[٠-٩][٫.][٠-٩]|[٠-٩]\s*[-–]\s*[٠-٩]|[٠-٩]{4}|[()\/]|كجم|سم|%/.test(o + (l.src || ''))) return 2; if (/^(كم يطلع|كم نضيف|دوّر|وش العدد)/.test(o)) return 3; return 4; };
+all.forEach(l => { const p = pri(l); if (p) l.pri = p; });
 fs.writeFileSync('/home/claude/nl-repo/audio/v/lines.json', JSON.stringify(all));
 const c = l => all.filter(x => x.lang === l);
 console.log('lines', all.length, 'ar', c('ar').length, c('ar').reduce((a, x) => a + x.text.length, 0), 'en', c('en').length, c('en').reduce((a, x) => a + x.text.length, 0));

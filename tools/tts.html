@@ -57,17 +57,20 @@ const db = new Promise((res, rej) => { const r = indexedDB.open('nx-tts', 1); r.
 const tx = async (mode, fn) => { const d = await db; return new Promise((res, rej) => { const t = d.transaction('clips', mode); const out = fn(t.objectStore('clips')); t.oncomplete = () => res(out.result ?? out); t.onerror = rej; }); };
 const putClip = (id, blob) => tx('readwrite', s => s.put(blob, id));
 const allKeys = () => tx('readonly', s => s.getAllKeys());
+const K = l => l.key || l.id;
 const getClip = id => tx('readonly', s => s.get(id));
 
 async function load(){
   LINES = await fetch('../audio/v/lines.json', {cache:'no-cache'}).then(r => r.json());
   const have = new Set(await fetch('../audio/v/manifest.json', {cache:'no-cache'}).then(r => r.json()).catch(() => []));
-  LINES = LINES.filter(l => !have.has(l.id));
+  const revs = await fetch('../audio/v/revs.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  // new lines, and lines whose spoken text was fixed since they were recorded (most needed first)
+  LINES = LINES.filter(l => !have.has(l.id) || (l.key && revs[l.id] !== l.key)).sort((a, b) => (a.pri || 0) - (b.pri || 0));
   await summary();
 }
 async function summary(){
   const done = new Set(await allKeys());
-  const left = LINES.filter(l => !done.has(l.id));
+  const left = LINES.filter(l => !done.has(K(l)));
   const chars = left.reduce((a, l) => a + l.text.length, 0);
   $('sum').textContent = `الجمل: ${LINES.length} · خلصت: ${LINES.length - left.length} · باقي: ${left.length} (تقريبًا ${chars.toLocaleString('ar-SA')} حرف)`;
   $('prog').style.width = (LINES.length ? (LINES.length - left.length) / LINES.length * 100 : 0) + '%';
@@ -115,7 +118,7 @@ $('start').onclick = async () => {
   const worker = async () => {
     while (running && i < left.length){
       const l = left[i++];
-      try{ await putClip(l.id, await tts(l)); }
+      try{ await putClip(K(l), await tts(l)); }
       catch(e){ fails++; log(`خطأ في «${l.text.slice(0, 40)}»: ${e.message}`); if (/quota|401|insufficient/i.test(e.message)){ running = false; log('وقف التوليد: الرصيد خلص أو المفتاح ما يشتغل.'); } }
       if (i % 10 === 0) summary();
     }
@@ -126,10 +129,10 @@ $('start').onclick = async () => {
 };
 $('pause').onclick = () => { running = false; };
 $('zip').onclick = async () => {
-  const want = new Set(LINES.map(l => l.id)); const keys = (await allKeys()).filter(k => want.has(k)); const per = 1500;   // only clips the site does not have yet
+  const want = new Set(LINES.map(K)); const keys = (await allKeys()).filter(k => want.has(k)); const per = 1500;   // only clips the site does not have yet
   for (let p = 0; p * per < keys.length; p++){
     const z = new JSZip();
-    for (const id of keys.slice(p * per, (p + 1) * per)) z.file(id + '.mp3', await getClip(id));
+    for (const id of keys.slice(p * per, (p + 1) * per)) z.file(id.replace('~', '-r') + '.mp3', await getClip(id));
     const blob = await z.generateAsync({type:'blob'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `nexora-voices-${p + 1}.zip`; a.click();
     await new Promise(r => setTimeout(r, 1500));
