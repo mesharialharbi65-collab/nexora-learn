@@ -270,3 +270,41 @@ export function makeQuestion(opSel, lv, n=3){
           clips: questionClips(a, op, b), speech:`كم تطلع ${a} ${WORD[op]} ${b}؟`};
 }
 export { rnd };
+
+// ---------- a way out of every game: an exit button (top right) that asks once, then goes back to the games page ----------
+(function exitButton(){
+  if (typeof document === 'undefined') return;
+  const GAMES = ['teams','quiz','pearls','falcon','falcon-en','lab','balloons','camel','runner','english','puzzle','spell'];
+  const dir = location.pathname.split('/').filter(Boolean).slice(-1)[0] === 'index.html' ? location.pathname.split('/').filter(Boolean).slice(-2)[0] : location.pathname.split('/').filter(Boolean).slice(-1)[0];
+  if (!GAMES.includes(dir)) return;
+  const go = () => { try{ stopMusic(); }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} location.href = '../games/'; };
+  const mount = () => {
+    if (document.getElementById('nxExit')) return;
+    const st = document.createElement('style');
+    st.textContent = `#nxExit{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:10000;width:54px;height:54px;border-radius:50%;border:2px solid rgba(30,27,75,.85);background:#FF6B5B;color:#fff;font:800 11px Tajawal,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 3px 0 rgba(30,27,75,.6);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#nxExit b{font-size:20px;line-height:1}
+#nxExit:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(30,27,75,.6)}
+#nxExitSheet{position:fixed;inset:0;z-index:10001;background:rgba(27,20,66,.55);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Tajawal,sans-serif;animation:nxf .15s}
+#nxExitSheet .c{background:#fff;color:#1B1442;border-radius:24px;padding:22px;width:min(92vw,340px);text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+#nxExitSheet h3{margin:0 0 6px;font-size:22px}#nxExitSheet p{margin:0 0 16px;opacity:.75;font-weight:700}
+#nxExitSheet .r{display:flex;gap:10px}#nxExitSheet button{flex:1;border:0;border-radius:14px;padding:12px;font:800 17px Tajawal,sans-serif;cursor:pointer}
+#nxExitSheet .y{background:#FF6B5B;color:#fff;box-shadow:0 4px 0 #C9463A}#nxExitSheet .n{background:#EEEAFE;color:#1B1442;box-shadow:0 4px 0 #D6D0F0}
+@keyframes nxf{from{opacity:0}}`;
+    document.head.appendChild(st);
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'nxExit';
+    b.innerHTML = '<b>✕</b><span>خروج</span>'; b.setAttribute('aria-label', 'اطلع من اللعبة');
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.onclick = e => {
+      e.stopPropagation(); e.preventDefault();
+      const sh = document.createElement('div'); sh.id = 'nxExitSheet';
+      sh.innerHTML = '<div class="c"><h3>تبي تطلع من اللعبة؟</h3><p>بترجع لصفحة الألعاب.</p><div class="r"><button class="y" type="button">إيه، اطلع</button><button class="n" type="button">لا، أكمّل</button></div></div>';
+      sh.addEventListener('pointerdown', ev => ev.stopPropagation());
+      sh.querySelector('.y').onclick = go;
+      sh.querySelector('.n').onclick = () => sh.remove();
+      sh.onclick = ev => { if (ev.target === sh) sh.remove(); };
+      document.body.appendChild(sh);
+    };
+    document.body.appendChild(b);
+  };
+  if (document.body) mount(); else addEventListener('DOMContentLoaded', mount);
+})();
