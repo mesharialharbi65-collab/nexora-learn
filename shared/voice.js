@@ -1,8 +1,8 @@
 // Nexora Learn — reads a question and then its options out loud.
 // Each piece uses a recorded human clip when there is one (audio/v/, audio/en/, audio/), otherwise the device voice.
 // A spoken line is a list of segments:  {t:'text'} recorded text · {k:'key'} short phrase · {n:12.5} number · {p:300} pause (ms)
-import * as A from './nx-audio.js?v=6';
-import { clipId as enClipId } from './sg1.js?v=6';
+import * as A from './nx-audio.js?v=7';
+import { clipId as enClipId } from './sg1.js?v=7';
 
 // short phrases (Saudi Arabic) used to build math questions and prompts
 export const FR = {
@@ -28,7 +28,19 @@ export const FR = {
   tri1:'زاويتين في مثلث', tri2:'درجة، كم الزاوية الثالثة؟',
   vol1:'كم حجم صندوق أبعاده',
   meaning:'وش معنى', howsay:'كيف تقول', inEnglish:'بالإنجليزي؟',
-  blank:'فراغ'
+  blank:'فراغ',
+  after:'وش العدد اللي بعد', before:'وش العدد اللي قبل',
+  cmIn:'كم سنتيمتر في', meter:'متر؟', gIn:'كم جرام في', kilo:'كيلوجرام؟', mlIn:'كم مللتر في', liter:'لتر؟', minIn:'كم دقيقة في', hours:'ساعات؟',
+  supp:'زاويتان متكاملتان، إحداهما', compl:'زاويتان متتامتان، إحداهما', other:'درجة، كم الثانية؟',
+  polySum:'كم مجموع زوايا مضلع عدد أضلاعه', triArea:'كم مساحة مثلث قاعدته', height:'وارتفاعه',
+  price:'سعر لعبة', discount:'ريال، وعليها خصم', afterDisc:'بالمية، كم سعرها بعد الخصم؟',
+  median:'وش وسيط الأعداد', range:'كم مدى الأعداد', ineq1:'وش أصغر عدد صحيح يحقق', ineq2:'أكبر من',
+  fac1:'حلّل: س تربيع زائد', fac2:'وش العدد الناقص في التحليل؟',
+  qv1:'إذا كانت الدالة س تربيع زائد', qv2:'س زائد', vx1:'دالة تربيعية: س تربيع زائد', vx2:'س، وش الإحداثي السيني لرأسها؟',
+  cube:'كم حجم مكعب طول حرفه', sqArea:'كم مساحة مربع طول ضلعه',
+  sim1:'مثلثان متشابهان، أضلاع الأول', sim2:'والضلع المناظر للأول في الثاني', sim3:'كم يناظر الضلع الثاني؟',
+  tr1:'نقطة إحداثيها السيني', tr2:'انسحبت', tr3:'وحدات أفقيًا، كم إحداثيها الجديد؟',
+  ur1:'أقلام بـ', ur2:'ريال، كم سعر القلم الواحد؟', diam:'كم قطر دائرة نصف قطرها'
 };
 // clips that already sit in audio/ (recorded earlier)
 const ROOT = new Set(['q','add','sub','mul','div','or','find','start','wrong','got','from','full','hurry','levelup','endgood','endagain','tryagain','streak3','streak5',
@@ -103,6 +115,9 @@ function cWord(c){
   const v = +m[2]; return m[1] === 'k' || m[1] === 'kw' ? String(v * 1000) : String(v);
 }
 
+// url of a recorded human clip for this exact text (audio/v), or null
+export async function clipUrl(t){ await (ready || init()); const id = lineId(String(t)); return VM.has(id) ? `${base}/v/${id}.mp3` : null; }
+
 // ---------- player ----------
 let token = 0;
 const bufs = new Map();
@@ -167,10 +182,13 @@ export function stop(){
 // question segments and option segments of a question object
 export const qSegs = q => q.say || [{t: q.q}];
 export const oSegs = (q, i) => (q.os && q.os[i]) || [{t: q.o[i]}];
-// read the question, then each option; onOption(i) fires as option i starts (-1 at the end) so the game can highlight it
+// is this an English question? (English subject, or English words in the question / options)
+export const isEnglishQ = q => !!(q.en || isEnText(String(q.q || '')) || (q.o || []).some(o => isEnText(String(o))));
+// read the question; for English questions also read each option. onOption(i) fires as option i starts (-1 at the end)
 export function readQ(q, opts = {}){
   const segs = [...qSegs(q)];
-  if (opts.options !== false) q.o.forEach((_, i) => segs.push({p: 450}, {mark: i}, ...oSegs(q, i)));
+  const withOpts = opts.options !== undefined ? opts.options : isEnglishQ(q);
+  if (withOpts) q.o.forEach((_, i) => segs.push({p: 450}, {mark: i}, ...oSegs(q, i)));
   segs.push({mark: -1});
   return play(segs, {onEnd: opts.onEnd, onMark: opts.onOption});
 }

@@ -122,7 +122,7 @@ $('start').onclick = async () => {
 };
 $('pause').onclick = () => { running = false; };
 $('zip').onclick = async () => {
-  const keys = await allKeys(); const per = 1500;
+  const want = new Set(LINES.map(l => l.id)); const keys = (await allKeys()).filter(k => want.has(k)); const per = 1500;   // only clips the site does not have yet
   for (let p = 0; p * per < keys.length; p++){
     const z = new JSZip();
     for (const id of keys.slice(p * per, (p + 1) * per)) z.file(id + '.mp3', await getClip(id));

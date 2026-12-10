@@ -9,7 +9,7 @@
 <meta name="claude:search" content="Nexora Learn home page: Saudi educational web games for primary and intermediate students in math, science, Arabic and English. Pick a grade and lesson and every game follows it; includes a same-device team challenge for families. Free test version.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/site.css?v=6">
+<link rel="stylesheet" href="shared/site.css?v=7">
 <style>
 .hero{padding:48px 0 30px}
 .hero .hg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:center}
@@ -89,14 +89,17 @@
 </section>
 
 <section class="sec" id="grades"><div class="wrap">
-  <div class="sec-h"><h2>وش صفك؟</h2><p>اضغط صفك وتفتح لك الألعاب على منهجه. تقدر تغيّره بأي وقت من داخل أي لعبة.</p></div>
+  <div class="sec-h"><h2>وش صفك؟</h2><p>اضغط صفك وتفتح لك الألعاب على منهجه — مناهج طبعة ١٤٤٨ بفصليها الدراسيين. تقدر تغيّره بأي وقت من داخل أي لعبة.</p></div>
   <div class="grades">
+    <div class="card" style="grid-column:1/-1"><h3>الروضة</h3><p>عدّ وأشكال وحواس وألوان وأول كلمات إنجليزي، بالصوت والصور.</p>
+      <div class="gbtns" data-stage="k"></div>
+      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">إنجليزي</span></div></div>
     <div class="card"><h3>الابتدائي</h3><p>من الحروف والأرقام إلى الكسور والنسبة المئوية.</p>
       <div class="gbtns" data-stage="p"></div>
-      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">لغتي</span><span class="chip">إنجليزي</span></div></div>
+      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">لغتي</span><span class="chip">إنجليزي · We Can و Top Goal</span></div></div>
     <div class="card"><h3>المتوسط</h3><p>من الأعداد الصحيحة إلى الدوال، ومن الخلية إلى الجدول الدوري.</p>
       <div class="gbtns" data-stage="m"></div>
-      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">لغتي</span><span class="chip">إنجليزي · SuperGoal 1 لأول متوسط</span></div></div>
+      <div class="subj"><span class="chip">رياضيات</span><span class="chip">علوم</span><span class="chip">لغتي</span><span class="chip">إنجليزي · SuperGoal 1-3</span></div></div>
   </div>
 </div></section>
 
@@ -137,15 +140,15 @@
 <footer class="foot"><div class="wrap"><span>نكسورا تك · الدمام</span><span>نكسورا تعلّم — نسخة تجريبية</span></div></footer>
 
 <script type="module">
-import { GAMES, cardHTML } from './shared/game-list.js?v=6';
-import { STAGES, gradeName, getSel, setSel } from './shared/curriculum.js?v=6';
+import { GAMES, cardHTML } from './shared/game-list.js?v=7';
+import { STAGES, gradeName, getSel, setSel } from './shared/curriculum.js?v=7';
 const FALCON = await fetch('shared/falcon.svg').then(r => r.text()).catch(() => '');
 const inner = FALCON.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
 document.getElementById('heroFalcon').innerHTML = inner;
 document.getElementById('logoFalcon').innerHTML = inner;
 document.getElementById('gameGrid').innerHTML = GAMES.map(g => cardHTML(g)).join('');
 document.querySelectorAll('.gbtns').forEach(el => {
-  const st = STAGES.find(s => s.id === el.dataset.stage);
+  const st = STAGES.find(s => s.id === el.dataset.stage); if (!st) return;
   el.innerHTML = st.grades.map(g => `<button type="button" data-g="${g}">${gradeName(g)}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => { const s = getSel(); s.grade = b.dataset.g; s.unit = -1; setSel(s); location.href = 'games/'; });
 });

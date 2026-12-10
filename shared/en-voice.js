@@ -2,8 +2,9 @@
 // 1) a recorded clip in audio/en/<id>.mp3 if the manifest lists it (studio-quality, same voice everywhere)
 // 2) otherwise the clearest American voice the device has (Edge "Aria/Jenny Natural", Chrome "Google US English", iPhone "Samantha")
 // Every call says exactly the text it is given — an option says itself, never the answer.
-import * as A from './nx-audio.js?v=6';
-import { clipId } from './sg1.js?v=6';
+import * as A from './nx-audio.js?v=7';
+import { clipId } from './sg1.js?v=7';
+import { clipUrl } from './voice.js?v=7';
 
 let manifest = new Set(), base = '../audio/en';
 const buffers = new Map();
@@ -39,6 +40,7 @@ async function buffer(id){
   const p = fetch(`${base}/${id}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => A.audio().decodeAudioData(b));
   buffers.set(id, p); return p;
 }
+const vbuffer = url => { if (!buffers.has(url)) buffers.set(url, fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => A.audio().decodeAudioData(b))); return buffers.get(url); };
 export function preload(texts){ texts.forEach(t => { const id = clipId(t); if (manifest.has(id)) buffer(id).catch(()=>{}); }); }
 
 export function stop(){
@@ -55,9 +57,11 @@ export async function say(text, o = {}){
   if (A.isMuted()){ setTimeout(end, 300); return; }
   A.duck(true);
   const id = clipId(text);
-  if (manifest.has(id)){
+  const vurl = manifest.has(id) ? null : await clipUrl(text).catch(() => null);
+  if (my !== token) return;
+  if (manifest.has(id) || vurl){
     try{
-      const b = await buffer(id); if (my !== token) return;
+      const b = vurl ? await vbuffer(vurl) : await buffer(id); if (my !== token) return;
       const ctx = A.audio(), s = ctx.createBufferSource(); s.buffer = b;
       if (o.slow) s.playbackRate.value = 0.78;
       s.connect(A.voiceOut()); s.start(); live = s; s.onended = end; return;

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b1d5c">
+<title>تهجئة الكلمات | Nexora Learn</title>
+<meta name="claude:search" content="English spelling game for Saudi students: an American voice says a word from the child's English unit (We Can, Top Goal, SuperGoal), and the child arranges the scrambled letter tiles to spell it. Picture and Arabic meaning hints, slow replay, letter hints, stars and confetti.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1E1B4B;--gold:#FFC93C;--coral:#FF6B5B;--mint:#3DD68C;--sky:#2EC4F1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100dvh;overflow:hidden;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:#fff;
+  background:radial-gradient(ellipse at 50% -10%,#6d4bd8 0,#3a2585 45%,#20154f 100%)}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1.5px,transparent 1.6px);background-size:28px 28px;pointer-events:none}
+button{font-family:inherit;cursor:pointer}
+.en{font-family:'Nunito',sans-serif;direction:ltr;unicode-bidi:isolate}
+.view{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px)}
+.view.on{display:flex}
+.top{width:min(100%,620px);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#d9ccff;font-weight:800;text-decoration:none}
+.title{text-align:center;margin:14px 0 4px}
+.title h1{margin:0;font-size:clamp(32px,9vw,46px);line-height:1;text-shadow:0 4px 0 #160d3a}
+.title .abc{font:900 22px Nunito;letter-spacing:6px;color:var(--gold);direction:ltr}
+.lead{opacity:.85;text-align:center;font-size:16px;max-width:520px;margin:6px 0 0}
+.units{width:min(100%,620px);display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.ut{border:0;border-radius:18px;padding:10px 14px;background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;gap:10px;text-align:right}
+.ut .ic{width:40px;height:40px;flex:none;display:grid;place-items:center;font-size:28px}
+.ut .ic img{width:36px;height:36px}
+.ut small{display:block;font:800 13px Nunito;opacity:.7;direction:ltr;text-align:right}
+.ut .st{margin-inline-start:auto;font-size:15px;letter-spacing:-1px;color:var(--gold)}
+.ut.all{background:var(--gold);color:#3a2a00;box-shadow:0 5px 0 #b88a00}
+.ut:active{transform:translateY(2px)}
+.foot{font-size:11px;opacity:.45;text-align:center;margin-top:auto;padding-top:14px}
+
+#play{gap:12px}
+.hud{width:min(100%,620px);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.round{border:0;width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.15);color:#fff;font-size:20px}
+.prog{flex:1;height:14px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ff9f43);transition:width .35s}
+.score{font-weight:800;font-size:18px;min-width:56px;text-align:center}
+.card{width:min(100%,620px);background:#fff;color:var(--ink);border-radius:28px;padding:16px 16px 18px;box-shadow:0 10px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;gap:10px}
+.pic{width:min(36vw,150px);height:min(36vw,150px);display:grid;place-items:center;font-size:min(26vw,110px);line-height:1}
+.pic img,.pic svg{width:100%;height:100%}
+.meaning{font-size:20px;font-weight:800;opacity:.8}
+.ears{display:flex;gap:10px}
+.ear{border:3px solid var(--ink);border-radius:999px;background:var(--sky);color:var(--ink);font-weight:800;font-size:18px;padding:6px 18px;box-shadow:0 4px 0 var(--ink)}
+.ear.slow{background:#c7f0ff}
+.ear.playing{animation:pulse .5s infinite alternate}
+.slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;direction:ltr;min-height:64px}
+.slot{width:clamp(38px,10vw,56px);height:clamp(48px,12vw,64px);border-radius:14px;border:3px dashed #b8b2e6;display:grid;place-items:center;font:900 clamp(26px,7vw,36px) Nunito;color:var(--ink);background:#f5f3ff}
+.slot.f{border-style:solid;border-color:var(--ink);background:#fff;box-shadow:0 4px 0 var(--ink);cursor:pointer}
+.slot.ok{background:var(--mint);border-color:var(--ink)}
+.slot.bad{background:#ffd0cb;animation:shake .35s}
+.slot.hint{background:#fff3c4}
+.tiles{width:min(100%,620px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;direction:ltr;padding:4px}
+.tile{width:clamp(46px,12vw,64px);height:clamp(52px,13vw,70px);border:0;border-radius:16px;background:var(--gold);color:var(--ink);font:900 clamp(28px,8vw,38px) Nunito;box-shadow:0 6px 0 #b88a00;transition:transform .12s,opacity .2s}
+.tile:active{transform:translateY(3px);box-shadow:0 3px 0 #b88a00}
+.tile.used{opacity:.15;pointer-events:none;transform:scale(.9)}
+.acts{display:flex;gap:10px;width:min(100%,620px);justify-content:center}
+.btn{border:3px solid var(--ink);border-radius:18px;font-weight:800;font-size:19px;padding:8px 18px;box-shadow:0 5px 0 var(--ink);color:var(--ink)}
+.btn.hint{background:#fff}
+.btn.clear{background:#ffd0cb}
+.btn.next{background:var(--mint);font-size:22px;padding:10px 28px}
+.msg{min-height:30px;font-weight:800;font-size:20px;text-align:center}
+.msg.good{color:#9ff5c9}.msg.bad{color:#ffb3aa}
+#end .card{margin-top:40px;text-align:center}
+#end h2{margin:0;font-size:34px}
+#end .stars{font-size:46px;letter-spacing:4px}
+#end .list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;direction:ltr}
+#end .list span{border-radius:10px;padding:2px 10px;font:800 17px Nunito;background:#e9fbe9}
+#end .list span.x{background:#ffe2de}
+@keyframes pulse{to{transform:scale(1.06)}}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}to{transform:scale(1)}}
+.pop{animation:pop .4s}
+</style>
+</head>
+<body>
+<section class="view on" id="home">
+  <div class="top"><a href="../games/">→ كل الألعاب</a><div id="course"></div></div>
+  <div class="title"><div class="abc">A B C</div><h1>تهجئة الكلمات</h1></div>
+  <p class="lead">اسمع الكلمة بصوت أمريكي، ورتّب الحروف المبعثرة عشان تكتبها صح. كل جولة ١٠ كلمات من منهج صفك.</p>
+  <div class="units" id="units"></div>
+  <div class="foot">Nexora Learn · نسخة تجريبية</div>
+</section>
+
+<section class="view" id="play">
+  <div class="hud"><button class="round" id="quit" aria-label="رجوع">✕</button><div class="prog"><i id="bar"></i></div><div class="score" id="score">⭐ ٠</div><button class="round" id="mute" aria-label="الصوت">🔊</button></div>
+  <div class="card">
+    <div class="pic" id="pic"></div>
+    <div class="meaning" id="meaning"></div>
+    <div class="ears"><button class="ear" id="say">🔊 اسمع</button><button class="ear slow" id="slow">🐢 ببطء</button></div>
+    <div class="slots" id="slots"></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="acts"><button class="btn hint" id="hint">💡 حرف</button><button class="btn clear" id="clear">↺ امسح</button><button class="btn next" id="next" style="display:none">التالي ←</button></div>
+</section>
+
+<section class="view" id="end">
+  <div class="card">
+    <h2 id="endT">أحسنت!</h2>
+    <div class="stars" id="stars"></div>
+    <div id="endS" style="font-size:19px;font-weight:700"></div>
+    <div class="list" id="endL"></div>
+    <div class="acts"><button class="btn next" id="again">جولة ثانية</button><button class="btn hint" id="home2">الوحدات</button></div>
+  </div>
+</section>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js?v=7';
+import * as EN from '../shared/en-voice.js?v=7';
+import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=7';
+import { mountCourseButton } from '../shared/picker.js?v=7';
+import { pic, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=7';
+queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
+
+const $ = id => document.getElementById(id);
+const show = v => document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === v));
+const KEY = 'nx_spell' + COURSE_KEY;
+let best = {}; try{ best = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
+const saveBest = () => { try{ localStorage.setItem(KEY, JSON.stringify(best)); }catch(e){} };
+const ROUND = 10;
+// words a child can spell: one word, letters only, 2–10 letters
+const spellable = w => /^[A-Za-z]{2,10}$/.test(w[0]);
+const wordsOf = u => u.words.filter(spellable);
+const used = new Set();   // words already played in this visit, so a word does not come back while new ones remain
+
+function home(){
+  A.stopMusic(); EN.stop(); show('home');
+  const total = UNITS.reduce((a, u) => a + wordsOf(u).length, 0);
+  $('units').innerHTML = `<button class="ut all" data-u="-1"><span class="ic">🔀</span><span>كل الوحدات<small>${total} words</small></span><span class="st">${'★'.repeat(best.all || 0)}</span></button>` +
+    UNITS.map((u, i) => `<button class="ut" data-u="${i}"><span class="ic">${pic(u.icon, '')}</span><span>Unit ${u.n} · ${u.ar}<small>${u.t}</small></span><span class="st">${'★'.repeat(best[u.n] || 0)}</span></button>`).join('');
+  $('units').querySelectorAll('.ut').forEach(b => b.onclick = () => start(+b.dataset.u));
+}
+
+const G = {u:-1, list:[], i:0, stars:0, word:'', placed:[], tiles:[], tries:0, hints:0, done:false, results:[]};
+function pickWords(u){
+  const own = u >= 0 ? wordsOf(UNITS[u]) : UNITS.flatMap(wordsOf);
+  const fresh = shuffle(own.filter(w => !used.has(w[0].toLowerCase())));
+  let list = fresh.slice(0, ROUND);
+  if (list.length < ROUND && u >= 0){   // a short unit borrows new words from the units next to it
+    const near = shuffle(UNITS.filter((_, j) => Math.abs(j - u) <= 2 && j !== u).flatMap(wordsOf).filter(w => !used.has(w[0].toLowerCase()) && !list.includes(w)));
+    list = list.concat(near.slice(0, ROUND - list.length));
+  }
+  if (list.length < ROUND){ own.forEach(w => used.delete(w[0].toLowerCase())); list = list.concat(shuffle(own.filter(w => !list.includes(w))).slice(0, ROUND - list.length)); }
+  const seen = new Set(); return list.filter(w => { const k = w[0].toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+function start(u){
+  A.unlock(); G.u = u; G.list = pickWords(u); G.i = 0; G.stars = 0; G.results = [];
+  show('play'); A.startMusic({calm:true, level:1}); next();
+}
+function next(){
+  if (G.i >= G.list.length) return finish();
+  const w = G.list[G.i]; used.add(w[0].toLowerCase());
+  G.word = w[0].toLowerCase(); G.placed = []; G.tries = 0; G.hints = 0; G.done = false;
+  let letters = G.word.split('');
+  let mixd; let k = 0; do { mixd = shuffle(letters.slice()); } while (mixd.join('') === G.word && ++k < 20);
+  G.tiles = mixd.map((ch, i) => ({ch, i, used:false}));
+  $('pic').innerHTML = w[2] ? pic(w[2], '') : '🔤'; $('pic').classList.remove('pop'); void $('pic').offsetWidth; $('pic').classList.add('pop');
+  $('meaning').textContent = w[1];
+  $('msg').textContent = ''; $('msg').className = 'msg'; $('next').style.display = 'none'; $('hint').style.display = ''; $('clear').style.display = '';
+  $('bar').style.width = (G.i / G.list.length * 100) + '%';
+  render(); setTimeout(() => say(false), 350);
+}
+function say(slow){
+  const b = $(slow ? 'slow' : 'say'); b.classList.add('playing');
+  EN.say(G.list[G.i][0], {slow, onEnd: () => b.classList.remove('playing')});
+}
+function render(state){
+  $('slots').innerHTML = G.word.split('').map((_, p) => {
+    const t = G.placed[p]; const cls = t === undefined ? 'slot' : 'slot f' + (state === 'ok' ? ' ok' : '') + (G.tiles[t] && G.tiles[t].hint ? ' hint' : '');
+    return `<div class="${cls}" data-p="${p}">${t === undefined ? '' : G.tiles[t].ch}</div>`;
+  }).join('');
+  $('tiles').innerHTML = G.tiles.map((t, k) => `<button class="tile ${t.used ? 'used' : ''}" data-k="${k}" aria-label="${t.ch}">${t.ch}</button>`).join('');
+  $('tiles').querySelectorAll('.tile').forEach(b => b.onclick = () => place(+b.dataset.k));
+  $('slots').querySelectorAll('.slot.f').forEach(s => s.onclick = () => unplace(+s.dataset.p));
+}
+const firstEmpty = () => { for (let p = 0; p < G.word.length; p++) if (G.placed[p] === undefined) return p; return -1; };
+function place(k){
+  if (G.done || G.tiles[k].used) return;
+  const p = firstEmpty(); if (p < 0) return;
+  G.placed[p] = k; G.tiles[k].used = true; A.sfxPop(); render();
+  if (firstEmpty() < 0) check();
+}
+function unplace(p){
+  if (G.done) return; const k = G.placed[p]; if (k === undefined || G.tiles[k].hint) return;
+  G.tiles[k].used = false; G.placed[p] = undefined; A.sfxTick(); render();
+}
+function check(){
+  const got = G.placed.map(k => G.tiles[k].ch).join('');
+  if (got === G.word){
+    G.done = true; const earned = Math.max(1, 3 - G.tries - (G.hints ? 1 : 0)); G.stars += earned;
+    G.results.push({w: G.list[G.i][0], ok: true});
+    render('ok'); A.sfxSuccess(earned === 3); burst($('slots'));
+    $('msg').textContent = ['ممتاز! ⭐⭐⭐', 'زين! ⭐⭐', 'صح! ⭐'][3 - earned]; $('msg').className = 'msg good';
+    $('score').textContent = '⭐ ' + arNum(G.stars);
+    setTimeout(() => EN.say(G.list[G.i][0]), 250);
+    $('next').style.display = ''; $('hint').style.display = 'none'; $('clear').style.display = 'none';
+    return;
+  }
+  G.tries++; A.sfxFail();
+  // wrong letters go back to the tray; right ones stay
+  G.placed.forEach((k, p) => { if (G.tiles[k].ch !== G.word[p] && !G.tiles[k].hint){ G.tiles[k].used = false; G.placed[p] = undefined; } });
+  $('slots').querySelectorAll('.slot').forEach((s, p) => { if (G.placed[p] === undefined) s.classList.add('bad'); });
+  setTimeout(render, 380);
+  if (G.tries >= 3){ reveal(); return; }
+  $('msg').textContent = 'قريب! الحروف الغلط رجعت، جرّب مرة ثانية'; $('msg').className = 'msg bad';
+  setTimeout(() => say(true), 450);
+}
+function hint(){
+  if (G.done) return; const p = firstEmpty(); if (p < 0) return;
+  const k = G.tiles.findIndex(t => !t.used && t.ch === G.word[p]); if (k < 0) return;
+  G.hints++; G.tiles[k].hint = true; G.placed[p] = k; G.tiles[k].used = true; A.sfxCoin(); render();
+  if (firstEmpty() < 0) check();
+}
+function reveal(){
+  G.done = true; G.results.push({w: G.list[G.i][0], ok: false});
+  G.placed = []; G.tiles.forEach(t => t.used = false);
+  G.word.split('').forEach((ch, p) => { const k = G.tiles.findIndex(t => !t.used && t.ch === ch); G.placed[p] = k; G.tiles[k].used = true; });
+  setTimeout(() => render('ok'), 400);
+  $('msg').textContent = 'هذي طريقة كتابتها، احفظها 👀'; $('msg').className = 'msg bad';
+  setTimeout(() => EN.say(G.list[G.i][0], {slow: true}), 500);
+  $('next').style.display = ''; $('hint').style.display = 'none'; $('clear').style.display = 'none';
+}
+function finish(){
+  A.stopMusic(); $('bar').style.width = '100%';
+  const max = G.list.length * 3, pct = G.stars / max, s = pct >= .85 ? 3 : pct >= .6 ? 2 : 1;
+  const key = G.u >= 0 ? UNITS[G.u].n : 'all'; best[key] = Math.max(best[key] || 0, s); saveBest();
+  $('endT').textContent = s === 3 ? 'بطل التهجئة! 🏆' : s === 2 ? 'شغل حلو! 👏' : 'كمّل وبتتحسن 💪';
+  $('stars').textContent = '★'.repeat(s) + '☆'.repeat(3 - s);
+  $('endS').textContent = `جمعت ${arNum(G.stars)} نجمة من ${arNum(max)}`;
+  $('endL').innerHTML = G.results.map(r => `<span class="${r.ok ? '' : 'x'}">${r.w}</span>`).join('');
+  show('end'); if (s >= 2){ A.sfxFanfare(); confetti(); }
+}
+$('say').onclick = () => say(false);
+$('slow').onclick = () => say(true);
+$('hint').onclick = hint;
+$('clear').onclick = () => { if (G.done) return; G.placed = G.placed.map(k => (k !== undefined && G.tiles[k].hint) ? k : undefined); G.tiles.forEach((t, k) => t.used = G.placed.includes(k)); render(); };
+$('next').onclick = () => { G.i++; next(); };
+$('quit').onclick = home;
+$('again').onclick = () => start(G.u);
+$('home2').onclick = home;
+$('mute').onclick = () => { A.setMuted(!A.isMuted()); $('mute').textContent = A.isMuted() ? '🔇' : '🔊'; };
+// typing on a keyboard works too
+document.addEventListener('keydown', e => {
+  if (!$('play').classList.contains('on') || G.done) return;
+  if (e.key === 'Backspace'){ for (let p = G.word.length - 1; p >= 0; p--) if (G.placed[p] !== undefined && !G.tiles[G.placed[p]].hint){ unplace(p); break; } return; }
+  const ch = (e.key || '').toLowerCase(); if (!/^[a-z]$/.test(ch)) return;
+  const k = G.tiles.findIndex(t => !t.used && t.ch === ch); if (k >= 0) place(k);
+});
+A.loadVoice('../audio');
+EN.initEnglish('../audio/en');
+home();
+</script>
+</body>
+</html>

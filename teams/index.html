@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Same-device team quiz game for families and classes: 2 to 4 teams take turns answering curriculum questions (Saudi primary and intermediate, any subject and lesson) against a timer; a wrong answer lets the next team steal the question. Live race bars and a winner podium.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/site.css?v=6">
+<link rel="stylesheet" href="../shared/site.css?v=7">
 <style>
 body{background:var(--ink);color:#fff;min-height:100vh}
 .view{display:none;min-height:100vh;padding:calc(env(safe-area-inset-top) + 18px) 0 calc(env(safe-area-inset-bottom) + 24px)}
@@ -119,11 +119,11 @@ body{background:var(--ink);color:#fff;min-height:100vh}
 <canvas class="confetti" id="cf"></canvas>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=6';
-import * as V from '../shared/voice.js?v=6';
+import * as A from '../shared/nx-audio.js?v=7';
+import * as V from '../shared/voice.js?v=7';
 
-import { questions, selLabel } from '../shared/curriculum.js?v=6';
-import { mountPicker } from '../shared/picker.js?v=6';
+import { questions, selLabel } from '../shared/curriculum.js?v=7';
+import { mountPicker } from '../shared/picker.js?v=7';
 const $ = id => document.getElementById(id), ar = A.ar;
 const TEAMS = [
   {name:'فريق الصقور', color:'#FFC93C'}, {name:'فريق النمور', color:'#FF6B5B'},
@@ -171,7 +171,8 @@ function ask(){
   $('msg').className = 'msg'; $('next').style.display = 'none';
   race(); clearInterval(G.timer); G.left = G.time; draw();
   const q = G.q, hl = i => $('tiles').querySelectorAll('.tile').forEach((b, j) => b.classList.toggle('reading', j === i));
-  V.readQ(q, {onOption: hl, onEnd: () => { if (G.q === q && G.phase === 'answer') clock(G.time); }});
+  clock(G.time);   // the clock starts as the question starts being read
+  V.readQ(q, {onOption: hl, onEnd: () => hl(-1)});
 }
 function clock(s){
   clearInterval(G.timer); G.left = s; draw();

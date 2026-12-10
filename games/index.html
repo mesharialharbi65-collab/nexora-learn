@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Nexora Learn games hub: choose grade (primary 1-6, intermediate 1-3), subject and lesson once, then open any of 11 educational games that follow that choice: team challenge, quiz race, pearl diver, falcon adventure, number runner, balloons, camel, English path, sentence machine and science lab.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/site.css?v=6">
+<link rel="stylesheet" href="../shared/site.css?v=7">
 <style>
 .top{padding:30px 0 10px}
 .top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:24px;align-items:start}
@@ -41,8 +41,8 @@
 </main>
 <footer class="foot"><div class="wrap"><span>نكسورا تك · الدمام</span><span>نسخة تجريبية مجانية</span></div></footer>
 <script type="module">
-import { GAMES, GROUPS, cardHTML } from '../shared/game-list.js?v=6';
-import { mountPicker } from '../shared/picker.js?v=6';
+import { GAMES, GROUPS, cardHTML } from '../shared/game-list.js?v=7';
+import { mountPicker } from '../shared/picker.js?v=7';
 mountPicker(document.getElementById('picker'));
 const why = {compete:'تشتغل على المادة والدرس اللي اخترتها فوق.', math:'تاخذ رياضيات صفك. وتقدر تختار الدرس من داخل اللعبة.', english:'تاخذ وحدات الإنجليزي لصفك.', science:'تجارب، وبعدها اختبر نفسك في علوم صفك.'};
 document.getElementById('groups').innerHTML = Object.entries(GROUPS).map(([k, t]) => `<div class="group"><h2>${t}</h2><p class="why">${why[k]}</p><div class="games">${GAMES.filter(g => g.group === k).map(g => cardHTML(g, '../').replace('class="card game"', `class="card game${g.hot ? ' hot' : ''}"`)).join('')}</div></div>`).join('');

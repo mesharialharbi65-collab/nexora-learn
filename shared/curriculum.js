@@ -1,19 +1,21 @@
 // Nexora Learn — المناهج: الصف ← المادة ← الدرس، ومنها تاخذ كل لعبة أسئلتها
-import { MATH, numOptions, fmt } from './cur-math.js?v=6';
-import { SCIENCE } from './cur-science.js?v=6';
-import { ARABIC } from './cur-arabic.js?v=6';
-import { EN_GRADES } from './en-grades.js?v=6';
-import { UNITS as SG1 } from './sg1.js?v=6';
-import { BANK } from './bank.js?v=6';
+import { MATH, numOptions, fmt } from './cur-math.js?v=7';
+import { SCIENCE } from './cur-science.js?v=7';
+import { ARABIC } from './cur-arabic.js?v=7';
+import { EN_GRADES } from './en-grades.js?v=7';
+import { UNITS as SG1 } from './sg1.js?v=7';
+import { BANK } from './bank.js?v=7';
 
 export { fmt };
 export const STAGES = [
+  {id:'k', name:'روضة', grades:['k1']},
   {id:'p', name:'ابتدائي', grades:['p1','p2','p3','p4','p5','p6']},
   {id:'m', name:'متوسط', grades:['m1','m2','m3']}
 ];
 const ORD = ['أول','ثاني','ثالث','رابع','خامس','سادس'];
-export const gradeName = g => `${ORD[+g[1] - 1]} ${g[0] === 'p' ? 'ابتدائي' : 'متوسط'}`;
-export const gradeShort = g => '١٢٣٤٥٦'[+g[1] - 1];
+export const gradeName = g => g === 'k1' ? 'الروضة' : `${ORD[+g[1] - 1]} ${g[0] === 'p' ? 'ابتدائي' : 'متوسط'}`;
+export const gradeShort = g => g === 'k1' ? 'روضة' : '١٢٣٤٥٦'[+g[1] - 1];
+export const SEMS = ['كل الفصول', 'الفصل الدراسي الأول', 'الفصل الدراسي الثاني'];
 export const SUBJECTS = {
   math:    {name:'رياضيات', color:'#2EC4F1'},
   science: {name:'علوم',    color:'#3DD68C'},
@@ -22,7 +24,10 @@ export const SUBJECTS = {
 };
 
 export const enCourse = g => g === 'm1' ? SG1 : (EN_GRADES[g] || SG1);
-export const enCourseName = g => g === 'm1' ? 'SuperGoal 1 — أول متوسط' : gradeName(g);
+const SERIES = {k1:'English Starter', p1:'We Can 1', p2:'We Can 2', p3:'We Can 3', p4:'Top Goal 1', p5:'Top Goal 2', p6:'Top Goal 3', m1:'SuperGoal 1', m2:'SuperGoal 2', m3:'SuperGoal 3'};
+export const enCourseName = g => `${SERIES[g] || ''} — ${gradeName(g)}`;
+// which subjects a grade has (the kindergarten has no لغتي unit set here)
+export const gradeSubjects = g => Object.keys(SUBJECTS).filter(s => !(g === 'k1' && s === 'arabic'));
 
 // the old general bank becomes a review lesson at the end of primary and intermediate
 const REVIEW = {p6:'p', m3:'m'};
@@ -30,13 +35,17 @@ const reviewUnit = (g, s) => {
   const st = REVIEW[g]; if (!st || !BANK[s] || !BANK[s][st]) return null;
   return {t:'مراجعة عامة', items: BANK[s][st].map(it => ({q:it.q, o:it.o, a:it.a, e:it.e}))};
 };
+const half = (i, n) => i < Math.ceil(n / 2) ? 1 : 2;
+const asItems = q => (q || []).map(([q, o, e]) => ({q, o, a:0, e}));
 const listUnits = (g, s) => {
-  if (s === 'math') { const r = reviewUnit(g, 'math'); return [...MATH[g].map(u => ({t:u.t, gen:u.g})), ...(r ? [r] : [])]; }
-  if (s === 'english') return enCourse(g).map(u => ({t:`Unit ${u.n} · ${u.ar}`, en:u}));
+  if (s === 'math') { const r = reviewUnit(g, 'math'); return [...(MATH[g] || []).map(u => ({t:u.t, sem:u.sem, gen:u.g, items: asItems(u.q)})), ...(r ? [{...r, sem:2}] : [])]; }
+  if (s === 'english') { const us = enCourse(g); return us.map((u, i) => ({t:`Unit ${u.n} · ${u.t}`, sem: half(i, us.length), en:u})); }
   const src = s === 'science' ? SCIENCE : ARABIC;
+  const list = src[g] || [];
   const r = reviewUnit(g, s);
-  return [...src[g].map(u => ({t:u.t, items: u.q.map(([q, o, e]) => ({q, o, a:0, e}))})), ...(r ? [r] : [])];
+  return [...list.map((u, i) => ({t:u.t, sem: u.sem || half(i, list.length), items: asItems(u.q)})), ...(r ? [{...r, sem:2}] : [])];
 };
+export const unitList = (g, s) => listUnits(g, s).map(u => ({t:u.t, sem:u.sem}));
 export const unitTitles = (g, s) => listUnits(g, s).map(u => u.t);
 
 // --------- the saved choice (shared by all games) ---------
@@ -44,13 +53,14 @@ const KEY = 'nx_sel';
 export function getSel(){
   let s; try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
   s = s || {};
-  if (!/^(p[1-6]|m[1-3])$/.test(s.grade)) s.grade = 'p3';
-  if (!SUBJECTS[s.subject]) s.subject = 'math';
+  if (!/^(k1|p[1-6]|m[1-3])$/.test(s.grade)) s.grade = 'p3';
+  if (!gradeSubjects(s.grade).includes(s.subject)) s.subject = 'math';
   if (!(s.unit >= -1 && s.unit < listUnits(s.grade, s.subject).length)) s.unit = -1;
+  if (![0, 1, 2].includes(s.sem)) s.sem = 0;
   return s;
 }
 export function setSel(s){ try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
-export const selLabel = s => `${SUBJECTS[s.subject].name} · ${gradeName(s.grade)}` + (s.unit >= 0 ? ` · ${unitTitles(s.grade, s.subject)[s.unit]}` : '');
+export const selLabel = s => `${SUBJECTS[s.subject].name} · ${gradeName(s.grade)}` + (s.unit >= 0 ? ` · ${unitTitles(s.grade, s.subject)[s.unit]}` : s.sem ? ` · ${SEMS[s.sem]}` : '');
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const mix = it => { const idx = shuffle(it.o.map((_, i) => i)); return {...it, o: idx.map(i => it.o[i]), os: it.os && idx.map(i => it.os[i]), a: idx.indexOf(it.a)}; };
@@ -59,8 +69,8 @@ function englishItems(u){
   const out = [], W = u.words;
   W.forEach(w => {
     const others = shuffle(W.filter(x => x !== w)).slice(0, 3);
-    if (Math.random() < .6) out.push({q:`وش معنى «${w[0]}»؟`, say:[{k:'meaning'}, {t:w[0]}], o:[w[1], ...others.map(x => x[1])], a:0, e:`${w[0]} = ${w[1]}`});
-    else out.push({q:`كيف تقول «${w[1]}» بالإنجليزي؟`, say:[{k:'howsay'}, {t:w[1]}, {k:'inEnglish'}], o:[w[0], ...others.map(x => x[0])], a:0, e:`${w[1]} = ${w[0]}`, en:true});
+    if (Math.random() < .5) out.push({q:`وش معنى «${w[0]}»؟`, say:[{k:'meaning'}, {t:w[0]}], o:[w[1], ...others.map(x => x[1])], a:0, e:`${w[0]} = ${w[1]}`, en:true, key:'m:' + w[0]});
+    else out.push({q:`كيف تقول «${w[1]}» بالإنجليزي؟`, say:[{k:'howsay'}, {t:w[1]}, {k:'inEnglish'}], o:[w[0], ...others.map(x => x[0])], a:0, e:`${w[1]} = ${w[0]}`, en:true, key:'m:' + w[0]});
   });
   u.gram.forEach(g => out.push({q:g.q, o:g.o.slice(), a:g.a, e:g.e, en:true}));
   return out;
@@ -70,26 +80,63 @@ function mathItem(gen){
   return {q: q.text, say: q.say, o: o.map(fmt), os: o.map(v => [{n: v}]), a: o.indexOf(q.ans), e: `الجواب: ${fmt(q.ans)}`};
 }
 
-// n multiple-choice questions for the chosen lesson (or all lessons of the grade)
-export function questions(sel, n = 10){
+// questions already asked in this visit: a game does not repeat a question until the lesson runs out of new ones
+const SEEN = new Set();
+const qKey = it => it.key || (it.q + '|' + (it.o ? it.o[it.a] : ''));
+const fresh = it => !SEEN.has(qKey(it));
+const remember = it => SEEN.add(qKey(it));
+// units of the choice: one lesson, the lessons of one semester, or the whole grade
+const chosenUnits = sel => {
   const all = listUnits(sel.grade, sel.subject);
-  const us = sel.unit >= 0 && all[sel.unit] ? [all[sel.unit]] : all;
-  let pool = [];
-  for (const u of us){
-    if (u.gen) for (let i = 0; i < Math.ceil(n / us.length) + 1; i++) pool.push(mathItem(u.gen));
-    else if (u.en) pool.push(...englishItems(u.en));
-    else pool.push(...u.items);
+  if (sel.unit >= 0 && all[sel.unit]) return [all[sel.unit]];
+  const bySem = sel.sem ? all.filter(u => u.sem === sel.sem) : all;
+  return bySem.length ? bySem : all;
+};
+
+// n multiple-choice questions for the chosen lesson (or lessons), none repeated in this visit while new ones remain
+export function questions(sel, n = 10){
+  const us = chosenUnits(sel);
+  const itemsOf = list => { const f = []; for (const u of list){ if (u.items) f.push(...u.items); if (u.en) f.push(...englishItems(u.en)); } return f; };
+  const fixed = itemsOf(us);
+  const gens = us.filter(u => u.gen);
+  const out = [], inRound = new Set();
+  const take = it => { out.push(it); inRound.add(qKey(it)); remember(it); };
+  // generated questions share the round with the written ones
+  const genShare = gens.length ? (fixed.length ? Math.ceil(n * gens.length / us.length) : n) : 0;
+  for (let i = 0; i < genShare; i++){
+    const u = gens[i % gens.length]; let it, tries = 0;
+    do { it = mathItem(u.gen); } while ((!fresh(it) || inRound.has(qKey(it))) && ++tries < 40);
+    if (inRound.has(qKey(it))){   // a small lesson ran out of new numbers: borrow from the other lessons of the grade
+      const others = listUnits(sel.grade, sel.subject).filter(x => x.gen && x !== u);
+      for (let k = 0; k < 40 && others.length && inRound.has(qKey(it)); k++) it = mathItem(others[Math.floor(Math.random() * others.length)].gen);
+      if (inRound.has(qKey(it))) continue;
+    }
+    take(it);
   }
-  pool = shuffle(pool);
-  while (pool.length && pool.length < n) pool = pool.concat(shuffle(pool.slice()));
-  return pool.slice(0, n).map(it => mix({...it, en: it.en || false}));
+  // written questions: new ones first, then new ones from the other lessons of the same semester / grade, then the oldest again
+  const fill = pool => { for (const it of shuffle(pool.filter(it => fresh(it) && !inRound.has(qKey(it))))){ if (out.length >= n) break; take(it); } };
+  fill(fixed);
+  if (out.length < n && !gens.length && sel.unit >= 0){
+    const all = listUnits(sel.grade, sel.subject), mine = all[sel.unit];
+    fill(itemsOf(all.filter(u => u !== mine && u.sem === (mine && mine.sem))));
+    if (out.length < n) fill(itemsOf(all.filter(u => u !== mine)));
+  }
+  if (out.length < n){ fixed.forEach(it => { if (!inRound.has(qKey(it))) SEEN.delete(qKey(it)); }); fill(fixed); }
+  if (out.length < n && !gens.length){ const rest = itemsOf(listUnits(sel.grade, sel.subject)); rest.forEach(it => { if (!inRound.has(qKey(it))) SEEN.delete(qKey(it)); }); fill(rest); }
+  while (out.length < n && gens.length){ const it = mathItem(gens[out.length % gens.length].gen); if (!inRound.has(qKey(it))) take(it); }
+  return shuffle(out).slice(0, n).map(it => mix({...it, en: it.en || false}));
 }
 
-// numeric question for the number games (runner, balloons, camel) — always math of the chosen grade
+// numeric question for the number games (runner, balloons, camel) — always math of the chosen grade, never repeated while new ones exist
 export function numQuestion(sel, nOpts = 4){
-  const all = MATH[sel.grade] || MATH.p3;
-  const u = sel.subject === 'math' && sel.unit >= 0 && all[sel.unit] ? all[sel.unit] : all[Math.floor(Math.random() * all.length)];
-  const q = u.g();
+  const all = (MATH[sel.grade] || MATH.p3).map((u, i) => ({...u, i}));
+  const withGen = all.filter(u => u.g);
+  let pool = withGen;
+  if (sel.subject === 'math' && sel.unit >= 0 && all[sel.unit] && all[sel.unit].g) pool = [all[sel.unit]];
+  else if (sel.subject === 'math' && sel.sem){ const p = withGen.filter(u => u.sem === sel.sem); if (p.length) pool = p; }
+  let q, tries = 0;
+  do { q = pool[Math.floor(Math.random() * pool.length)].g(); } while (SEEN.has('n:' + q.text) && ++tries < 40);
+  SEEN.add('n:' + q.text);
   const options = numOptions(q, nOpts);
   return {...q, options, op: q.kind === 'count' ? 'count' : (q.kind || 'other')};
 }

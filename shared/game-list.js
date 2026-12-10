@@ -10,6 +10,7 @@ const I = {
   camel: `<svg viewBox="0 0 100 100"><path d="M14 62q4-26 20-26q8-18 18-2q10-16 18 4h10q8-14 14-2l-4 8h-8l-4 18Z" fill="#E0A458" ${S}/><path d="M26 62v24M40 64v22M64 64v22M76 62v24" ${S}/><circle cx="86" cy="46" r="2.5" fill="#1E1B4B"/></svg>`,
   abc: `<svg viewBox="0 0 100 100"><rect x="10" y="16" width="80" height="68" rx="12" fill="#FFC93C" ${S}/><text x="50" y="62" text-anchor="middle" font-family="Baloo Bhaijaan 2,sans-serif" font-weight="800" font-size="34" fill="#1E1B4B">ABC</text></svg>`,
   gear: `<svg viewBox="0 0 100 100"><path d="M43 8h14l2 11a32 32 0 0 1 8 4l9-6 10 10-6 9a32 32 0 0 1 4 8l11 2v14l-11 2a32 32 0 0 1-4 8l6 9-10 10-9-6a32 32 0 0 1-8 4l-2 11H43l-2-11a32 32 0 0 1-8-4l-9 6-10-10 6-9a32 32 0 0 1-4-8L5 57V43l11-2a32 32 0 0 1 4-8l-6-9 10-10 9 6a32 32 0 0 1 8-4Z" fill="#A5B4FC" ${S}/><circle cx="50" cy="50" r="13" fill="#fff" ${S}/></svg>`,
+  spell: `<svg viewBox="0 0 100 100"><rect x="8" y="30" width="26" height="30" rx="7" fill="#FFC93C" ${S}/><rect x="37" y="30" width="26" height="30" rx="7" fill="#2EC4F1" ${S}/><rect x="66" y="30" width="26" height="30" rx="7" fill="#3DD68C" ${S}/><text x="21" y="53" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="20" fill="#1E1B4B">C</text><text x="50" y="53" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="20" fill="#1E1B4B">A</text><text x="79" y="53" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="20" fill="#1E1B4B">T</text><path d="M30 76q20 12 40 0" fill="none" ${S}/><path d="M64 70l6 6-8 3" fill="none" ${S}/></svg>`,
   flask: `<svg viewBox="0 0 100 100"><path d="M38 10h24M42 10v26L18 80q-4 10 8 10h48q12 0 8-10L58 36V10" fill="#fff" ${S}/><path d="M28 64h44l10 18q2 6-6 6H24q-8 0-6-6Z" fill="#3DD68C"/><path d="M42 10v26L18 80q-4 10 8 10h48q12 0 8-10L58 36V10" fill="none" ${S}/><circle cx="44" cy="74" r="4" fill="#fff"/><circle cx="58" cy="68" r="3" fill="#fff"/></svg>`
 };
 export const GAMES = [
@@ -22,6 +23,7 @@ export const GAMES = [
   {href:'camel/', t:'جمّول الجوعان', d:'أكّل جمّول التمرة الصح. بدون وقت، على راحتك.', tags:['رياضيات','هادية'], bg:'#FFEBD2', icon:I.camel, group:'math'},
   {href:'english/', t:'مشوار الإنجليزي', d:'وحدات صفك: صور، استماع، توصيل، قواعد وترتيب جمل.', tags:['إنجليزي','نطق أمريكي'], bg:'#FFF2C9', icon:I.abc, group:'english'},
   {href:'puzzle/', t:'مكينة الجمل', d:'ركّب قطع الكلمات الملونة في مكانها وخلّ المكينة تشتغل.', tags:['إنجليزي','قواعد'], bg:'#E6E9FF', icon:I.gear, group:'english'},
+  {href:'spell/', t:'تهجئة الكلمات', d:'اسمع الكلمة بصوت أمريكي ورتّب الحروف المبعثرة عشان تكتبها صح.', tags:['إنجليزي','تهجئة'], bg:'#EDE4FF', icon:I.spell, group:'english', hot:true},
   {href:'falcon-en/', t:'مغامرة الصقر — إنجليزي', d:'كل معركة وحدة من منهج صفك: اسمع، اختار، هاجم!', tags:['إنجليزي','مغامرة'], bg:'#FFE9CC', icon:I.sword, group:'english'},
   {href:'lab/', t:'مختبر نكسورا', d:'سخّن وبرّد الماء، جرّب وش يطفو، واختبر نفسك في علوم صفك.', tags:['علوم','تجارب'], bg:'#DDF7E9', icon:I.flask, group:'science'}
 ];

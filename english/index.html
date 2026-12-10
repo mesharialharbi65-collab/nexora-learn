@@ -171,13 +171,13 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=6';
-import * as EN from '../shared/en-voice.js?v=6';
-import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=6';
-import { mountCourseButton } from '../shared/picker.js?v=6';
-import * as V from '../shared/voice.js?v=6';
-import { PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=6';
-import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=6';
+import * as A from '../shared/nx-audio.js?v=7';
+import * as EN from '../shared/en-voice.js?v=7';
+import { UNITS, COURSE_KEY, COURSE_NAME } from '../shared/en-course.js?v=7';
+import { mountCourseButton } from '../shared/picker.js?v=7';
+import * as V from '../shared/voice.js?v=7';
+import { PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=7';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=7';
 const $ = id => document.getElementById(id);
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 $('mcss').textContent = MASCOT_CSS;

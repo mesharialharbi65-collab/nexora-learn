@@ -122,11 +122,11 @@
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=6';
-import * as V from '../shared/voice.js?v=6';
+import * as A from '../shared/nx-audio.js?v=7';
+import * as V from '../shared/voice.js?v=7';
 
-import { questions, selLabel } from '../shared/curriculum.js?v=6';
-import { mountPicker } from '../shared/picker.js?v=6';
+import { questions, selLabel } from '../shared/curriculum.js?v=7';
+import { mountPicker } from '../shared/picker.js?v=7';
 const $ = id => document.getElementById(id), ar = A.ar;
 const TOTAL = 10, TIME = 20;
 const ICONS = ['🌴','🦅','☕','⭐'];
@@ -163,7 +163,8 @@ function question(){
   S.rivalPlans = S.players.slice(1).map(p => ({ok: Math.random() < p.skill + ({p:.1,m:0,s:-.1}[S.stage[0]]), at: p.speed[0] + Math.random()*(p.speed[1]-p.speed[0])}));
   clearInterval(S.timer); $('secs').textContent = ar(S.t); $('arc').style.strokeDashoffset = 0;
   const hl = i => $('tiles').querySelectorAll('.tile').forEach((b, j) => b.classList.toggle('reading', j === i));
-  V.readQ(q, {onOption: hl, onEnd: () => { if (!S.answered && S.qs[S.i] === q){ tick(); S.timer = setInterval(tick, 1000); } }});
+  tick(); S.timer = setInterval(tick, 1000);   // the clock starts as the question starts being read
+  V.readQ(q, {onOption: hl, onEnd: () => hl(-1)});
 }
 function tick(){
   $('secs').textContent = ar(S.t);
