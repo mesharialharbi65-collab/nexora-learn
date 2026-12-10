@@ -77,9 +77,12 @@ const H = () => ({'xi-api-key': key});
 $('check').onclick = async () => {
   key = $('key').value.trim(); if (!key) return;
   try{
-    const sub = await fetch(`${API}/user/subscription`, {headers: H()}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-    $('acct').textContent = `الباقة: ${sub.tier} · المستخدم ${sub.character_count.toLocaleString()} من ${sub.character_limit.toLocaleString()}`;
-    const vs = (await fetch(`${API}/voices`, {headers: H()}).then(r => r.json())).voices || [];
+    const vs = (await fetch(`${API}/voices`, {headers: H()}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })).voices || [];
+    $('acct').textContent = 'المفتاح شغّال ✓';
+    try{
+      const r = await fetch(`${API}/user/subscription`, {headers: H()});
+      if (r.ok){ const sub = await r.json(); $('acct').textContent = `المفتاح شغّال ✓ · الباقة: ${sub.tier} · المستخدم ${sub.character_count.toLocaleString()} من ${sub.character_limit.toLocaleString()}`; }
+    }catch(_){}
     const opt = (sel, want) => { $(sel).innerHTML = vs.map(v => `<option value="${v.voice_id}" ${new RegExp(want, 'i').test(v.name) ? 'selected' : ''}>${v.name}</option>`).join(''); };
     opt('vAr', 'muafaq'); opt('vEn', 'matilda');
     if (!vs.some(v => /muafaq/i.test(v.name))) log('ما لقيت صوت Muafaq في أصواتك. أضفه من مكتبة الأصوات أو اختار صوت ثاني.');
