@@ -829,6 +829,8 @@ const closeDrawer = () => { document.body.classList.remove('drawer'); $('orders'
 $('ordTab').onclick = () => { if (!phone()) return; $('orders').classList.contains('open') ? closeDrawer() : openDrawer(); };
 function bump(id) { const e = $(id); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
 let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+// رجوع: للصفحة اللي قبل إذا جا من داخل الموقع، وإلا للخريطة
+$('hbBack').onclick = e => { let same = false; try { same = !!document.referrer && new URL(document.referrer).origin === location.origin && !/\/play\/slice\//.test(new URL(document.referrer).pathname); } catch (x) {} if (same && history.length > 1) { e.preventDefault(); history.back(); } };
 $('callout').onclick = () => { const n = nextGlow(); if (n.at) focus(n.at.x, n.at.y); cheer('point'); say([{ t: n.text }]); if (n.up) $('btnUp').focus(); };
 const openParentView = () => openParent({ S, QE, MODE_NAMES, save, refresh: refreshAll, grades: GRADES, REGISTRY, cloud: () => SYNC && SYNC.status(), reset: () => { localStorage.removeItem(KEY); location.reload(); } });
 function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getItem('nx_sel')) || {}; s.grade = S.grade; localStorage.setItem('nx_sel', JSON.stringify(s)); } catch (x) {} toast('غيّرت الصف — الأسئلة الجاية من منهج ' + GRADES.find(g => g[0] === S.grade)[1]); save(); }
