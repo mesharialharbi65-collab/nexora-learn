@@ -1,7 +1,7 @@
 // درس ومرح — مسار الدروس ومحرّك «التالي لك»
 // الحالة لكل درس: من السيرفر إذا فيه طفل مسجّل، وإلا من تقدّم هذا الجهاز (نفس القواعد: ٢٠ جواب، ٨٥٪، جلستين، و٣٠ يوم للمراجعة)
 import { getSel, setSel, unitInfo } from './curriculum.js?v=21';
-import { GAMES, gameFor } from './game-list.js?v=25';
+import { GAMES, gameFor } from './game-list.js?v=26';
 
 const DAY = 864e5;
 export function localState(grade, subject, lesson){

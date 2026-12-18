@@ -1,7 +1,7 @@
 // درس ومرح — شاشة النتائج الموحّدة لكل الألعاب
 // showResults({game, total, correct, durationS, mistakes:[{q,a,your,e}], lesson}, serverData|null, loggedIn)
 import { mascot } from './mascot.js?v=21';
-import { GAMES } from './game-list.js?v=25';
+import { GAMES } from './game-list.js?v=26';
 
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
