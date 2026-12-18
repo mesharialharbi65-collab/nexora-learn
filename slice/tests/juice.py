@@ -9,8 +9,9 @@ async def run(b, rm):
     await pg.route('**/*', lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(U, wait_until='domcontentloaded'); await pg.wait_for_timeout(1800)
-    W = await pg.evaluate("()=>{const w=window.__slice.world;return {chick:{x:w.chick.x,y:w.chick.y-12},pond:{x:w.POND.x,y:w.POND.y},palm:{x:w.PALMS[1][0],y:w.PALMS[1][1]-100*w.PALMS[1][2]},saq:{x:w.saq().x,y:w.saq().y-30}}}")
+    W = await pg.evaluate("()=>{const w=window.__slice.world;return {chick:{x:w.chick.x,y:w.chick.y-12},pond:w.POND?{x:w.POND.x,y:w.POND.y}:null,palm:{x:w.PALMS[1][0],y:w.PALMS[1][1]-100*w.PALMS[1][2]},saq:{x:w.saq().x,y:w.saq().y-30}}}")
     for k in ['chick','palm','pond','saq']:
+        if not W[k]: out[k]='(no pond: the sea surrounds the island)'; continue
         await pg.evaluate(TAP, W[k]); await pg.wait_for_timeout(120)
         out[k] = await pg.evaluate("()=>({parts:window.__slice.fx.parts.length, kicks:Object.keys(window.__slice.fx.kick), toast:document.getElementById('toast').classList.contains('on')?document.getElementById('toast').textContent.slice(0,40):''})")
         if k=='palm' and not rm: await pg.screenshot(path='/home/claude/tests/v2/juice_palm.png', clip={'x':900,'y':300,'width':300,'height':300})

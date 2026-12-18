@@ -1,56 +1,69 @@
-# ديرتي — final art drop list
+# ديرتي: art drop list (matches the reference image)
 
-Each slot below is drawn procedurally today. Drop a file in `/play/slice/art/` and point to it in `art/manifest.json`
-(or pack several into one atlas). The new art then replaces the drawing **in both renderers** (PixiJS and Canvas 2D),
-at the same anchor and size. Nothing else changes: no code edits are needed.
+The game draws stand-in art right now. Each file below replaces one piece of it in **both renderers** (PixiJS and Canvas 2D).
+No code changes are needed: put the file in `/play/slice/art/dirati/`, then in `art/manifest.json` replace the
+slot's `null` with its path (the expected path for every slot is already listed under `_expected_paths`).
 
-## Format rules (all slots)
-- **Format:** transparent **WebP** (preferred) or PNG, sRGB. No baked drop shadow: the game draws a grounded
-  contact shadow under every object, and that shadow stays on the ground when the object hops or squashes.
-- **Size:** the world size in the table at **3×** pixels (phones zoom in). For example, a 108×76 slot is exported at 324×228 px.
-  Small props can be 2×.
-- **Anchor:** bottom-centre, where the object touches the ground, unless the table says *centre*.
-- **Style:** warm Najdi oasis. Sunlit from the top-left, a 3–4 px dark-brown outline (#2A1708) at 1×, and the palette from `art.js → C`
-  (mud #DDB487 / #C0905F, plaster #FFF2DA, clay #C8693F, Sadu red #A8322A).
-- **Atlas (optional):** TexturePacker "JSON (Hash)" or "JSON (Array)". Frame names = slot keys
-  (`plot.webp` or `plot`). List the `.json` under `"atlases"` in the manifest.
+**Layout:** `ART_LAYOUT_GUIDE.png` shows where every slot sits on the island, its footprint and its anchor (red dot).
+Paint to those positions. The guide is generated from the game's own coordinates.
 
-```json
-{ "sprites": { "plot": "art/plot.webp", "market": { "src": "art/market.webp", "size": [170, 130] } },
-  "atlases": [ "art/village.json" ] }
-```
+## Format rules
+- **WebP** (preferred) or PNG, transparent background, sRGB.
+- **Export at 3× the world size** in the table (phones zoom in). The island ground is the exception: 2× (2280×1280).
+- **No baked shadows** under objects: the game draws soft contact shadows that stay on the ground while things hop.
+- **No dark outlines.** Soft shading and warm light from the top-left, like the reference.
+- **Same camera** for every sprite: the reference's high 3/4 view.
+- **One object per file**, trimmed tight around the art, anchor point placed as listed.
+- **Atlas (optional):** TexturePacker "JSON (Hash)" or "JSON (Array)". Frame names = slot keys. Add the `.json` to `"atlases"`.
 
-## Priority 1: الحقول, صقّور, سوق الديرة
-| Slot | What | World size (w×h) | Anchor | Notes |
-|---|---|---|---|---|
-| `plot` | One empty raised mud-brick bed with tilled soil | 108×76 | top-left of the bed | Wheat is still drawn on top in the child's array (rows × cols), so keep the soil readable. |
-| `market` | سوق الديرة stall: Sadu awning, counter, baskets, Sadu carpet in front | 170×130 | bottom-centre | Orders are delivered here. Leave the counter top clear around the centre for flying crates. |
-| `saqqor_idle` | Saqqour standing (current 360×360 art works) | 73×73 | bottom-centre (feet) | Breathing, tilt and hop are done in code. Don't add motion blur. |
-| `saqqor_idle_blink` | Same pose, eyes closed | 73×73 | bottom-centre | Shown for about 0.13 s every 2.5–6 s. It must line up pixel-for-pixel with `saqqor_idle`. |
-| `saqqor_wave` | Greeting (shown when a child taps him) | 73×73 | bottom-centre | |
-| `saqqor_jump` | Wings up (hops and roof-to-roof flights) | 73×73 | bottom-centre | |
-| `saqqor_cheer` / `saqqor_point` | Celebrate / hint | 73×73 | bottom-centre | Already in use from `/world/a/`. Replace only if restyled. |
+## Files
+| Priority | Slot key | File | World size | Export px (3×) | Anchor | What |
+|---|---|---|---|---|---|---|
+| 1 | `island` | `art/dirati/island.webp` | 1140×640 | 3420×1920 | top-left of the frame at world (30,190) | Island ground: grass top, earthy cliff, sandy shore + foam, cobblestone paths. NO buildings, beds, fences or trees. |
+| 1 | `barn` | `art/dirati/farmhouse.webp` | 230×190 | 690×570 | bottom-centre | Farmhouse/storehouse: sandstone, terracotta roof + chimney, porch, flower pots. Flat-ish ridge where Saqqour sits. |
+| 1 | `market` | `art/dirati/market.webp` | 250×125 | 750×375 | bottom-centre | Two market stalls with striped awnings (coral/cream + teal/cream), crates of produce. |
+| 1 | `plot` | `art/dirati/bed.webp` | 100×74 | 300×222 | top-left | One EMPTY wooden-edged soil bed (crops are drawn on top by the game). |
+| 1 | `saqqor_idle` | `art/dirati/saqqor_idle.webp` | 73×73 | 219×219 | bottom-centre (feet) | Saqqour standing, front 3/4 view (360x360 or larger, square). |
+| 1 | `saqqor_idle_blink` | `art/dirati/saqqor_idle_blink.webp` | 73×73 | 219×219 | bottom-centre | Same as idle, eyes closed, pixel-aligned with idle. |
+| 1 | `saqqor_wave` | `art/dirati/saqqor_wave.webp` | 73×73 | 219×219 | bottom-centre | Waving (greeting). |
+| 1 | `saqqor_jump` | `art/dirati/saqqor_jump.webp` | 73×73 | 219×219 | bottom-centre | Wings up (hops + flights). |
+| 1 | `saqqor_cheer` | `art/dirati/saqqor_cheer.webp` | 73×73 | 219×219 | bottom-centre | Celebrating. |
+| 1 | `saqqor_point` | `art/dirati/saqqor_point.webp` | 73×73 | 219×219 | bottom-centre | Pointing (hints). |
+| 2 | `mine` | `art/dirati/mine.webp` | 180×120 | 540×360 | bottom-centre | Grey rock mound, timber-framed entrance, rails + ore cart. |
+| 2 | `windmill` | `art/dirati/windmill_body.webp` | 80×175 | 240×525 | bottom-centre | Stone windmill tower + terracotta cap, WITHOUT sails. |
+| 2 | `windmill_sails` | `art/dirati/windmill_sails.webp` | 130×130 | 390×390 | centre (hub) | Four wooden lattice sails (spun by the game). |
+| 2 | `well` | `art/dirati/well.webp` | 84×98 | 252×294 | bottom-centre | Stone well with a small tiled roof and bucket. |
+| 2 | `scale` | `art/dirati/scale_base.webp` | 90×72 | 270×216 | bottom-centre | Wooden table + brass post (no beam). |
+| 2 | `scale_beam` | `art/dirati/scale_beam.webp` | 150×50 | 450×150 | centre (pivot 14 units above image centre) | Brass beam with two hanging pans (tilted by the game). |
+| 2 | `sawbench` | `art/dirati/sawbench.webp` | 140×90 | 420×270 | bottom-centre | Trestle + plank, no saw. |
+| 2 | `saw_blade` | `art/dirati/saw_blade.webp` | 90×26 | 270×78 | centre | Hand saw (slides in code). |
+| 2 | `coop` | `art/dirati/coop.webp` | 96×86 | 288×258 | bottom-centre | Small wooden hen house on stilts with a ramp. |
+| 2 | `chicken` | `art/dirati/chicken.webp` | 30×32 | 90×96 | bottom-centre | White hen standing. |
+| 2 | `palm` | `art/dirati/palm.webp` | 150×160 | 450×480 | bottom-centre (trunk base) | Date palm with golden date clusters (sway is done in code). |
+| 2 | `villager_0` | `art/dirati/villager_umsaad.webp` | 44×80 | 132×240 | bottom-centre | أم سعد (teal). |
+| 2 | `villager_1` | `art/dirati/villager_abufahad.webp` | 44×80 | 132×240 | bottom-centre | أبو فهد (magenta). |
+| 2 | `villager_2` | `art/dirati/villager_noura.webp` | 44×80 | 132×240 | bottom-centre | نورة (blue). |
+| 3 | `chicken_blink` | `art/dirati/chicken_blink.webp` | 30×32 | 90×96 | bottom-centre | Eyes closed. |
+| 3 | `chicken_peck` | `art/dirati/chicken_peck.webp` | 30×32 | 90×96 | bottom-centre | Head down pecking. |
+| 3 | `bush` | `art/dirati/bush.webp` | 60×40 | 180×120 | bottom-centre | Flowering bush. |
+| 3 | `rock` | `art/dirati/rock.webp` | 36×20 | 108×60 | bottom-centre | Small grey-beige rock. |
+| 3 | `pot` | `art/dirati/pot.webp` | 40×56 | 120×168 | bottom-centre | Clay pot with a sprig. |
+| 3 | `crate` | `art/dirati/crate.webp` | 40×34 | 120×102 | bottom-centre | Delivery crate (flies from the farmhouse to the market). |
 
-## Priority 2: stations and buildings
-| Slot | What | World size | Anchor | Notes |
-|---|---|---|---|---|
-| `mine` | منجم صقّور rock face + timber entrance + cart | 180×120 | bottom-centre | Ore glints are separate code sparkles. Leave 3 small ore spots. |
-| `scale` | ميزان صقّور **base + post only** | 130×76 | bottom-centre | The beam is its own slot below, because it tilts. |
-| `scale_beam` | Beam + two hanging gold pans | 150×50 | **centre** (pivot = the beam's middle, about 14 units above the image centre) | Rotated in code. |
-| `sawbench` | منشرة صقّور trestle + plank (no saw) | 140×90 | bottom-centre | Wood stacks are drawn by code from the stock. |
-| `saw_blade` | Hand saw: blade + clay-red handle | 90×26 | **centre** | Slides along the plank in code. |
-| `barn` | Najdi mud-brick storehouse (المخزن), level 1 look | 190×150 | bottom-centre | Saqqour perches on the gate tower top, about 104 units above the ground. Keep it flat there. |
-| `coop` | Mud-brick coop with palm-frond thatch + little fence | 130×100 | bottom-centre | |
-| `windmill` | Level-3 mill tower **without sails** | 140×200 | bottom-centre | |
-| `windmill_sails` | Four sails | 130×130 | **centre** (hub) | Spun in code. |
-| `chicken` / `chicken_blink` / `chicken_peck` | Hen: standing / eyes closed / head down | 30×32 | bottom-centre | Hop, flip and squash are done in code. |
-| `crate` | Delivery crate | 40×34 | bottom-centre | |
+Priority 1 gives the biggest visual jump: the island ground, farmhouse, market, empty bed and Saqqour's poses.
 
-## Later (procedural for now, no slot yet)
-Pond, falaj channel, palms (sway by skew), clay pots, villagers, sky/clouds, particles (leaf, chip, dust, feather, spark).
-Ask before drawing these, so slots can be added in the same style (palms need trunk + crown as separate parts).
+## What stays procedural (drawn by the game, on purpose)
+- **Contact shadows** under every object, villager, chicken and Saqqour. They stay grounded when things hop or fly.
+- **Motion:** squash-and-stretch on taps, flight arcs for deliveries and harvests, palm sway, windmill spin,
+  scale tilt, saw slide, mine shake, Saqqour's breathing, head tilt, hops and roof-to-roof flights.
+- **Growing crops** in the child's array (rows × columns) and the seed "ghost" shown during a question. These are
+  game state, so they can't be part of the bed art.
+- **Water channels** between the beds, which change with the field size (4 → 6 → 8 beds).
+- **Particles:** leaves, rock chips, sawdust, sparkles, feathers, dust puffs.
+- **Kid-facing UI on the world:** lesson rings, the Next Glow target, need bubbles, floating +coins.
+- **Sea, clouds and distant sandbars** (simple, animated).
 
 ## Rive (optional, not wired yet)
-For Saqqour's richer motion (wing flaps, blinks, emotions), a single `.riv` with a state machine
-(`idle`, `blink`, `wave`, `hop`, `cheer`, `point`; boolean `flying`) is the best next step. Using it needs the Rive
-runtime (≈ 150 KB) added as a Pixi texture source. Until that is done, use the WebP poses above.
+For richer Saqqour motion (wing flaps, blinking, emotions), one `.riv` file with a state machine is the next step:
+states idle / blink / wave / hop / cheer / point, plus a `flying` boolean. Wiring it means adding the Rive runtime
+(about 150 KB). Until then, the WebP poses above are used.

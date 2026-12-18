@@ -31,9 +31,9 @@ async def main():
         await pg.evaluate("""(pts)=>{const cv=document.getElementById('cv');const ev=(t,[x,y])=>cv.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerId:2,bubbles:true}));ev('pointerdown',pts[0]);for(const q of pts.slice(1))ev('pointermove',q);ev('pointerup',pts[pts.length-1]);}""", pts)
         await pg.wait_for_timeout(1500); log.append(('after swipe harvest', await st()))
         # feed chicken, fast-forward, collect egg
-        await pg.evaluate(tap, [880, 620]); await pg.wait_for_timeout(600)
+        await pg.evaluate(tap, await pg.evaluate("()=>{const c=window.__slice.world.COOP;return [c.x,c.y-24]}")); await pg.wait_for_timeout(600)
         await pg.evaluate("()=>{window.__slice.S.coop.fedAt-=20000}"); await pg.wait_for_timeout(1200)
-        await pg.evaluate(tap, [880, 620]); await pg.wait_for_timeout(1200)
+        await pg.evaluate(tap, await pg.evaluate("()=>{const c=window.__slice.world.COOP;return [c.x,c.y-24]}")); await pg.wait_for_timeout(1200)
         log.append(('after coop', await st()))
         # deliver every fulfillable order through the English crate prompt
         for _ in range(3):

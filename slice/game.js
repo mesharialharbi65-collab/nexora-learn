@@ -3,7 +3,7 @@
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
 import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
 import { GameShell, REGISTRY } from './shell.js?v=1';
-import * as A from './art.js?v=5';
+import * as A from './art.js?v=6';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
@@ -25,13 +25,14 @@ const TIERS = [
   { n: 'طاحونة حجر', plots: 6, cost: { coins: 70, wheat: 12, egg: 4, iron: 6, wood: 6 }, grow: 0.75 },
   { n: 'سوق عامر', plots: 8, cost: { coins: 120, wheat: 20, egg: 8, iron: 10, wood: 10 }, bonus: 3 }
 ];
-const PERCH = [{ k: 'barn', x: 950, y: 327 }, { k: 'fence', x: 700, y: 404 }, { k: 'mill', x: 438, y: 352 }, { k: 'stall', x: 300, y: 306 }, { k: 'well', x: 765, y: 266 }, { k: 'coop', x: 880, y: 580 }];
+const PERCH = [{ k: 'barn', x: 791, y: 248 }, { k: 'fence', x: 756, y: 634 }, { k: 'mill', x: 446, y: 336 }, { k: 'stall', x: 1057, y: 412 }, { k: 'well', x: 590, y: 229 }, { k: 'coop', x: 960, y: 287 }];
 const perchOK = i => i < S.tier || i >= 4;     // roofs of the storehouse, well and coop are always there
-const MINE = { x: 590, y: 272, s: 0.8 }, SCALEP = { x: 430, y: 690, s: 0.9 }, SAW = { x: 1050, y: 655, s: 0.85 };
+// layout follows the art reference: mine left, windmill back-left, well back, farmhouse back-right, market right, scale front-right, fields centre-left
+const MINE = { x: 150, y: 405, s: 0.8 }, SCALEP = { x: 820, y: 640, s: 0.9 }, SAW = { x: 165, y: 578, s: 0.8 };
 const STATION = { mine: MINE, scale: SCALEP, saw: SAW };
-const BARN = { x: 950, y: 430, s: 0.85 }, COOP = { x: 880, y: 650, s: 0.9 }, WELL = { x: 765, y: 330, s: 0.9 }, STALL = { x: 250, y: 410, s: 0.9 }, MILL = { x: 390, y: 330, s: 0.85 };
-const POND = { x: 720, y: 694, rx: 56, ry: 17 };
-const VILL = [{ x: 170, y: 520, n: 'أم سعد', c: '#2E7D6B' }, { x: 255, y: 545, n: 'أبو فهد', c: '#B5468B' }, { x: 340, y: 520, n: 'نورة', c: '#3B6FB6' }];
+const BARN = { x: 800, y: 365, s: 0.85 }, COOP = { x: 960, y: 352, s: 0.8 }, WELL = { x: 590, y: 305, s: 0.9 }, STALL = { x: 1010, y: 500, s: 0.9 }, MILL = { x: 400, y: 330, s: 0.85 };
+const POND = null;   // the sea surrounds the island now
+const VILL = [{ x: 925, y: 590, n: 'أم سعد', c: '#2E7D6B' }, { x: 1002, y: 606, n: 'أبو فهد', c: '#B5468B' }, { x: 1075, y: 572, n: 'نورة', c: '#3B6FB6' }];
 const PRICE = { wheat: 4, egg: 6 };                        // Saqqour's market trade fallback (in-game coins only)
 const NAMES = { wheat: 'قمح', egg: 'بيض', coins: 'عملات', iron: 'حديد', wood: 'خشب' };
 const DECO = [{ k: 'flower', n: 'ورد', cost: 3 }, { k: 'palm', n: 'نخلة', cost: 10 }, { k: 'rock', n: 'صخرة', cost: 2 }];
@@ -91,9 +92,10 @@ async function loadGens() {
 }
 
 // ---------- world model ----------
+const PLOT_GAP = 26;   // room for the water channels between beds
 function plotRects(n) {
-  const cols = n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = 2, w = 108, h = 76, g = 18, tw = cols * w + (cols - 1) * g;
-  const x0 = 575 - tw / 2, y0 = 425, out = [];
+  const cols = n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = 2, w = 100, h = 74, g = PLOT_GAP, tw = cols * w + (cols - 1) * g;
+  const x0 = 455 - tw / 2, y0 = 430, out = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: x0 + c * (w + g), y: y0 + r * (h + g), w, h });
   return out.slice(0, n);
 }
@@ -113,11 +115,12 @@ function tickState(now) {
 }
 // seeded scenery
 const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
-const SCN = { palms: [[120, 545, 0.9], [1085, 525, 1], [700, 248, 0.7], [1010, 300, 0.7], [140, 375, 0.65]], bushes: [], rocks: [], tufts: [] };
-for (let i = 0; i < 70; i++) { const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.92, x = ISL.cx + Math.cos(a) * ISL.rx * r, y = ISL.cy + Math.sin(a) * ISL.ry * r; if (Math.abs(x - 575) < 170 && Math.abs(y - 470) < 90) continue; SCN.tufts.push([x, y]); }
-for (const [x, y] of [[300, 690], [1125, 585], [180, 640], [470, 300], [860, 300]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
-SCN.pots = [[648, 706, 0.8, 1], [796, 686, 0.7, 0], [1038, 446, 0.75, 1], [340, 430, 0.7, 0]];
-for (const [x, y] of [[520, 712], [760, 600], [1100, 470], [100, 460], [650, 330]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
+const SCN = { palms: [[92, 470, 0.8], [690, 255, 0.72], [905, 262, 0.72], [1108, 430, 0.82], [1062, 318, 0.68], [318, 298, 0.7]], bushes: [], rocks: [], tufts: [] };
+for (let i = 0; i < 70; i++) { const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.92, x = ISL.cx + Math.cos(a) * ISL.rx * r, y = ISL.cy + Math.sin(a) * ISL.ry * r; if ((x > 180 && x < 730 && y > 395 && y < 650) || Math.abs(x - 760) < 26 || (y > 505 && y < 540 && x > 740 && x < 960)) continue; SCN.tufts.push([x, y]); }
+for (const [x, y] of [[255, 300], [515, 292], [1110, 560], [575, 700], [885, 678]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
+SCN.pots = [[628, 318, 0.6, 1], [540, 712, 0.7, 1], [676, 706, 0.65, 0], [880, 380, 0.6, 1]];
+SCN.fences = [[598, 670, 672, 664], [724, 658, 786, 650], [390, 708, 470, 712]];   // the low fence at the island's front (Saqqour likes to sit on it)
+for (const [x, y] of [[110, 610], [1118, 520], [720, 712], [330, 700], [960, 648]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
 const chick = { x: COOP.x - 30, y: COOP.y + 34, vx: 18, flip: false, peckAt: 2, peck: 0, blinkAt: 1.5, jump: 0 };
 const saqLife = { blinkAt: 2.5, blink: 0, tilt: 0, tiltTo: 0, tiltAt: 4, hopAt: 14, moveAt: 40, fly: null };
 
@@ -234,26 +237,27 @@ function sceneItems(now, t) {
     D.push({ z: ay, d2: () => wob('plot' + i, ax, ay, now, () => A.plot(cx, p, t, SWAY, gh)),
       px: V => { V.shadow('plot' + i, ax, ay + 3, p.w * 0.54, 8, 0.16); V.obj('plot' + i, 'objs', key, [-p.w / 2 - 10, -p.h - 46, p.w / 2 + 10, 10], c => A.plot(c, { ...p, x: -p.w / 2, y: -p.h }, sway / 6, SWAY, gh), { x: ax, y: ay, sx: 1 + w, sy: 1 - w, z: ay }); } });
   });
-  // the falaj runs along the back of the field and is fed from the well
-  { const y = fb.y0 - 30, x0 = fb.x0 - 6, x1 = Math.max(fb.x1 + 6, WELL.x - 4), bx = null, q = RM ? 0 : Math.floor(t * 10);
-    D.push({ z: y - 30, d2: () => A.falaj(cx, x0, x1, y, t, RM, bx),
-      px: V => V.obj('falaj', 'objs', `falaj:${x0}:${x1}:${q}`, [x0 - fb.cx - 4, -14, x1 - fb.cx + 4, 14], c => A.falaj(c, x0 - fb.cx, x1 - fb.cx, 0, q / 10, RM, bx), { x: fb.cx, y, z: y - 30 }) }); }
+  // water channels: from the well down to the field, along its back, and between the beds (the reference's irrigation cross)
+  { const segs = canalSegs(), q = RM ? 0 : Math.floor(t * 10), y0 = fb.y0;
+    D.push({ z: y0 + 6, d2: () => segs.forEach(p => A.canal(cx, p, t, RM)),
+      px: V => V.obj('canal', 'objs', `canal:${fb.x0}:${fb.x1}:${q}`, [fb.x0 - 30, WELL.y - 10, Math.max(fb.x1, WELL.x) + 30, fb.y1 + 10], c => segs.forEach(p => A.canal(c, p, q / 10, RM)), { x: 0, y: 0, z: y0 + 6 }) }); }
+  SCN.fences.forEach(([a, b, c2, d], i) => D.push({ z: Math.max(b, d), d2: () => A.fence(cx, a, b, c2, d), px: V => V.obj('ffence' + i, 'objs', 'ffence' + i, [Math.min(a, c2) - 8, Math.min(b, d) - 30, Math.max(a, c2) + 8, Math.max(b, d) + 4], c => A.fence(c, a, b, c2, d), { x: 0, y: 0, z: Math.max(b, d) }) }));
   if (S.tier >= 2) {
     D.push({ z: fb.y0, d2: () => A.fence(cx, fb.x0, fb.y0, fb.x1, fb.y0), px: V => V.obj('fenceB', 'objs', `fb:${fb.x0}`, [fb.x0 - fb.cx - 4, -26, fb.x1 - fb.cx + 4, 4], c => A.fence(c, fb.x0 - fb.cx, 0, fb.x1 - fb.cx, 0), { x: fb.cx, y: fb.y0, z: fb.y0 }) });
     const fy = fb.y1 + 6;
     D.push({ z: fy, d2: () => { A.fence(cx, fb.x0, fy, fb.cx - 40, fy); A.fence(cx, fb.cx + 40, fy, fb.x1, fy); },
       px: V => V.obj('fenceF', 'objs', `ff:${fb.x0}`, [fb.x0 - fb.cx - 4, -26, fb.x1 - fb.cx + 4, 4], c => { A.fence(c, fb.x0 - fb.cx, 0, -40, 0); A.fence(c, 40, 0, fb.x1 - fb.cx, 0); }, { x: fb.cx, y: fy, z: fy }) });
   }
-  { const P = POND, q = RM ? 0 : Math.floor(t * 12), sp = kickK('pond', now, 900);
+  if (POND) { const P = POND, q = RM ? 0 : Math.floor(t * 12), sp = kickK('pond', now, 900);
     D.push({ z: P.y - P.ry, d2: () => A.pond(cx, P.x, P.y, P.rx, P.ry, t, RM, sp),
       px: V => V.obj('pond', 'objs', `pond:${q}:${Math.round(sp * 10)}`, [-P.rx - 14, -P.ry - 40, P.rx + 14, P.ry + 12], c => A.pond(c, 0, 0, P.rx, P.ry, q / 12, RM, sp), { x: P.x, y: P.y, z: P.y - P.ry }) }); }
   SCN.pots.forEach(([x, y, s2, sp], i) => D.push({ z: y, d2: () => A.pot(cx, x, y, s2, sp), px: sprite('pot' + i, 'pot', [-22 * s2, -54 * s2, 22 * s2, 4], c => A.pot(c, 0, 0, s2, sp), { x, y }, [x, y + 1, 14 * s2, 4 * s2, 0.2]) }));
   // the storehouse (المخزن) and the coop
   { const w = wobW('barn', now), sq = fx.squash.barn, lq = S.tier >= 3 && !RM ? Math.floor(t * 6) % 12 : 0;
     D.push({ z: BARN.y, d2: () => wob('barn', BARN.x, BARN.y, now, () => A.barn(cx, BARN.x, BARN.y, BARN.s, sq, S.tier, t)),
-      px: sprite('barn', `barn:${S.tier}:${lq}`, [-104, -152, 104, 10], c => A.barn(c, 0, 0, BARN.s, 0, S.tier, lq / 6), { x: BARN.x, y: BARN.y, sx: (1 + w) * (1 + sq * 0.05), sy: (1 - w) * (1 - sq * 0.06) }, [BARN.x, BARN.y + 4, 96 * BARN.s, 20 * BARN.s, 0.24]) }); }
+      px: sprite('barn', `barn:${S.tier}:${lq}`, [-110, -160, 112, 14], c => A.barn(c, 0, 0, BARN.s, 0, S.tier, lq / 6), { x: BARN.x, y: BARN.y, sx: (1 + w) * (1 + sq * 0.05), sy: (1 - w) * (1 - sq * 0.06) }, [BARN.x, BARN.y + 4, 104 * BARN.s, 22 * BARN.s, 0.24]) }); }
   { const w = wobW('coop', now); D.push({ z: COOP.y, d2: () => wob('coop', COOP.x, COOP.y, now, () => A.coop(cx, COOP.x, COOP.y, COOP.s)),
-      px: sprite('coop', 'coop', [-68, -92, 68, 36], c => A.coop(c, 0, 0, COOP.s), { x: COOP.x, y: COOP.y, sx: 1 + w, sy: 1 - w }, [COOP.x, COOP.y + 4, 64 * COOP.s, 14 * COOP.s, 0.22]) }); }
+      px: sprite('coop', 'coop', [-40, -70, 40, 8], c => A.coop(c, 0, 0, COOP.s), { x: COOP.x, y: COOP.y, sx: 1 + w, sy: 1 - w }, [COOP.x, COOP.y + 4, 52 * COOP.s, 12 * COOP.s, 0.22]) }); }
   { const st = { peck: chick.peck, blink: chick.blink > 0, jump: chick.jump }, happy = happyChick();
     const hop = (happy ? Math.abs(Math.sin(t * 8)) * 6 : 0) + (chick.jump > 0 ? Math.sin(chick.jump * Math.PI) * 16 : 0), jq = chick.jump > 0.85 ? (1 - chick.jump) * 1.2 : 0;
     D.push({ z: chick.y, d2: () => A.chicken(cx, chick.x, chick.y, 1.15, t, happy, chick.flip, st),
@@ -262,17 +266,17 @@ function sceneItems(now, t) {
   if (S.coop.egg) D.push({ z: COOP.y + 1, d2: () => A.icon(cx, 'egg', COOP.x + 34, COOP.y - 6, 1.2), px: V => V.inst('egg', 'objs', 'icon:egg:1.2', [-14, -16, 14, 16], c => A.icon(c, 'egg', 0, 0, 1.2), { x: COOP.x + 34, y: COOP.y - 6, z: COOP.y + 1 }) });
   { const w = wobW('well', now), q = RM ? 0 : Math.floor(t * 10) % 20;
     D.push({ z: WELL.y, d2: () => wob('well', WELL.x, WELL.y, now, () => A.well(cx, WELL.x, WELL.y, WELL.s, t, RM)),
-      px: sprite('well', `well:${q}`, [-40, -84, 40, 12], c => A.well(c, 0, 0, WELL.s, q / 10, RM), { x: WELL.x, y: WELL.y, sx: 1 + w, sy: 1 - w }, [WELL.x, WELL.y + 4, 36 * WELL.s, 9 * WELL.s, 0.22]) }); }
+      px: sprite('well', `well:${q}`, [-40, -90, 40, 12], c => A.well(c, 0, 0, WELL.s, q / 10, RM), { x: WELL.x, y: WELL.y, sx: 1 + w, sy: 1 - w }, [WELL.x, WELL.y + 4, 36 * WELL.s, 9 * WELL.s, 0.22]) }); }
   // the three stations: static body + moving parts as their own sprites
   { const w = wobW('mine', now), k = RM ? 0 : kickK('mine', now, 600), jx = k > 0 ? Math.sin(k * 60) * 3 * k : 0;
     D.push({ z: MINE.y, d2: () => wob('mine', MINE.x, MINE.y, now, () => A.mine(cx, MINE.x, MINE.y, MINE.s, t, k)),
-      px: V => { V.shadow('mine', MINE.x, MINE.y + 4, 84 * MINE.s, 16 * MINE.s, 0.24);
-        V.obj('mine', 'objs', 'mine', [-76, -92, 76, 10], c => A.mine(c, 0, 0, MINE.s, 0, 0, 'base'), { x: MINE.x + jx, y: MINE.y, sx: 1 + w, sy: 1 - w });
+      px: V => { V.shadow('mine', MINE.x, MINE.y + 4, 86 * MINE.s, 16 * MINE.s, 0.24);
+        V.obj('mine', 'objs', 'mine', [-72, -92, 72, 26], c => A.mine(c, 0, 0, MINE.s, 0, 0, 'base'), { x: MINE.x + jx, y: MINE.y, sx: 1 + w, sy: 1 - w });
         A.MINE_GLINTS.forEach(([a, b, ph], gi) => { const g = Math.max(0, Math.sin(t * 2 + ph)); V.inst('glint' + gi, 'objs', 'glint', [-10, -10, 10, 10], c => A.sparkle(c, 0, 0, 8, 1, '#E8F1FA'), { x: MINE.x + jx + a * MINE.s, y: MINE.y + b * MINE.s, sx: (3 + g * 5 * MINE.s) / 8, sy: (3 + g * 5 * MINE.s) / 8, alpha: 0.35 + 0.65 * g, z: MINE.y + 0.5 }); }); } }); }
   { const w = wobW('scale', now), sk = kickK('scale', now, 1100), tilt = RM ? 0 : Math.sin(t * 1.5) * 0.06 + Math.sin(sk * 22) * sk * 0.22, s2 = SCALEP.s;
     D.push({ z: SCALEP.y, d2: () => wob('scale', SCALEP.x, SCALEP.y, now, () => A.scale(cx, SCALEP.x, SCALEP.y, s2, tilt, sk)),
       px: V => { V.shadow('scale', SCALEP.x, SCALEP.y + 4, 62 * s2, 12 * s2, 0.22);
-        V.obj('scale', 'objs', 'scale', [-32, -66, 32, 10], c => A.scale(c, 0, 0, s2, 0, 0, 'base'), { x: SCALEP.x, y: SCALEP.y, sx: 1 + w, sy: 1 - w });
+        V.obj('scale', 'objs', 'scale', [-40, -68, 40, 10], c => A.scale(c, 0, 0, s2, 0, 0, 'base'), { x: SCALEP.x, y: SCALEP.y, sx: 1 + w, sy: 1 - w });
         V.obj('beam', 'objs', `beam:${sk > 0 ? Math.round(sk * 8) : 0}`, [-76, -40, 76, 40], c => A.scale(c, 0, 0, s2, 0, sk > 0 ? Math.round(sk * 8) / 8 : 0, 'beam'), { x: SCALEP.x, y: SCALEP.y - 66 * s2 * (1 - w), rot: tilt, sx: 1 + w, sy: 1 - w, z: SCALEP.y + 0.5 }); } }); }
   { const w = wobW('saw', now), k = RM ? 0 : kickK('saw', now, 900), slide = k > 0 ? Math.sin(k * 26) * 16 * k : 0, s2 = SAW.s, wd = Math.min(4, S.inv.wood || 0);
     D.push({ z: SAW.y, d2: () => wob('saw', SAW.x, SAW.y, now, () => A.sawbench(cx, SAW.x, SAW.y, s2, t, S.inv.wood, k)),
@@ -282,15 +286,15 @@ function sceneItems(now, t) {
   // سوق الديرة
   { const w = wobW('stall', now);
     D.push({ z: STALL.y, d2: () => wob('stall', STALL.x, STALL.y, now, () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier)),
-      px: sprite('stall', `stall:${S.tier}`, [-96, -126, 100, 32], c => A.stall(c, 0, 0, STALL.s, S.tier), { x: STALL.x, y: STALL.y, sx: 1 + w, sy: 1 - w }, [STALL.x, STALL.y + 4, 84 * STALL.s, 16 * STALL.s, 0.22]) }); }
+      px: sprite('stall', `stall:${S.tier}`, [-122, -104, 122, 14], c => A.stall(c, 0, 0, STALL.s, S.tier), { x: STALL.x, y: STALL.y, sx: 1 + w, sy: 1 - w }, [STALL.x, STALL.y + 4, 110 * STALL.s, 18 * STALL.s, 0.22]) }); }
   if (S.tier >= 3) { const w = wobW('mill', now);
     D.push({ z: MILL.y, d2: () => wob('mill', MILL.x, MILL.y, now, () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM)),
       px: V => { V.shadow('mill', MILL.x, MILL.y + 4, 42 * MILL.s, 10 * MILL.s, 0.22);
-        V.obj('mill', 'objs', 'mill', [-32, -124, 32, 8], c => A.windmill(c, 0, 0, MILL.s, 0, true, 'body'), { x: MILL.x, y: MILL.y, sx: 1 + w, sy: 1 - w });
-        V.obj('sails', 'objs', 'sails', [-64, -64, 64, 64], c => A.windmill(c, 0, 0, MILL.s, 0, true, 'sails'), { x: MILL.x, y: MILL.y - 112 * MILL.s * (1 - w), rot: RM ? 0.3 : t * 0.9, z: MILL.y + 0.5 }); } }); }
+        V.obj('mill', 'objs', 'mill', [-34, -150, 34, 8], c => A.windmill(c, 0, 0, MILL.s, 0, true, 'body'), { x: MILL.x, y: MILL.y, sx: 1 + w, sy: 1 - w });
+        V.obj('sails', 'objs', 'sails', [-70, -70, 70, 70], c => A.windmill(c, 0, 0, MILL.s, 0, true, 'sails'), { x: MILL.x, y: MILL.y - 118 * MILL.s * (1 - w), rot: RM ? 0.3 : t * 0.9, z: MILL.y + 0.5 }); } }); }
   if (S.tier >= 4) { const q = RM ? 0 : Math.floor(t * 6) % 12;
-    D.push({ z: STALL.y - 120, d2: () => A.bunting(cx, STALL.x - 80, STALL.y - 112, STALL.x + 230, STALL.y - 160, t),
-      px: V => V.obj('bunting', 'objs', 'bunt:' + q, [-86, -172, 236, -78], c => A.bunting(c, -80, -112, 230, -160, q / 6), { x: STALL.x, y: STALL.y, z: STALL.y - 120 }) }); }
+    D.push({ z: STALL.y - 120, d2: () => A.bunting(cx, STALL.x - 100, STALL.y - 104, STALL.x + 100, STALL.y - 104, t),
+      px: V => V.obj('bunting', 'objs', 'bunt:' + q, [-106, -112, 106, -60], c => A.bunting(c, -100, -104, 100, -104, q / 6), { x: STALL.x, y: STALL.y, z: STALL.y - 120 }) }); }
   // palms sway by skewing the whole tree from its base (no re-draw); a tap shakes the crown
   SCN.palms.forEach(([x, y, s2], i) => { const k = RM ? 0 : kickK('palm' + i, now, 900);
     D.push({ z: y, d2: () => A.palm(cx, x, y, s2, t, SWAY, k),
@@ -326,7 +330,7 @@ function draw2d(now, t) {
   for (let i = 0; i < 5; i++) A.cloud(cx, ((i * 260 + drift * (0.6 + i * 0.15)) % (cssW + 300)) - 150, 40 + i * 37 % 120, 0.7 + (i % 3) * 0.2, 0.85);
   cx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.ox, dpr * cam.oy);
   groundOn(cx);
-  for (const [x, y] of SCN.tufts) A.grassTuft(cx, x, y, t, SWAY);
+  if (!A.hasImg('island')) for (const [x, y] of SCN.tufts) A.grassTuft(cx, x, y, t, SWAY);
   if (!RM) { cx.save(); cx.globalAlpha = 0.07; cx.fillStyle = '#123'; for (let i = 0; i < 2; i++) { const x = ((t * 14 + i * 600) % 1500) - 150; cx.beginPath(); cx.ellipse(x, 380 + i * 180, 150, 40, 0, 0, 7); cx.fill(); } cx.restore(); }
   for (const r of ringList()) A.ring(cx, r.x, r.y, r.r, r.state, t);
   if (glow) A.glowTarget(cx, glow.x, glow.y, glow.r, t);
@@ -338,12 +342,20 @@ function draw2d(now, t) {
   const gold = goldOf(phase);
   if (gold > 0) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = `rgba(255,150,60,${0.1 * gold})`; cx.fillRect(0, 0, cssW, cssH); }
 }
+const PATHS = fb => [
+  [[640, 722], [762, 600], [762, 452], [BARN.x - 8, BARN.y + 10]],                       // front gate → farmhouse door
+  [[762, 522], [870, 525], [950, 540]],                                                  // → market
+  [[762, 452], [Math.max(fb.x1, 600) + 14, 384], [fb.x0, 384], [MINE.x + 40, MINE.y + 10]], // behind the field → mine
+  [[BARN.x + 60, BARN.y + 6], [COOP.x - 10, COOP.y + 10]]                                // → hen house
+];
+// painted island ground (art slot "island"): covers this world rectangle; when present it replaces the procedural
+// island, cliff, shore and cobblestone paths (fields, canals, buildings and everything else still draw on top)
+const GROUND_RECT = [30, 190, 1140, 640];
 function groundOn(c) {
+  if (A.hasImg('island')) { A.drawGround(c, GROUND_RECT); return; }
   A.island(c, ISL.cx, ISL.cy, ISL.rx, ISL.ry);
   const fb = fieldBox();
-  c.save(); c.strokeStyle = '#E9CF97'; c.lineWidth = 26; c.lineCap = 'round'; c.globalAlpha = 0.8;
-  c.beginPath(); c.moveTo(VILL[1].x, VILL[1].y + 30); c.quadraticCurveTo(560, 640, BARN.x - 40, BARN.y + 20); c.moveTo(fb.cx + 20, fb.y1 + 10); c.lineTo(fb.cx + 20, 640); c.moveTo(BARN.x - 30, BARN.y + 20); c.lineTo(COOP.x, COOP.y - 10); c.stroke();
-  c.strokeStyle = 'rgba(255,245,220,.5)'; c.lineWidth = 3; c.setLineDash([2, 14]); c.stroke(); c.restore();
+  for (const p of PATHS(fb)) A.cobble(c, p, 30);
 }
 function ringList() {
   const fb = fieldBox();
@@ -353,6 +365,15 @@ function ringList() {
 }
 // ---------- PixiJS renderer ----------
 const PART_BOX = [-12, -12, 12, 12];
+function canalSegs() {
+  const P = S.plots, fb = fieldBox(), top = Math.min(...P.map(p => p.y)) - 12, bot = Math.max(...P.map(p => p.y + p.h)) + 2;
+  const xs = [...new Set(P.map(p => p.x))].sort((a, b) => a - b), rowsY = [...new Set(P.map(p => p.y))].sort((a, b) => a - b);
+  const segs = [[[WELL.x, WELL.y + 8], [WELL.x, top], [xs[0] - 6, top]]];
+  if (WELL.x < xs[xs.length - 1] + 106) segs.push([[WELL.x, top], [xs[xs.length - 1] + 106, top]]);
+  for (let k = 1; k < xs.length; k++) { const gx = xs[k] - PLOT_GAP / 2; segs.push([[gx, top], [gx, bot]]); }
+  for (let k = 1; k < rowsY.length; k++) { const gy = rowsY[k] - PLOT_GAP / 2; segs.push([[xs[0] - 6, gy], [xs[xs.length - 1] + 106, gy]]); }
+  return segs;
+}
 // ---------- renderer choice: PixiJS (WebGL) first; Canvas 2D when asked (?renderer=2d), when WebGL is missing, or on any failure ----------
 async function pickRenderer() {
   const want = new URLSearchParams(location.search).get('renderer');
@@ -386,8 +407,8 @@ function drawPixi(now, t) {
   for (let i = 0; i < 5; i++) { const s2 = 0.7 + (i % 3) * 0.2; V.inst('cloud' + i, 'bg', 'cloud:' + s2, [-72 * s2, -36 * s2, 72 * s2, 36 * s2], c => A.cloud(c, 0, 0, s2, 0.85), { x: ((i * 260 + drift * (0.6 + i * 0.15)) % (cssW + 300)) - 150, y: 40 + i * 37 % 120 }); }
   // the island ground (baked once per field size), swaying grass tufts, drifting cloud shadows
   const fb = fieldBox();
-  V.obj('ground', 'ground', `ground:${fb.x0}:${fb.x1}`, [40, 190, 1160, 880], c => groundOn(c), { x: 0, y: 0, z: 0 });
-  SCN.tufts.forEach(([x, y], i) => V.inst('tuft' + i, 'ground', 'tuft', [-10, -14, 10, 2], c => A.grassTuft(c, 0, 0, 0, 0), { x, y, skx: -Math.sin(t * 2 + x * 0.05) * 2 * SWAY / 12 }));
+  V.obj('ground', 'ground', `ground:${fb.x0}:${fb.x1}:${A.hasImg('island') ? 'art' : 'p'}`, [20, 180, 1180, 880], c => groundOn(c), { x: 0, y: 0, z: 0 });
+  if (!A.hasImg('island')) SCN.tufts.forEach(([x, y], i) => V.inst('tuft' + i, 'ground', 'tuft', [-10, -14, 10, 2], c => A.grassTuft(c, 0, 0, 0, 0), { x, y, skx: -Math.sin(t * 2 + x * 0.05) * 2 * SWAY / 12 }));
   if (!RM) for (let i = 0; i < 2; i++) V.inst('cshadow' + i, 'ground', 'cshadow', [-150, -40, 150, 40], c => { c.fillStyle = '#123'; c.beginPath(); c.ellipse(0, 0, 150, 40, 0, 0, 7); c.fill(); }, { x: ((t * 14 + i * 600) % 1500) - 150, y: 380 + i * 180, alpha: 0.07 });
   // kid-facing rings + the Next Glow target
   for (const r of ringList()) { const pulse = r.state === 'glow' ? 0.55 + 0.45 * Math.sin(t * 3) : 1;
@@ -495,7 +516,7 @@ function tap(w) {
   for (let i = 0; i < VILL.length; i++) if (S.orders[i] && near(w, VILL[i], 34, 110)) { squash('vill' + i); return showOrder(i); }
   if (near(w, BARN, 95, 150)) { fx.squash.barn = 1; squash('barn'); sfx('tap.pop'); return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب`); }
   if (near(w, WELL, 40, 70)) { squash('well'); puff(WELL.x, WELL.y - 16); sfx('pond.splash'); return; }
-  if (((w.x - POND.x) / (POND.rx + 8)) ** 2 + ((w.y - POND.y) / (POND.ry + 8)) ** 2 < 1) { kick('pond'); burst('dust', w.x, w.y, 0); sfx('pond.splash'); buzz(8); return; }
+  if (POND && ((w.x - POND.x) / (POND.rx + 8)) ** 2 + ((w.y - POND.y) / (POND.ry + 8)) ** 2 < 1) { kick('pond'); burst('dust', w.x, w.y, 0); sfx('pond.splash'); buzz(8); return; }
   for (let i = 0; i < SCN.palms.length; i++) { const [x, y, s2] = SCN.palms[i]; if (Math.hypot(w.x - x, (w.y - (y - 100 * s2)) * 1.3) < 60 * s2 || (Math.abs(w.x - x) < 14 && w.y < y && w.y > y - 100 * s2)) return palmTap(i); }
   if (S.tier >= 3 && near(w, MILL, 40, 150)) { squash('mill'); sfx('tap.pop'); return; }
   if (near(w, STALL, 80, 120)) { squash('stall'); sfx('tap.pop'); for (let i = 0; i < VILL.length; i++) if (S.orders[i]) return showOrder(i); }
