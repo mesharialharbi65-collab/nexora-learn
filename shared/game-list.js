@@ -22,7 +22,7 @@ const I = {
 // every game takes the subject and lesson the player chose (math, science, لغتي or English)
 export const GAMES = [
   {id:'teams', cat:['challenge'], kind:'جماعي', diff:2, mins:'١٠–١٥', href:'teams/', t:'تحدي الفرق', d:'قسّموا أنفسكم فرق على جهاز واحد، كل فريق يجاوب بدوره، واللي يغلط ينسرق سؤاله!', tags:['جماعي','٢–٤ فرق'], icon:I.teams, group:'compete', color:'#0E7C7B'},
-  {id:'race', href:'race/', cat:['challenge'], kind:'جماعي', diff:2, mins:'٥–١٠', t:'سباق الهجن', d:'سباق جماعي برمز غرفة حتى ٣٠ لاعب: كل جواب صح يقدّم ذلولك. كل لاعب من جواله.', tags:['جماعي','سباق'], icon:I.teams, group:'compete', hot:true, color:'#C2410C'},
+  {id:'race', href:'race/', cat:['challenge'], kind:'جماعي', diff:2, mins:'٥–١٠', t:'سباق السرعة', d:'سباق جماعي برمز غرفة حتى ٣٠ لاعب: كل جواب صح يقدّم ذلولك. كل لاعب من جواله.', tags:['جماعي','سباق'], icon:I.teams, group:'compete', hot:true, color:'#C2410C'},
   {id:'quiz', cat:['challenge','speed'], kind:'مسابقة', diff:2, mins:'٣', href:'quiz/', t:'تحدي المعرفة', d:'١٠ أسئلة على الوقت. الأسرع ياخذ نقاط أكثر، واكسر رقمك القياسي.', tags:['فردي','على الوقت'], icon:I.trophy, group:'compete', color:'#14A3A1'},
   {id:'falcon', cat:['adventure'], kind:'مغامرة', diff:2, mins:'٨–١٢', href:'falcon/', en:'falcon-en/', t:'مغامرة الصقر', d:'حرّر مناطق الجزيرة: كل جواب صح هجمة على الوحش.', tags:['مغامرة','معارك'], icon:I.sword, group:'compete', color:'#F08A4B'},
   {id:'runner', cat:['speed','adventure'], kind:'حركة', diff:2, mins:'٥', href:'runner/', t:'الركض السريع', d:'اركض في المسار اللي فيه الجواب الصح واجمع العملات.', tags:['حركة','ثلاثي الأبعاد'], icon:I.run, group:'action', color:'#2EC4F1'},
