@@ -6,7 +6,11 @@ async def run(w,h,tag):
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width':w,'height':h}, device_scale_factor=2, has_touch=w<900, is_mobile=w<900)
         pg = await ctx.new_page(); errs=[]; pg.set_default_timeout(5000)
-        await pg.route('**/*', lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())
+        STUB = "export function createClient(){return{auth:{getSession:async()=>({data:{session:{access_token:'x'}}})},rpc:async(fn,a)=>fn==='lesson_states'?{data:null,error:{message:'x'}}:fn==='village_load'?{data:{state:null,rev:0},error:null}:{data:{ok:true,rev:1},error:null}}}"
+        async def router(r):
+            if 'supabase-js' in r.request.url: return await r.fulfill(body=STUB, content_type='text/javascript')
+            return await (r.continue_() if '127.0.0.1' in r.request.url else r.abort())
+        await pg.route('**/*', router)
         pg.on('pageerror', lambda e: errs.append(str(e)))
         out={}
         # guest with progress
@@ -28,7 +32,7 @@ async def run(w,h,tag):
         await pg.screenshot(path=f'/home/claude/tests/m_{tag}_merge.png')
         await pg.click('#bnGo'); await pg.wait_for_timeout(300)
         out['after_merge'] = await pg.evaluate("()=>[document.querySelector('#banner .bt')&&document.querySelector('#banner .bt').textContent, window.__slice.S.owner]")
-        await pg.wait_for_timeout(3800)
+        await pg.wait_for_timeout(4600)
         out['banner_gone'] = await pg.evaluate("()=>document.getElementById('banner').hidden")
         # map
         await pg.click('#hbMap'); await pg.wait_for_timeout(2500)

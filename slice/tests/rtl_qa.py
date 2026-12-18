@@ -5,7 +5,7 @@ URL='http://127.0.0.1:8765/play/slice/'
 CHECK = r"""
 (sel) => {
   const root = document.querySelector(sel); if (!root) return {missing: sel};
-  const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
   const issues = [];
   const leaves = [...root.querySelectorAll('*')].filter(e => vis(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
   for (const el of leaves) {

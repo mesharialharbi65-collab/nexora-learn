@@ -1,13 +1,15 @@
 // درس ومرح — ديرتي (vertical slice)
 // 1 crop (wheat) · 1 animal (chicken) · 3 villager orders · math + English generators · local save · parent view.
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
-import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=1';
+import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
 import { GameShell, REGISTRY } from './shell.js?v=1';
-import * as A from './art.js?v=2';
-import { openParent } from './parent.js?v=2';
-import { BOARD_GAMES } from './board.js?v=2';
-import { openMap } from './map.js?v=1';
-import { renderBanner } from './sync.js?v=1';
+import * as A from './art.js?v=3';
+import * as AUD from './audio.js?v=1';
+import { openParent } from './parent.js?v=3';
+import { BOARD_GAMES } from './board.js?v=3';
+import { openMap } from './map.js?v=2';
+import { createSync } from './sync.js?v=3';
+import { syncRule } from './mastery.js?v=1';
 
 // ---------- config ----------
 const W = 1200, H = 820;
@@ -38,12 +40,9 @@ const dayKey = (d = Date.now()) => new Date(d + 3 * 36e5).toISOString().slice(0,
 
 // ---------- save (localStorage) + backend-ready sync hook ----------
 const KEY = 'dm_slice_v1';
-export const Sync = {
-  // BACKEND HOOK: when a parent account is signed in (localStorage dm_kid + Supabase session),
-  // POST the state to an edge function `village` exactly like /play/farm does (server-validated actions).
-  push(state) { /* phase 2: guest → parent account sync */ },
-  pull() { return null; }
-};
+// cloud backup for a signed-in child: sync.js (banner + loop) → cloud.js (RPC village_load / village_save)
+let SYNC = null;
+export const Sync = { push() { if (SYNC) SYNC.schedule(); } };
 function fresh() {
   let sel = {}; try { sel = JSON.parse(localStorage.getItem('nx_sel')) || {}; } catch (e) {}
   const S = { v: 1, grade: /^(k1|p[1-6]|m[1-3])$/.test(sel.grade) ? sel.grade : 'p3', coins: 20, stars: 0, xp: 0, inv: { wheat: 2, egg: 0, iron: 0, wood: 0 }, cap: 30, tier: 1, perch: 0,
@@ -56,13 +55,25 @@ let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!S || S.v !== 1) S = fresh();
 S.inv.iron = S.inv.iron || 0; S.inv.wood = S.inv.wood || 0;
 let saveT = 0;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { S.qe = QE.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} Sync.push(S); }, 300); }
+let replacing = false;   // a cloud copy is being applied: nothing from this page may overwrite it
+function save(localOnly) {
+  if (replacing) return;
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    S.qe = QE.state();
+    if (!localOnly && S.sync && S.sync.on) S.sync.dirty = true;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    if (!localOnly) Sync.push();
+  }, 300);
+}
+// the cloud copy won: store it and restart cleanly on it
+function replaceS(next) { replacing = true; clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) {} location.reload(); }
 
 // ---------- audio (existing site engine; the slice still works silently offline) ----------
 let V = null, AU = null;
 import('/play/shared/voice.js?v=25').then(m => { V = m; V.init('/play/audio'); }).catch(() => {});
-import('/play/shared/nx-audio.js?v=25').then(m => { AU = m; }).catch(() => {});
-const sfx = n => { try { AU && AU[n] && AU[n](); } catch (e) {} };   // AUDIO SLOT: swap for final sound set
+import('/play/shared/nx-audio.js?v=25').then(m => { AU = m; AUD.initAudio(m); }).catch(() => {});
+const sfx = n => AUD.sfx(n);   // named sound slots: audio.js (final files plug in there)
 const say = segs => { try { V && V.play(segs); } catch (e) {} };
 
 // ---------- engine ----------
@@ -70,7 +81,7 @@ let QE;
 async function loadGens() {
   const files = ['gen/math-arrays.json', 'gen/en-plural.json', 'gen/math-mine.json', 'gen/math-balance-add.json', 'gen/math-balance-mul.json', 'gen/math-saw.json', 'gen/en-saw.json'];
   const gens = await Promise.all(files.map(f => fetch(f).then(r => r.json())));
-  QE = new QuestionEngine(gens, S.qe);
+  QE = new QuestionEngine(gens, S.qe, Math.random().toString(36).slice(2, 10));
 }
 
 // ---------- world model ----------
@@ -140,7 +151,7 @@ function elWorld(el) { const r = el.getBoundingClientRect(), s = stage.getBoundi
 const fx = { flights: [], puffs: [], pops: [], squash: { barn: 0 }, saqHop: 0, saqPose: 'idle', poseT: 0 };
 function fly(kind, from, to, n = 1, onLand) {
   for (let i = 0; i < n; i++) fx.flights.push({ kind, from, to, t0: performance.now() + i * 110, dur: RM ? 200 : 650 + Math.random() * 150, onLand: i === n - 1 ? onLand : null, h: 90 + Math.random() * 60 });
-  if (!RM) sfx('sfxWhoosh');
+  if (!RM) sfx('whoosh');
 }
 const puff = (x, y) => fx.puffs.push({ x, y, t0: performance.now() });
 const pop = (x, y, txt, kind) => fx.pops.push({ x, y, txt, kind, t0: performance.now() });
@@ -288,11 +299,11 @@ function openPrompt(q, opt, api) {
       if (done || b.classList.contains('soft')) return;
       tries++;
       if (i === q.answer) {
-        done = true; b.classList.add('ok'); sfx('sfxSuccess');
+        done = true; b.classList.add('ok'); sfx((opt.snd || 'plant') + '.ok');
         api.answer(q, true, tries); QE.record(q, true, tries); countAnswer(tries === 1);
         setTimeout(() => { closePrompt(); api.complete({ ok: tries === 1, tries, q }); }, RM ? 150 : 550);
       } else {
-        b.classList.add('soft'); sfx('sfxPop');   // gentle: no buzzer, no "wrong" screen
+        b.classList.add('soft'); sfx('wrong.soft');   // gentle: no buzzer, no "wrong" screen
         api.answer(q, false, tries);
         if (tries === 1) { api.hint(q); hint(q.hint); cheer('point'); }
         else { hint(`شوف معي: الجواب «${q.right}». اضغطه وكمّل — وبيرجع لك سؤال مثله بعدين.`); [...O.children][q.answer].classList.add('show'); }
@@ -327,14 +338,14 @@ $('pSay').onclick = () => { if (promptAPI) { $('pSay').classList.add('on'); say(
 addEventListener('keydown', e => { if (e.key === 'Escape' && promptAPI) promptAPI.cancel(); });
 
 // an inline mini-game = GameShell + the prompt
-function play({ id, gen, rush, title, icon, anchor, onQ }) {
+function play({ id, gen, rush, title, icon, anchor, onQ, snd }) {
   const shell = new GameShell({
     id,
     onStart(ctx, api) {
       const q = QE.next({ gen, grade: S.grade, exam: S.settings.exam, rush });
       if (q.source === 'sandbox' && !S.sandbox) { S.sandbox = true; toast('خلّصت أسئلة هالمرحلة! زيّن ديرتك، وولي أمرك يقدر يفتح حزم جديدة'); }
       onQ && onQ(q);
-      openPrompt(q, { title, icon, anchor }, api);
+      sfx(snd + '.open'); openPrompt(q, { title, icon, anchor, snd }, api);
     }
   });
   return shell.start({ grade: S.grade });
@@ -344,7 +355,7 @@ function play({ id, gen, rush, title, icon, anchor, onQ }) {
 const SV = { seed: '<svg viewBox="0 0 24 24"><path d="M6 20c0-8 4-14 12-16-1 8-6 14-12 16z" fill="#9BD27A"/><path d="M6 20c3-5 6-8 10-11"/></svg>', crate: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2" fill="#E0A458"/><path d="M3 12h18M8 15h8"/></svg>' };
 async function plant(p) {
   const i = S.plots.indexOf(p);
-  const r = await play({ id: 'patchwork', gen: 'math.mul.arrays', title: 'كيس البذور', icon: SV.seed, anchor: (() => { const fb = fieldBox(); return { x: fb.x0, y: fb.y0 - 30, w: fb.x1 - fb.x0, h: fb.y1 - fb.y0 + 30 }; })(),
+  const r = await play({ id: 'patchwork', gen: 'math.mul.arrays', snd: 'plant', title: 'كيس البذور', icon: SV.seed, anchor: (() => { const fb = fieldBox(); return { x: fb.x0, y: fb.y0 - 30, w: fb.x1 - fb.x0, h: fb.y1 - fb.y0 + 30 }; })(),
     onQ: q => { const rr = Math.max(1, Math.min(4, q.render.rows)), cc = Math.max(1, Math.min(6, q.render.cols)); ghost = q.mode === 'inverse' ? { i, rows: rr, pile: Math.min(30, q.render.rows * q.render.cols) } : { i, rows: rr, cols: cc }; p._next = { rows: rr, cols: cc }; } });
   if (r.cancelled) return;
   p.state = 'growing'; p.at = Date.now(); p.dur = S.gold > 0 ? 1000 : growDur(); p.g = 0; Object.assign(p, p._next); delete p._next;
@@ -358,7 +369,7 @@ function harvest(p) {
   p.state = 'empty'; p.g = 0; S.inv.wheat += y; S.xp += 2;
   puff(p.x + p.w / 2, p.y + p.h);
   fly('wheat', { x: p.x + p.w / 2, y: p.y + p.h / 2 }, BARN_IN, y, () => pop(BARN.x, BARN.y - 150, '+' + ar(y), 'wheat'));
-  sfx('sfxCoin'); save(); return y;
+  sfx('harvest'); save(); return y;
 }
 function coopTap() {
   if (S.coop.egg) {
@@ -370,7 +381,7 @@ function coopTap() {
   if (S.coop.fedAt) return toast(`الدجاجة شبعانة، البيضة بعد ${ar(Math.ceil((EGG_MS - (Date.now() - S.coop.fedAt)) / 1000))} ثانية`);
   if (S.inv.wheat < 1) { toast('الدجاجة تبي قمح — احصد أو ازرع أول'); return launchFor('wheat'); }
   S.inv.wheat--; S.coop.fedAt = Date.now();
-  fly('wheat', BARN_IN, { x: COOP.x, y: COOP.y - 20 }, 1, () => sfx('sfxChomp'));
+  fly('wheat', BARN_IN, { x: COOP.x, y: COOP.y - 20 }, 1, () => sfx('chomp'));
   after('feed');
 }
 const invCount = () => S.inv.wheat + S.inv.egg;
@@ -378,7 +389,7 @@ const canFill = o => o && Object.entries(o.need).every(([k, n]) => (S.inv[k] || 
 async function deliver(i) {
   const o = S.orders[i]; if (!o || !canFill(o)) return;
   const v = VILL[i];
-  const r = await play({ id: 'pack', gen: 'en.plural.s_es', rush: o.rush, title: o.rush ? 'طلب مستعجل: ملصق الصندوق' : 'ملصق الصندوق', icon: SV.crate, anchor: { x: v.x - 40, y: v.y - 110, w: 80, h: 120 } });
+  const r = await play({ id: 'pack', gen: 'en.plural.s_es', rush: o.rush, snd: 'crate', title: o.rush ? 'طلب مستعجل: ملصق الصندوق' : 'ملصق الصندوق', icon: SV.crate, anchor: { x: v.x - 40, y: v.y - 110, w: 80, h: 120 } });
   if (r.cancelled) return;
   for (const [k, n] of Object.entries(o.need)) S.inv[k] -= n;
   const coins = o.coins + (S.tier >= 4 ? TIERS[3].bonus : 0);
@@ -421,7 +432,7 @@ async function upgrade() {
   if (miss.length) { showUpgrade(T, miss); return; }
   for (const [k, n] of Object.entries(T.cost)) { if (k === 'coins') S.coins -= n; else S.inv[k] -= n; }
   S.tier++; syncPlots(); S.perch = S.tier - 1; S.cap += 10;
-  sfx('sfxFanfare'); cheer('cheer'); const fb = fieldBox();
+  sfx('upgrade'); cheer('cheer'); const fb = fieldBox();
   for (let k = 0; k < 6; k++) setTimeout(() => puff(fb.x0 + Math.random() * (fb.x1 - fb.x0), fb.y0 + Math.random() * (fb.y1 - fb.y0)), k * 90);
   toast(`ديرتك صارت «${TIERS[S.tier - 1].n}»!`); after('upgrade');
 }
@@ -471,14 +482,15 @@ async function station(key) {
   const pos = STATION[key];
   const ctx = { grade: S.grade, QE, RM, young: YOUNG.includes(S.grade) && S.settings.voice !== false,
     next: gen => { const q = QE.next({ gen, grade: S.grade, exam: S.settings.exam }); if (q.source === 'sandbox' && !S.sandbox) S.sandbox = true; return q; },
-    say, sfx, cheer, icon: k => SUPPLY_ICON[k] || '', flip: () => (S.sawFlip = (S.sawFlip || 0) + 1) };
+    say, sfx, cheer, icon: k => SUPPLY_ICON[k] || '', flip: () => (S.sawFlip = (S.sawFlip || 0) + 1),
+    firstTime: k => { S.seen = S.seen || {}; if (S.seen[k]) return false; S.seen[k] = 1; save(); return true; } };
   let r;
   try { r = await new GameShell(BOARD_GAMES[key]).start(ctx); } finally { boardOpen = false; }
   if (!r || r.cancelled) return;
   const from = { x: pos.x, y: pos.y - 50 };
-  if (key === 'mine') { const n = 3 + (r.ok ? 1 : 0); S.inv.iron += n; fly('iron', from, BARN_IN, 3, () => pop(BARN.x, BARN.y - 150, '+' + ar(n), 'iron')); }
-  if (key === 'saw') { const n = 3 + (r.ok ? 1 : 0); S.inv.wood += n; fly('wood', from, BARN_IN, 3, () => pop(BARN.x, BARN.y - 150, '+' + ar(n), 'wood')); }
-  if (key === 'scale') { const n = 6 + (r.ok ? 2 : 0); fly('coin', from, () => elWorld($('stCoins').offsetParent ? $('stCoins') : $('stStars')), 4, () => { S.coins += n; bump('stCoins'); refreshAll(); save(); }); pop(pos.x, pos.y - 90, '+' + ar(n), 'coin'); }
+  if (key === 'mine') { const n = 3 + (r.ok ? 1 : 0); S.inv.iron += n; fly('iron', from, BARN_IN, 3, () => { sfx('reward.iron'); pop(BARN.x, BARN.y - 150, '+' + ar(n), 'iron'); }); }
+  if (key === 'saw') { const n = 3 + (r.ok ? 1 : 0); S.inv.wood += n; fly('wood', from, BARN_IN, 3, () => { sfx('reward.wood'); pop(BARN.x, BARN.y - 150, '+' + ar(n), 'wood'); }); }
+  if (key === 'scale') { const n = 6 + (r.ok ? 2 : 0); fly('coin', from, () => elWorld($('stCoins').offsetParent ? $('stCoins') : $('stStars')), 4, () => { sfx('reward.coin'); S.coins += n; bump('stCoins'); refreshAll(); save(); }); pop(pos.x, pos.y - 90, '+' + ar(n), 'coin'); }
   reward(r, pos.x, pos.y - 60); after(key);
 }
 
@@ -581,7 +593,7 @@ $('ordTab').onclick = () => { if (!phone()) return; $('orders').classList.contai
 function bump(id) { const e = $(id); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
 let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
 $('hbSaq').onclick = () => { const n = nextGlow(); toast(n.text); if (n.at) focus(n.at.x, n.at.y); cheer('point'); say([{ t: n.text }]); };
-$('hbParent').onclick = () => openParent({ S, QE, MODE_NAMES, save, refresh: refreshAll, grades: GRADES, REGISTRY, reset: () => { localStorage.removeItem(KEY); location.reload(); } });
+$('hbParent').onclick = () => openParent({ S, QE, MODE_NAMES, save, refresh: refreshAll, grades: GRADES, REGISTRY, cloud: () => SYNC && SYNC.status(), reset: () => { localStorage.removeItem(KEY); location.reload(); } });
 
 // grade selector
 $('grade').innerHTML = GRADES.map(([k, n]) => `<option value="${k}" ${k === S.grade ? 'selected' : ''}>${n}</option>`).join('');
@@ -593,9 +605,12 @@ $('grade').onchange = e => { S.grade = e.target.value; try { const s = JSON.pars
   syncPlots();
   for (let i = 0; i < 3; i++) if (S.orders[i] === undefined || S.orders[i] === null) S.orders[i] = newOrder();
   questCheck();
-  const banner = () => renderBanner({ S, save, Sync, onChange: () => requestAnimationFrame(resize) });
-  banner(); addEventListener('storage', banner); document.addEventListener('visibilitychange', () => { if (!document.hidden) banner(); });
-  resize(); refreshAll(); save();
+  SYNC = createSync({ getS: () => S, replaceS, save, toast, onChange: () => requestAnimationFrame(resize) });
+  SYNC.render(); SYNC.pull(); syncRule();
+  if (S.toastOnce) { setTimeout(() => toast(S.toastOnce), 600); delete S.toastOnce; save(true); }
+  addEventListener('storage', e => { if (e.key === 'dm_kid' || /auth-token/.test(e.key || '')) SYNC.render(); });
+  document.addEventListener('visibilitychange', () => { if (replacing) return; if (document.hidden) { clearTimeout(saveT); S.qe = QE.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (x) {} SYNC.push(); } else { SYNC.pull(); SYNC.render(); } });
+  resize(); refreshAll(); save(true);
   if (location.hash === '#map') openIslandMap();
   addEventListener('resize', () => { resize(); if (!$('prompt').hidden && promptAPI) placePrompt(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });

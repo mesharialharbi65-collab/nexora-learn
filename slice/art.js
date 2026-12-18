@@ -6,9 +6,17 @@ export const ASSETS = {
   saqqor_cheer: '/world/a/saqqor_cheer-s.webp',
   saqqor_point: '/world/a/saqqor_point-s.webp',
   saqqor_jump: '/world/a/saqqor_jump-s.webp',
-  barn: null, coop: null, chicken: null, villager1: null, villager2: null, villager3: null,   // ASSET SLOT: final building/character sprites
-  wheat_ripe: null, wheat_sprout: null, plot: null, windmill: null, market: null, crate: null, cloud: null
+  // ===== ASSET SLOTS — the 5 stations. Put a URL (transparent .webp, exported at 2× SIZES) and it replaces the drawing. =====
+  plot: null,       // الحقول: one empty soil plot (plants are still drawn on top, in the child's array)
+  market: null,     // سوق الديرة: the crate stall where orders are delivered
+  mine: null,       // منجم صقّور
+  scale: null,      // ميزان صقّور: base + post only — the beam & pans are drawn on top so they can tilt
+  sawbench: null,   // منشرة صقّور
+  // other slots
+  barn: null, coop: null, chicken: null, windmill: null, crate: null
 };
+// world-unit size of each slot at scale 1 (anchor: bottom-centre). Export art at 2× these pixels.
+export const SIZES = { plot: [108, 76], market: [170, 130], mine: [180, 120], scale: [130, 76], sawbench: [140, 90], barn: [190, 150], coop: [130, 100], windmill: [140, 200], crate: [40, 34] };
 const IMG = {};
 export function loadAssets() {
   return Promise.all(Object.entries(ASSETS).filter(([, u]) => u).map(([k, u]) => new Promise(r => {
@@ -16,6 +24,12 @@ export function loadAssets() {
   })));
 }
 export const hasImg = k => !!IMG[k];
+// draws a final sprite if one was supplied for this slot; returns false so the procedural drawing runs otherwise
+export function sprite(x, key, px, py, s = 1, top = false) {
+  const im = IMG[key]; if (!im) return false;
+  const [w, h] = SIZES[key] || [im.width / 2, im.height / 2];
+  x.drawImage(im, px - w * s / 2, top ? py : py - h * s, w * s, h * s); return true;
+}
 
 export const C = { ink: '#2A1708', grass: '#8CCB5E', grass2: '#76B84B', dirt: '#B9814E', dirt2: '#9C6A3D', sand: '#F3D9A4', cliff: '#C98B52', cliff2: '#A86E3D',
   wheat: '#F2C14E', wheat2: '#D9A12B', sprout: '#5DBB4A', wood: '#B7773F', wood2: '#8E5A2C', roof: '#D9573B', roof2: '#B94430', wall: '#FBE9C8', stone: '#C9C1B4',
@@ -101,9 +115,12 @@ export function rock(x, px, py, s) {
 export function plot(x, p, t, sway, ghost) {
   const { x: px, y: py, w, h } = p;
   shadow(x, px + w / 2, py + h + 3, w * 0.52, 8, 0.14);
-  x.save(); line(x, 3); x.fillStyle = C.dirt; rr(x, px, py, w, h, 12); x.fill(); x.stroke();
-  x.strokeStyle = 'rgba(42,23,8,.18)'; x.lineWidth = 2;
-  for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(px + 8, py + i * h / 4); x.lineTo(px + w - 8, py + i * h / 4); x.stroke(); }
+  x.save();
+  if (!IMG.plot) {
+    line(x, 3); x.fillStyle = C.dirt; rr(x, px, py, w, h, 12); x.fill(); x.stroke();
+    x.strokeStyle = 'rgba(42,23,8,.18)'; x.lineWidth = 2;
+    for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(px + 8, py + i * h / 4); x.lineTo(px + w - 8, py + i * h / 4); x.stroke(); }
+  } else x.drawImage(IMG.plot, px, py, w, h);
   // plants laid out as the array the child planted
   if (p.state !== 'empty') {
     const r = p.rows || 2, c = p.cols || 3, grow = p.state === 'ripe' ? 1 : Math.min(1, p.g || 0);
@@ -179,6 +196,7 @@ export function well(x, px, py, s, t, still) {
 }
 export function stall(x, px, py, s, tier) {
   shadow(x, px, py + 4, 80 * s, 16 * s);
+  if (sprite(x, 'market', px, py, s)) return;
   x.save(); x.translate(px, py); line(x, 3);
   x.fillStyle = C.wood; rr(x, -70 * s, -34 * s, 140 * s, 34 * s, 6); x.fill(); x.stroke();
   x.strokeStyle = C.ink; x.beginPath(); x.moveTo(-62 * s, -34 * s); x.lineTo(-62 * s, -96 * s); x.moveTo(62 * s, -34 * s); x.lineTo(62 * s, -96 * s); x.stroke();
@@ -289,6 +307,7 @@ function mix(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i 
 // ---------- the three new stations ----------
 export function mine(x, px, py, s, t) {
   shadow(x, px, py + 4, 80 * s, 16 * s);
+  if (sprite(x, 'mine', px, py, s)) return;
   x.save(); x.translate(px, py); line(x, 3.5);
   x.fillStyle = '#A9A094'; x.beginPath(); x.moveTo(-80 * s, 0); x.quadraticCurveTo(-70 * s, -70 * s, -20 * s, -88 * s); x.quadraticCurveTo(30 * s, -104 * s, 70 * s, -60 * s); x.quadraticCurveTo(88 * s, -30 * s, 80 * s, 0); x.closePath(); x.fill(); x.stroke();
   x.fillStyle = '#c3bbb0'; x.beginPath(); x.ellipse(-30 * s, -66 * s, 22 * s, 10 * s, -0.3, 0, 7); x.fill();
@@ -301,9 +320,10 @@ export function mine(x, px, py, s, t) {
 }
 export function scale(x, px, py, s, tilt) {
   shadow(x, px, py + 4, 60 * s, 12 * s);
+  const art = sprite(x, 'scale', px, py, s);
   x.save(); x.translate(px, py); line(x, 3);
-  x.fillStyle = C.wood2; rr(x, -26 * s, -8 * s, 52 * s, 10 * s, 4); x.fill(); x.stroke();
-  x.beginPath(); x.moveTo(0, -8 * s); x.lineTo(0, -66 * s); x.stroke();
+  if (!art) { x.fillStyle = C.wood2; rr(x, -26 * s, -8 * s, 52 * s, 10 * s, 4); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(0, -8 * s); x.lineTo(0, -66 * s); x.stroke(); }
   x.translate(0, -66 * s); x.rotate(tilt || 0);
   x.strokeStyle = C.ink; x.lineWidth = 4; x.beginPath(); x.moveTo(-56 * s, 0); x.lineTo(56 * s, 0); x.stroke();
   for (const sx of [-1, 1]) {
@@ -315,6 +335,7 @@ export function scale(x, px, py, s, tilt) {
 }
 export function sawbench(x, px, py, s, t, wood) {
   shadow(x, px, py + 4, 64 * s, 12 * s);
+  if (sprite(x, 'sawbench', px, py, s)) { for (let i = 0; i < Math.min(4, wood || 0); i++) icon(x, 'wood', px - 70 * s + i * 4, py - 6 * s - i * 9 * s, 1.1 * s); return; }
   x.save(); x.translate(px, py); line(x, 3);
   x.strokeStyle = C.wood2; x.lineWidth = 6; x.beginPath(); x.moveTo(-40 * s, 0); x.lineTo(-30 * s, -30 * s); x.moveTo(-20 * s, 0); x.lineTo(-30 * s, -30 * s); x.moveTo(40 * s, 0); x.lineTo(30 * s, -30 * s); x.moveTo(20 * s, 0); x.lineTo(30 * s, -30 * s); x.stroke();
   line(x, 3); x.fillStyle = '#E0B07A'; rr(x, -62 * s, -42 * s, 124 * s, 14 * s, 5); x.fill(); x.stroke();

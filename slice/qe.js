@@ -8,6 +8,7 @@
 // Anti-fatigue: mode cooldown, a 15-item parameter-signature window, spaced re-queue of missed items.
 // Exhaustion fallback (never an "out of questions" screen): curated → generator → SR remix → stretch → sandbox.
 
+import * as M from './mastery.js?v=1';
 export const MODES = ['forward', 'inverse', 'error_spot', 'exam_mirror'];
 export const MODE_NAMES = { forward: 'مباشر', inverse: 'عكسي (المجهول)', error_spot: 'اكتشف الخطأ', exam_mirror: 'مثل الاختبار' };
 const GRADES = ['k1', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'm1', 'm2', 'm3'];
@@ -46,10 +47,11 @@ const fill = (tpl, p) => {
 const value = (spec, p) => /\{/.test(spec) ? fill(spec, p) : evalExpr(spec, p);
 
 export class QuestionEngine {
-  constructor(gens, saved) {
+  constructor(gens, saved, visit) {
+    this.visit = visit || Math.random().toString(36).slice(2, 10);   // one sitting = one visit to ديرتي
     this.g = Object.fromEntries(gens.map(x => [x.id, x]));
     const s = saved || {};
-    this.st = { n: s.n || 0, hist: s.hist || [], lastModes: s.lastModes || [], sr: s.sr || [], stats: s.stats || {}, missed: s.missed || [], curatedDone: s.curatedDone || [] };
+    this.st = { n: s.n || 0, hist: s.hist || [], lastModes: s.lastModes || [], sr: s.sr || [], stats: s.stats || {}, missed: s.missed || [], curatedDone: s.curatedDone || [], tot: s.tot || {} };
   }
   state() { return this.st; }
 
@@ -172,6 +174,10 @@ export class QuestionEngine {
     const sk = this.st.stats[q.gen] = this.st.stats[q.gen] || {};
     const m = sk[q.mode] = sk[q.mode] || { a: 0, c: 0 };
     m.a++; if (ok && tries === 1) m.c++;
+    // totals for the shared mastery rule: answers, first-try right, separate sittings, last answer
+    const T = this.st.tot = this.st.tot || {}, t = T[q.gen] = T[q.gen] || { a: 0, c: 0, sit: [], last: 0 };
+    t.a++; if (ok && tries === 1) t.c++; t.last = Date.now();
+    if (!t.sit.includes(this.visit)) { t.sit.push(this.visit); if (t.sit.length > 12) t.sit.shift(); t.n = (t.n || 0) + 1; }
     const i = this.st.sr.findIndex(x => x.gen === q.gen && JSON.stringify(x.params) === JSON.stringify(q.params));
     if (!ok || tries > 1) {
       const step = i >= 0 ? Math.min(this.st.sr[i].step + 1, SR_STEPS.length - 1) : 0;
@@ -186,15 +192,20 @@ export class QuestionEngine {
     }
   }
 
-  // ---------- mastery: Exam-Ready needs forward + (inverse or error_spot), each ≥4 tries at ≥80% ----------
+  // ---------- mastery: the shared rule (mastery.js ← public.mastery_rule()) — same as every lesson on the site ----------
+  // question types (forward / inverse / error_spot / exam_mirror) stay as a diagnostic for parents, they do not gate readiness
   skill(genId) {
     const s = this.st.stats[genId] || {};
-    const pass = m => s[m] && s[m].a >= 4 && s[m].c / s[m].a >= 0.8;
-    const tot = Object.values(s).reduce((x, m) => ({ a: x.a + m.a, c: x.c + m.c }), { a: 0, c: 0 });
-    const examReady = pass('forward') && (pass('inverse') || pass('error_spot'));
-    const passed = MODES.filter(pass);
-    // 3 kid-facing states: needs practice / glowing (ready to push) / crowned (mastered)
-    const ring = examReady ? 'crowned' : tot.a >= 3 ? 'glow' : 'practice';
-    return { modes: s, total: tot, acc: tot.a ? tot.c / tot.a : 0, passed, examReady, ring, due: this.st.sr.filter(x => x.gen === genId).length };
+    let t = (this.st.tot || {})[genId];
+    if (!t) {   // saves from before the shared rule: rebuild totals from the per-type counts (counted as one sitting)
+      const sum = Object.values(s).reduce((x, m) => ({ a: x.a + m.a, c: x.c + m.c }), { a: 0, c: 0 });
+      t = { a: sum.a, c: sum.c, n: sum.a ? 1 : 0, last: 0 };
+    }
+    const total = { a: t.a, c: t.c, n: t.n || 0 }, st = M.state({ a: t.a, c: t.c, n: t.n || 0, last: t.last });
+    const examReady = st === 'mastered';
+    const passed = MODES.filter(m => s[m] && s[m].a >= 4 && s[m].c / s[m].a >= 0.8);   // diagnostic only
+    // kid-facing ring: not started / review → dashed · practising → glowing · mastered → crowned
+    const ring = examReady ? 'crowned' : st === 'practising' ? 'glow' : 'practice';
+    return { modes: s, total, acc: t.a ? t.c / t.a : 0, passed, examReady, state: st, need: M.need({ a: t.a, n: t.n || 0 }), ring, due: this.st.sr.filter(x => x.gen === genId).length };
   }
 }

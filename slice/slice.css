@@ -233,3 +233,19 @@ button.lt.next svg{animation:bump 1.6s infinite}
 .lpop .ps{align-self:flex-start;padding:2px 10px;border-radius:999px;font-weight:800;font-size:13px;background:#eee}.lpop .ps.lit{background:#FFE6C8}.lpop .ps.ready{background:#FFF0C2}
 .lpop .row{display:flex;gap:8px}
 @media (prefers-reduced-motion:reduce){button.lt.next svg{animation:none}}
+/* ---------- first-time gesture hint (hand) ---------- */
+.barea{position:relative}
+#board header .bhelp{font:800 22px var(--f);color:var(--teal)}
+.ghint{position:absolute;left:0;top:0;pointer-events:none;z-index:3;transform:translate(var(--x0),var(--y0));transition:opacity .25s}
+.ghint .hand{width:46px;height:54px;display:block;margin:-4px 0 0 -16px;filter:drop-shadow(0 3px 0 rgba(42,23,8,.35));transform-origin:16px 4px}
+#board h2.cap{color:var(--ink);font:800 18px var(--f);line-height:44px}
+.ghint.out{opacity:0}
+.ghint.drag{animation:gDrag 2s ease-in-out forwards}.ghint.drag .hand{animation:gPress 2s ease-in-out forwards}
+.ghint.tap{animation:gTap 2s ease-in-out forwards}.ghint.tap .hand{animation:gTapPress 2s ease-in-out forwards}
+.ghint.saw{animation:gSaw 2s ease-in-out forwards}.ghint.saw .hand{animation:gPress 2s linear forwards}
+@keyframes gDrag{0%,15%{transform:translate(var(--x0),var(--y0))}75%,100%{transform:translate(var(--x1),var(--y1))}}
+@keyframes gPress{0%{transform:scale(1)}12%,80%{transform:scale(.85)}92%,100%{transform:scale(1)}}
+@keyframes gTap{0%,45%{transform:translate(var(--x0),var(--y0))}85%,100%{transform:translate(var(--x1),var(--y1))}}
+@keyframes gTapPress{0%,8%{transform:scale(1)}16%{transform:scale(.8)}24%{transform:scale(1)}32%{transform:scale(.8)}40%,100%{transform:scale(1)}}
+@keyframes gSaw{0%{transform:translate(var(--x0),var(--y0))}17%{transform:translate(var(--x1),var(--y1))}33%{transform:translate(var(--x0),var(--y0))}50%{transform:translate(var(--x1),var(--y1))}67%{transform:translate(var(--x0),var(--y0))}84%,100%{transform:translate(var(--x1),var(--y1))}}
+.ghint.still,.ghint.still .hand{animation:none!important}

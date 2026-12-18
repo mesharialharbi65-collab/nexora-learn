@@ -2,6 +2,7 @@
 // Every lesson of the chosen grade is a lantern: unstarted (dark) · in progress (lit) · جاهز للاختبار (golden, crowned).
 // Math + English states use the site's own rules (shared/path.js: 20 answers, 85٪, 2 sessions; server states when a kid is signed in).
 // ديرتي's lanterns are the village skills from the QuestionEngine (Exam-Ready = two modes passed).
+import * as MR from './mastery.js?v=1';
 const AR = '٠١٢٣٤٥٦٧٨٩', ar = v => String(v).replace(/\d/g, d => AR[d]);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STATE = { off: 'ما بدأته', lit: 'قاعد تتعلّمه', ready: 'جاهز للاختبار' };
@@ -21,7 +22,13 @@ async function loadServer() {
     return error ? null : data;
   } catch (e) { return null; }
 }
-const kidState = st => st.state === 'mastered' ? 'ready' : st.state === 'not_started' ? 'off' : 'lit';
+// guests: this device's progress through the shared rule; signed-in kids: the server already applied the same rule
+const kidState = st => MR.lantern(st.state);
+function localLesson(grade, subject, lesson) {
+  let x = null; try { x = JSON.parse(localStorage.getItem('dm_lp') || '{}')[grade + '|' + subject + '|' + lesson]; } catch (e) {}
+  const a = x ? x.a : 0, c = x ? x.c : 0, n = x ? x.s : 0;
+  return { state: MR.state({ a, c, n, last: x ? x.last : 0 }), answers: a, sessions: n, accuracy: a ? Math.round(c / a * 100) : null, need: MR.need({ a, n }) };
+}
 
 export async function openMap(ctx) {
   const V = document.getElementById('mapView');
@@ -37,7 +44,8 @@ export async function openMap(ctx) {
   if (P) for (const [subject, name, sub, cover] of [['math', 'مملكة الأرقام', 'رياضيات', 'workshop'], ['english', 'جزيرة الكلمات', 'إنجليزي', 'english']]) {
     const sel = { grade: ctx.grade, subject, unit: -1, sem: 0 };
     const rec = P.recommend(sel, server);
-    const ls = P.lessons(sel).map(u => { const st = P.stateOf(sel, u.t, server); return { t: u.t, i: u.i, st, s: kidState(st) }; });
+    await MR.syncRule();
+    const ls = P.lessons(sel).map(u => { const st = server ? P.stateOf(sel, u.t, server) : localLesson(ctx.grade, subject, u.t); return { t: u.t, i: u.i, st, s: kidState(st) }; });
     isles.push({ id: subject, name, sub, cover, ls, next: rec && rec.unit ? rec.unit.t : null, sel });
   }
   const village = ctx.skills.map(k => ({ t: k.name, full: k.full, key: k.key, s: k.s, st: k }));
@@ -53,9 +61,10 @@ export async function openMap(ctx) {
   box.querySelectorAll('button.lt').forEach(b => b.onclick = () => {
     const I = isles.find(x => x.id === b.dataset.isle), l = I.ls[+b.dataset.k];
     const st = l.st || {};
-    const prog = I.id === 'home' ? (st.total && st.total.a ? `${ar(st.total.a)} جواب، دقة ${ar(Math.round(st.acc * 100))}٪` : 'ما جاوبت فيها للحين')
-      : (st.answers ? `${ar(st.answers)} جواب، دقة ${ar(st.accuracy ?? 0)}٪، ${ar(st.sessions || 0)} جلسات` : 'ما بدأته للحين');
-    pop.innerHTML = `<b>${esc(l.full || l.t)}</b><span class="ps ${l.s}">${STATE[l.s]}${st.state === 'review' ? '، يحتاج مراجعة' : ''}</span><small>${prog}</small><div class="row"><button class="btn ok" id="lGo">${I.id === 'home' ? 'روح لها في ديرتي' : 'ابدأ الدرس'}</button><button class="btn" id="lX">رجوع</button></div>`;
+    const a = I.id === 'home' ? st.total.a : st.answers || 0, n = I.id === 'home' ? st.total.n : st.sessions || 0, acc = I.id === 'home' ? Math.round(st.acc * 100) : st.accuracy;
+    const nd = MR.need({ a, n });
+    const prog = !a ? 'ما بدأته للحين' : `${ar(a)} جواب، دقة ${ar(acc ?? 0)}٪، ${ar(n)} جلسات` + (l.s !== 'ready' ? ` — باقي ${nd.answers ? ar(nd.answers) + ' جواب' : ''}${nd.answers && nd.sessions ? ' و' : ''}${nd.sessions ? (nd.sessions === 1 ? 'جلسة ثانية' : ar(nd.sessions) + ' جلسات') : ''}${!nd.answers && !nd.sessions ? 'دقة ' + ar(Math.round(MR.RULE.min_accuracy * 100)) + '٪' : ''}` : '');
+    pop.innerHTML = `<b>${esc(l.full || l.t)}</b><span class="ps ${l.s}">${st.state === 'review' ? MR.LABEL.review : STATE[l.s]}</span><small>${prog}</small><div class="row"><button class="btn ok" id="lGo">${I.id === 'home' ? 'روح لها في ديرتي' : 'ابدأ الدرس'}</button><button class="btn" id="lX">رجوع</button></div>`;
     pop.hidden = false; pop.querySelector('#lGo').focus();
     pop.querySelector('#lX').onclick = () => { pop.hidden = true; };
     pop.querySelector('#lGo').onclick = () => {
