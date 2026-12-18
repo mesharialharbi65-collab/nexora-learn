@@ -27,7 +27,7 @@ const TIERS = [
 ];
 const PERCH = [{ k: 'barn', x: 950, y: 327 }, { k: 'fence', x: 700, y: 404 }, { k: 'mill', x: 438, y: 352 }, { k: 'stall', x: 300, y: 306 }, { k: 'well', x: 765, y: 266 }, { k: 'coop', x: 880, y: 580 }];
 const perchOK = i => i < S.tier || i >= 4;     // roofs of the storehouse, well and coop are always there
-const MINE = { x: 590, y: 272, s: 0.8 }, SCALEP = { x: 470, y: 668, s: 0.9 }, SAW = { x: 1050, y: 655, s: 0.85 };
+const MINE = { x: 590, y: 272, s: 0.8 }, SCALEP = { x: 430, y: 690, s: 0.9 }, SAW = { x: 1050, y: 655, s: 0.85 };
 const STATION = { mine: MINE, scale: SCALEP, saw: SAW };
 const BARN = { x: 950, y: 430, s: 0.85 }, COOP = { x: 880, y: 650, s: 0.9 }, WELL = { x: 765, y: 330, s: 0.9 }, STALL = { x: 250, y: 410, s: 0.9 }, MILL = { x: 390, y: 330, s: 0.85 };
 const POND = { x: 720, y: 694, rx: 56, ry: 17 };
@@ -117,7 +117,7 @@ const SCN = { palms: [[120, 545, 0.9], [1085, 525, 1], [700, 248, 0.7], [1010, 3
 for (let i = 0; i < 70; i++) { const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.92, x = ISL.cx + Math.cos(a) * ISL.rx * r, y = ISL.cy + Math.sin(a) * ISL.ry * r; if (Math.abs(x - 575) < 170 && Math.abs(y - 470) < 90) continue; SCN.tufts.push([x, y]); }
 for (const [x, y] of [[300, 690], [1125, 585], [180, 640], [470, 300], [860, 300]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
 SCN.pots = [[648, 706, 0.8, 1], [796, 686, 0.7, 0], [1038, 446, 0.75, 1], [340, 430, 0.7, 0]];
-for (const [x, y] of [[420, 690], [760, 600], [1100, 470], [100, 460], [650, 330]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
+for (const [x, y] of [[520, 712], [760, 600], [1100, 470], [100, 460], [650, 330]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
 const chick = { x: COOP.x - 30, y: COOP.y + 34, vx: 18, flip: false, peckAt: 2, peck: 0, blinkAt: 1.5, jump: 0 };
 const saqLife = { blinkAt: 2.5, blink: 0, tilt: 0, tiltTo: 0, tiltAt: 4, hopAt: 14, moveAt: 40, fly: null };
 
@@ -235,7 +235,7 @@ function sceneItems(now, t) {
       px: V => { V.shadow('plot' + i, ax, ay + 3, p.w * 0.54, 8, 0.16); V.obj('plot' + i, 'objs', key, [-p.w / 2 - 10, -p.h - 46, p.w / 2 + 10, 10], c => A.plot(c, { ...p, x: -p.w / 2, y: -p.h }, sway / 6, SWAY, gh), { x: ax, y: ay, sx: 1 + w, sy: 1 - w, z: ay }); } });
   });
   // the falaj runs along the back of the field and is fed from the well
-  { const y = fb.y0 - 14, x0 = fb.x0 - 6, x1 = Math.max(fb.x1 + 6, WELL.x - 4), bx = null, q = RM ? 0 : Math.floor(t * 10);
+  { const y = fb.y0 - 30, x0 = fb.x0 - 6, x1 = Math.max(fb.x1 + 6, WELL.x - 4), bx = null, q = RM ? 0 : Math.floor(t * 10);
     D.push({ z: y - 30, d2: () => A.falaj(cx, x0, x1, y, t, RM, bx),
       px: V => V.obj('falaj', 'objs', `falaj:${x0}:${x1}:${q}`, [x0 - fb.cx - 4, -14, x1 - fb.cx + 4, 14], c => A.falaj(c, x0 - fb.cx, x1 - fb.cx, 0, q / 10, RM, bx), { x: fb.cx, y, z: y - 30 }) }); }
   if (S.tier >= 2) {
