@@ -9,7 +9,7 @@ import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
 import { openMap } from './map.js?v=2';
 import { createSync } from './sync.js?v=4';
-import { initMenu } from './menu.js?v=2';
+import { initMenu } from './menu.js?v=3';
 import { syncRule } from './mastery.js?v=1';
 
 // ---------- config ----------
