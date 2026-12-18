@@ -5,6 +5,7 @@
 // Shared rules: one gentle Saqqour hint after the first miss, a worked demonstration after the second, no fail screen.
 const AR = '٠١٢٣٤٥٦٧٨٩', ar = v => String(v).replace(/\d/g, d => AR[d]);
 const $ = id => document.getElementById(id);
+const TEST = new URLSearchParams(location.search).get('test') === '1';   // automated checks only: never expose answers otherwise
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -76,7 +77,7 @@ export const MineBreaker = {
   id: 'mine', supply: 'iron',
   onStart(ctx, api) {
     const q = ctx.next('math.mine.array'), r = q.params.r, c = q.params.c, inv = q.mode === 'inverse', p = r * c;
-    window.__boardQ = { q, r, c, inv };
+    if (TEST) window.__boardQ = { q, r, c, inv };
     const R = Math.min(10, Math.max(r + 2, 4)), C = Math.min(10, Math.max(c + 2, 6));
     const ui = openBoard({ title: 'منجم صقّور', icon: ctx.icon('iron'), q, say: ctx.say }); ui.key = 'mine';
     ui.area.innerHTML = `<div class="wall" style="--cols:${C}" role="grid" aria-label="جدار المنجم ${ar(R)} صفوف × ${ar(C)}"></div><p class="sel" aria-live="polite">اسحب من صخرة لصخرة</p>`;
@@ -116,7 +117,7 @@ export const BalanceScale = {
   onStart(ctx, api) {
     const mul = !['k1', 'p1', 'p2'].includes(ctx.grade);
     const q = ctx.next(mul ? 'math.balance.mul' : 'math.balance.add'), { a, x } = q.params, b = mul ? a * x : a + x;
-    window.__boardQ = { q, a, x, b, mul };
+    if (TEST) window.__boardQ = { q, a, x, b, mul };
     const ui = openBoard({ title: 'ميزان صقّور', icon: ctx.icon('coin'), q, say: ctx.say }); ui.key = 'scale';
     ui.area.innerHTML = `<svg class="scale" viewBox="0 0 320 190" role="img" aria-label="الميزان">
       <rect x="140" y="170" width="40" height="10" rx="4" class="sb"/><path d="M160 170V52" class="sp"/>
@@ -186,7 +187,7 @@ export const BlueprintSaw = {
       planks = words; bad = wrong ? words.findIndex(t => t.replace('.', '') === shown) : -1; fix = pl;
       void NUM;
     }
-    window.__boardQ = { q, bad, en };
+    if (TEST) window.__boardQ = { q, bad, en };
     ui.area.innerHTML = `<div class="planks ${en ? 'en' : ''}" ${en ? 'dir="ltr"' : ''}></div>`;
     const box = ui.area.querySelector('.planks');
     planks.forEach((t, i) => { const p = document.createElement('button'); p.className = 'plank'; p.textContent = t; p.dir = en ? 'ltr' : 'rtl'; p.dataset.i = i; box.appendChild(p); });

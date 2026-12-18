@@ -1,7 +1,7 @@
 # RTL Arabic wrapping QA at 375x812 portrait: seed-sack prompt, crate prompt, the 3 boards, order drawer, lantern pop-up.
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-URL='http://127.0.0.1:8765/play/slice/'
+URL='http://127.0.0.1:8765/play/slice/?test=1'
 CHECK = r"""
 (sel) => {
   const root = document.querySelector(sel); if (!root) return {missing: sel};

@@ -2,7 +2,7 @@
 # The Supabase client is replaced by a stub whose RPCs hit a Python emulator of village_load / village_save (same rules as the SQL).
 import asyncio, json
 from playwright.async_api import async_playwright
-URL='http://127.0.0.1:8765/play/slice/'
+URL='http://127.0.0.1:8765/play/slice/?test=1'
 KID='00000000-0000-0000-0000-0000000000aa'
 CLOUD={'state':None,'rev':0,'device':None,'calls':[]}
 STUB = """export function createClient(){return{auth:{getSession:async()=>({data:{session:localStorage.getItem('sb-xhhxjmuipdtxytikyzab-auth-token')?{access_token:'x'}:null}})},

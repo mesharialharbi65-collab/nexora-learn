@@ -1,6 +1,6 @@
 import asyncio, json
 from playwright.async_api import async_playwright
-URL='http://127.0.0.1:8765/play/slice/'
+URL='http://127.0.0.1:8765/play/slice/?test=1'
 async def run(w,h,grade,tag):
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])

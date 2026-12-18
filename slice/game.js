@@ -6,7 +6,7 @@ import { GameShell, REGISTRY } from './shell.js?v=1';
 import * as A from './art.js?v=3';
 import * as AUD from './audio.js?v=1';
 import { openParent } from './parent.js?v=3';
-import { BOARD_GAMES } from './board.js?v=3';
+import { BOARD_GAMES } from './board.js?v=4';
 import { openMap } from './map.js?v=2';
 import { createSync } from './sync.js?v=3';
 import { syncRule } from './mastery.js?v=1';
@@ -33,6 +33,7 @@ const PRICE = { wheat: 4, egg: 6 };                        // Saqqour's market t
 const NAMES = { wheat: 'قمح', egg: 'بيض', coins: 'عملات', iron: 'حديد', wood: 'خشب' };
 const DECO = [{ k: 'flower', n: 'ورد', cost: 3 }, { k: 'palm', n: 'نخلة', cost: 10 }, { k: 'rock', n: 'صخرة', cost: 2 }];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TEST = new URLSearchParams(location.search).get('test') === '1';   // automated checks only: exposes window.__slice
 const SWAY = RM ? 0 : 1;
 const $ = id => document.getElementById(id);
 const phone = () => matchMedia('(max-width:767px), (max-height:520px) and (max-width:1023px)').matches;
@@ -617,5 +618,5 @@ $('grade').onchange = e => { S.grade = e.target.value; try { const s = JSON.pars
   requestAnimationFrame(frame);
   if (phone()) { updateCam(1); const n = nextGlow(); const fb = fieldBox(); focus(n.at ? n.at.x : fb.cx, n.at ? n.at.y : fb.cy); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
-  window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; } };   // for automated layout checks
+  if (TEST) window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; } };   // for automated layout checks
 })();
