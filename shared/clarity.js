@@ -1,7 +1,7 @@
 // Microsoft Clarity: فقط في صفحات أولياء الأمور والصفحات العامة. صفحات الألعاب ما يشتغل فيها أبداً.
 var NX_CLARITY_OK = /^\/(play\/?|play\/games\/?|play\/account\/?|about\/?|privacy\/?|terms\/?|contact\/?|parent-preview\/?)(index\.html)?$/.test(location.pathname);
 if (NX_CLARITY_OK) (function(c,l,a,r,i,t,y){
-  c[l]=c[l]||function(){(c[l].q=c[l].q||[]).push(arguments)};
+  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
   t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
   y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
 })(window, document, "clarity", "script", "zrgupjtfhn");
