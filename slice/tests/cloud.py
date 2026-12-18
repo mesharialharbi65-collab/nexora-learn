@@ -1,3 +1,4 @@
+import os
 # Two devices, one child account: link, back up, restore on a fresh device, and a conflict.
 # The Supabase client is replaced by a stub whose RPCs hit a Python emulator of village_load / village_save (same rules as the SQL).
 import asyncio, json
@@ -32,7 +33,7 @@ async def device(b, ua, signed=True, seed=None):
     if signed: init += f"localStorage.setItem('dm_kid', JSON.stringify({{id:'{KID}',nickname:'ريم',grade:'p3'}})); localStorage.setItem('sb-xhhxjmuipdtxytikyzab-auth-token','{{\"access_token\":\"x\"}}');"
     if seed: init += f"if(!localStorage.getItem('dm_slice_v1')) localStorage.setItem('dm_slice_v1', JSON.stringify({json.dumps(seed)}));"
     await pg.add_init_script(init)
-    await pg.goto(URL, wait_until='domcontentloaded'); await pg.wait_for_timeout(1500)
+    await pg.goto(URL, wait_until='domcontentloaded'); await pg.wait_for_function('()=>window.__slice', timeout=20000); await pg.wait_for_timeout(800)
     return pg, errs
 def base(**k):
     s={'v':1,'grade':'p3','coins':60,'stars':5,'xp':40,'inv':{'wheat':3,'egg':1,'iron':0,'wood':0},'cap':30,'tier':1,'perch':0,'plots':[],'coop':{'fedAt':None,'egg':False},'orders':[],'seq':1,'deco':[],'gold':0,'quest':{'day':'','plant':0,'deliver':0,'answers':0,'done':False},'streak':{'last':'','n':0,'freeze':1},'settings':{'rush':False,'exam':False,'voice':None},'qe':None,'sandbox':False}
@@ -40,7 +41,7 @@ def base(**k):
 async def main():
     out=[]
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] if os.environ.get('GL')=='1' else []) + (['--disable-webgl','--disable-3d-apis'] if os.environ.get('NOGL')=='1' else []))
         S = lambda pg: pg.evaluate("()=>{const S=window.__slice.S;return {xp:S.xp,stars:S.stars,tier:S.tier,coins:S.coins,owner:S.owner,sync:S.sync}}")
         banner = lambda pg: pg.evaluate("()=>document.getElementById('banner').hidden?'(hidden)':document.querySelector('#banner .bt').textContent")
         # 0) guest copy
@@ -64,7 +65,7 @@ async def main():
         out.append(('laptop autosave', CLOUD['rev'], CLOUD['state'] and CLOUD['state']['xp'], CLOUD['state'] and CLOUD['state']['grade']))
         # 2) iPad: fresh device, same account → farm comes down automatically
         ipad, ie = await device(b, 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)')
-        await ipad.wait_for_timeout(1500)
+        await ipad.wait_for_timeout(1500); await ipad.wait_for_function('()=>window.__slice && window.__slice.S.owner', timeout=20000)
         out.append(('ipad restored', await S(ipad)))
         # iPad plays and backs up (rev +1)
         await ipad.evaluate("()=>{window.__slice.S.xp+=100;window.__slice.S.stars+=4;return 1}"); await ipad.click('#hbMenu'); await ipad.select_option('#grade', 'p5'); await ipad.keyboard.press('Escape'); await ipad.wait_for_timeout(5200)

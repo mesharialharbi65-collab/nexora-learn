@@ -1,0 +1,8 @@
+{
+  "_doc": "Final art drop-in for ديرتي. Put a file path (or {src,size}) next to a slot and it replaces the procedural drawing in both renderers. Atlases: TexturePacker JSON (hash or array) whose frame names are slot keys. See ART_DROP.md.",
+  "sprites": {
+    "plot": null, "market": null, "saqqor_idle": null, "saqqor_wave": null, "saqqor_jump": null, "saqqor_cheer": null, "saqqor_point": null,
+    "barn": null, "coop": null, "windmill": null, "mine": null, "scale": null, "sawbench": null
+  },
+  "atlases": []
+}

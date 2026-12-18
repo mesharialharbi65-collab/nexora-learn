@@ -1,3 +1,4 @@
+import os
 # RTL Arabic wrapping QA at 375x812 portrait: seed-sack prompt, crate prompt, the 3 boards, order drawer, lantern pop-up.
 import asyncio, json, sys
 from playwright.async_api import async_playwright
@@ -51,7 +52,7 @@ CHECK = r"""
 """
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] if os.environ.get('GL')=='1' else []) + (['--disable-webgl','--disable-3d-apis'] if os.environ.get('NOGL')=='1' else []))
         ctx = await b.new_context(viewport={'width':375,'height':812}, device_scale_factor=2, has_touch=True, is_mobile=True)
         pg = await ctx.new_page(); errs=[]; pg.set_default_timeout(5000)
         await pg.route('**/*', lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())

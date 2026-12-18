@@ -36,7 +36,7 @@ export function initMenu(o) {
         ${'vibrate' in navigator ? sw('mHaptic', I.buzz, 'الاهتزاز', o.S.settings.haptics !== false) : ''}
       </div>
       ${kidtest() ? '<div class="kt" role="status"><i></i>وضع الاختبار مفعّل: نسجّل طريقة اللعب بدون أسماء. <a href="?kidtest=0">إيقاف</a></div>' : ''}
-      <nav class="links" aria-label="روابط"><a href="/about/">عن درس ومرح</a><a href="/privacy/">الخصوصية</a><a href="/contact/">تواصل معنا</a></nav>`;
+      <nav class="links" aria-label="روابط"><a href="/about/">عن درس ومرح</a><a href="/privacy/">الخصوصية</a><a href="/contact/">تواصل معنا</a><a href="/?legacy=1">النسخة السابقة</a></nav>`;
     $('mClose').onclick = () => close(true);
     $('grade').onchange = e => o.setGrade(e.target.value);
     $('mMap').onclick = () => { close(); o.openMap(); };

@@ -1,3 +1,4 @@
+import os
 import asyncio, json
 from playwright.async_api import async_playwright
 U='http://127.0.0.1:8765/play/slice/?test=1'
@@ -56,7 +57,7 @@ async def run(b, rm):
     await ctx.close(); return out
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] if os.environ.get('GL')=='1' else []) + (['--disable-webgl','--disable-3d-apis'] if os.environ.get('NOGL')=='1' else []))
         print(json.dumps({'motion': await run(b, False), 'reduced': await run(b, True)}, ensure_ascii=False, indent=1))
         await b.close()
 asyncio.run(main())

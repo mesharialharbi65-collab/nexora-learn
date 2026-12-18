@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="slice.css?v=4">
+<link rel="stylesheet" href="slice.css?v=5">
 <!-- site counter (Clarity stays off on game pages by site rule) + Clarity only on supervised kid-test devices -->
 <script src="/play/shared/clarity.js" async></script>
 <script src="kidtest.js?v=1"></script>
@@ -69,6 +69,7 @@
   <section id="parent" role="dialog" aria-modal="true" aria-label="لوحة ولي الأمر" hidden></section>
 </div>
 <noscript>ديرتي تحتاج JavaScript.</noscript>
-<script type="module" src="game.js?v=5"></script>
+<link rel="modulepreload" href="vendor/pixi.min.mjs?v=8.23.0">
+<script type="module" src="game.js?v=6"></script>
 </body>
 </html>

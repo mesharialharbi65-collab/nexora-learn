@@ -1,9 +1,10 @@
+import os
 import asyncio, json
 from playwright.async_api import async_playwright
 URL='http://127.0.0.1:8765/play/slice/?test=1'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox']+(['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] if os.environ.get('GL')=='1' else []) + (['--disable-webgl','--disable-3d-apis'] if os.environ.get('NOGL')=='1' else []))
         ctx = await b.new_context(viewport={'width':1440,'height':900}); pg = await ctx.new_page(); errs=[]
         await pg.route('**/*', lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())
         pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -43,7 +44,7 @@ async def main():
             log.append(('english q', q)); await answer(True); await pg.wait_for_timeout(2800)
         log.append(('after deliveries', await st()))
         # give enough to upgrade, upgrade
-        await pg.evaluate("()=>{const S=window.__slice.S;S.coins+=40;S.inv.wheat+=8}"); await pg.click('#btnUp'); await pg.wait_for_timeout(800)
+        await pg.evaluate("()=>{const S=window.__slice.S;S.coins+=40;S.inv.wheat+=8;S.inv.wood+=4}"); await pg.click('#btnUp'); await pg.wait_for_timeout(800)
         log.append(('after upgrade', await st()))
         await pg.screenshot(path='/home/claude/tests/flow_tier2.png')
         # parent gate + dashboard

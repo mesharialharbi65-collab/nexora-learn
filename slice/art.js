@@ -14,23 +14,51 @@ export const ASSETS = {
   scale: null,      // ميزان صقّور: base + post only — the beam & pans are drawn on top so they can tilt
   sawbench: null,   // منشرة صقّور
   // other slots
-  barn: null, coop: null, chicken: null, windmill: null, crate: null
+  barn: null, coop: null, chicken: null, windmill: null, crate: null,
+  // moving parts + extra frames (optional): each replaces just that piece
+  saqqor_idle_blink: null, chicken_blink: null, chicken_peck: null, scale_beam: null, windmill_sails: null, saw_blade: null
 };
 // world-unit size of each slot at scale 1 (anchor: bottom-centre). Export art at 2× these pixels.
-export const SIZES = { plot: [108, 76], market: [170, 130], mine: [180, 120], scale: [130, 76], sawbench: [140, 90], barn: [190, 150], coop: [130, 100], windmill: [140, 200], crate: [40, 34] };
-const IMG = {};
-export function loadAssets() {
-  return Promise.all(Object.entries(ASSETS).filter(([, u]) => u).map(([k, u]) => new Promise(r => {
+export const SIZES = { plot: [108, 76], market: [170, 130], mine: [180, 120], scale: [130, 76], sawbench: [140, 90], barn: [190, 150], coop: [130, 100], windmill: [140, 200], crate: [40, 34],
+  scale_beam: [150, 50], windmill_sails: [130, 130], saw_blade: [90, 26], chicken: [30, 32] };
+const IMG = {};   // key → HTMLImageElement, or an atlas frame { img, sx, sy, sw, sh, width, height }
+// Render flags: the PixiJS view bakes objects into textures without their shadows (it draws grounded shadow sprites itself).
+export const FLAGS = { shadows: true };
+// ---- art drop-in: art/manifest.json (optional). Single files and/or TexturePacker-style atlases (JSON "hash" or "array").
+//   { "sprites": { "plot": "art/plot.webp", "market": { "src": "art/market.webp", "size": [170,130] } },
+//     "atlases": [ "art/village.json" ] }                  ← frame names in the atlas = slot keys (e.g. "barn", "saqqor_idle")
+export const MANIFEST = 'art/manifest.json';
+async function loadManifest() {
+  try {
+    const r = await fetch(MANIFEST, { cache: 'no-cache' }); if (!r.ok) return [];
+    const m = await r.json(), jobs = [];
+    for (const [k, v] of Object.entries(m.sprites || {})) { if (!v) continue; ASSETS[k] = typeof v === 'string' ? v : v.src; if (v.size) SIZES[k] = v.size; }
+    for (const url of m.atlases || []) jobs.push((async () => {
+      const a = await (await fetch(url)).json(), base = url.replace(/[^/]*$/, '');
+      const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = base + a.meta.image; });
+      const frames = Array.isArray(a.frames) ? a.frames.map(f => [f.filename, f]) : Object.entries(a.frames);
+      for (const [name, f] of frames) { const k = name.replace(/\.(png|webp)$/i, ''), fr = f.frame; IMG[k] = { img, sx: fr.x, sy: fr.y, sw: fr.w, sh: fr.h, width: fr.w, height: fr.h }; }
+    })().catch(() => {}));
+    return jobs;
+  } catch (e) { return []; }
+}
+export async function loadAssets() {
+  const atlasJobs = await loadManifest();
+  await Promise.all([...atlasJobs, ...Object.entries(ASSETS).filter(([k, u]) => u && !IMG[k]).map(([k, u]) => new Promise(r => {
     const im = new Image(); im.onload = () => { IMG[k] = im; r(); }; im.onerror = r; im.src = u;
-  })));
+  }))]);
 }
 export const hasImg = k => !!IMG[k];
+export const img = k => IMG[k];
+function drawIm(x, im, dx, dy, dw, dh) { if (im.img) x.drawImage(im.img, im.sx, im.sy, im.sw, im.sh, dx, dy, dw, dh); else x.drawImage(im, dx, dy, dw, dh); }
 // draws a final sprite if one was supplied for this slot; returns false so the procedural drawing runs otherwise
 export function sprite(x, key, px, py, s = 1, top = false) {
   const im = IMG[key]; if (!im) return false;
   const [w, h] = SIZES[key] || [im.width / 2, im.height / 2];
-  x.drawImage(im, px - w * s / 2, top ? py : py - h * s, w * s, h * s); return true;
+  drawIm(x, im, px - w * s / 2, top ? py : py - h * s, w * s, h * s); return true;
 }
+// centre-anchored variant for parts that rotate or slide (scale beam, windmill sails, saw blade)
+function spriteC(x, key, px, py, s = 1) { const im = IMG[key]; if (!im) return false; const [w, h] = SIZES[key] || [im.width / 2, im.height / 2]; drawIm(x, im, px - w * s / 2, py - h * s / 2, w * s, h * s); return true; }
 
 export const C = { ink: '#2A1708', grass: '#9FD064', grass2: '#7DB548', grass3: '#5E9A3A', dirt: '#B9814E', dirt2: '#9C6A3D', sand: '#F2D59C', sand2: '#E3BC7C', cliff: '#D9A066', cliff2: '#B97B45', cliff3: '#9A6236',
   mud: '#DDB487', mud2: '#C0905F', mud3: '#9E6F45', plaster: '#FFF2DA', clay: '#C8693F', clay2: '#A04F2C', leaf: '#3E9B47', leaf2: '#2D7A38', date: '#B5541F',
@@ -40,6 +68,7 @@ export const C = { ink: '#2A1708', grass: '#9FD064', grass2: '#7DB548', grass3: 
 const line = (x, w = 3) => { x.lineWidth = w; x.strokeStyle = C.ink; x.lineJoin = 'round'; x.lineCap = 'round'; };
 function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 export function shadow(x, cx, cy, rx, ry, a = 0.2) {
+  if (!FLAGS.shadows) return;
   x.save(); x.fillStyle = `rgba(70,40,10,${a * 0.55})`; x.beginPath(); x.ellipse(cx, cy, rx * 1.18, ry * 1.25, 0, 0, Math.PI * 2); x.fill();
   x.fillStyle = `rgba(42,23,8,${a * 0.9})`; x.beginPath(); x.ellipse(cx, cy, rx * 0.72, ry * 0.6, 0, 0, Math.PI * 2); x.fill(); x.restore();
 }
@@ -148,14 +177,18 @@ export function rock(x, px, py, s) {
 // ---------- field plot ----------
 export function plot(x, p, t, sway, ghost) {
   const { x: px, y: py, w, h } = p;
-  shadow(x, px + w / 2, py + h + 3, w * 0.52, 8, 0.14);
+  shadow(x, px + w / 2, py + h + 3, w * 0.54, 8, 0.16);
   x.save();
   if (!IMG.plot) {
-    line(x, 3); x.fillStyle = C.dirt; rr(x, px, py, w, h, 12); x.fill(); x.stroke();
-    x.strokeStyle = 'rgba(42,23,8,.18)'; x.lineWidth = 2;
-    for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(px + 8, py + i * h / 4); x.lineTo(px + w - 8, py + i * h / 4); x.stroke(); }
-  } else x.drawImage(IMG.plot, px, py, w, h);
-  // plants laid out as the array the child planted
+    line(x, 3); x.fillStyle = C.mud2; rr(x, px - 4, py - 3, w + 8, h + 8, 14); x.fill(); x.stroke();
+    x.strokeStyle = 'rgba(255,235,200,.45)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 6, py - 1); x.lineTo(px + w - 6, py - 1); x.stroke();
+    const sg = x.createLinearGradient(0, py, 0, py + h); sg.addColorStop(0, '#9A6236'); sg.addColorStop(1, '#7E4D29');
+    x.fillStyle = sg; line(x, 2); rr(x, px + 3, py + 3, w - 6, h - 6, 10); x.fill(); x.stroke();
+    for (let i = 1; i < 4; i++) { const yy = py + 3 + i * (h - 6) / 4;
+      x.strokeStyle = 'rgba(42,23,8,.35)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(px + 10, yy); x.lineTo(px + w - 10, yy); x.stroke();
+      x.strokeStyle = 'rgba(255,220,170,.28)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px + 10, yy - 3); x.lineTo(px + w - 10, yy - 3); x.stroke(); }
+    x.fillStyle = 'rgba(230,210,180,.7)'; for (const [a, b] of [[0.18, 0.3], [0.72, 0.62], [0.45, 0.86], [0.88, 0.2]]) { x.beginPath(); x.ellipse(px + a * w, py + b * h, 2.2, 1.6, 0, 0, 7); x.fill(); }
+  } else drawIm(x, IMG.plot, px, py, w, h);
   if (p.state !== 'empty') {
     const r = p.rows || 2, c = p.cols || 3, grow = p.state === 'ripe' ? 1 : Math.min(1, p.g || 0);
     for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) {
@@ -163,7 +196,7 @@ export function plot(x, p, t, sway, ghost) {
       stalk(x, cx, cy, grow, p.state === 'ripe', t + i + j, sway, Math.min(1, 6 / (r * c) + 0.35));
     }
   }
-  if (ghost) {   // the diegetic prompt: seeds shown as the array in the question (or a pile for "inverse")
+  if (ghost) {
     x.globalAlpha = 0.9;
     if (ghost.pile) {
       for (let k = 0; k < ghost.pile; k++) { const a = k * 2.4, rad = 3 + Math.sqrt(k) * 5; seed(x, px + w / 2 + Math.cos(a) * rad, py + h / 2 + Math.sin(a) * rad * 0.6); }
@@ -175,12 +208,27 @@ export function plot(x, p, t, sway, ghost) {
   }
   x.restore();
 }
+// فلج: a stone-lined irrigation channel along the front of the field, with a plank bridge where the path crosses
+export function falaj(x, x0, x1, y, t, still, bridgeX) {
+  x.save(); line(x, 2.5);
+  x.fillStyle = C.mud; rr(x, x0, y - 9, x1 - x0, 18, 9); x.fill(); x.stroke();
+  const g = x.createLinearGradient(0, y - 5, 0, y + 5); g.addColorStop(0, '#2E9FC9'); g.addColorStop(1, '#7FD3EE');
+  x.fillStyle = g; rr(x, x0 + 5, y - 5, x1 - x0 - 10, 10, 5); x.fill();
+  if (!still) { x.save(); x.beginPath(); rr(x, x0 + 5, y - 5, x1 - x0 - 10, 10, 5); x.clip(); x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.6; x.lineCap = 'round';
+    const L = x1 - x0; for (let i = 0; i < Math.ceil(L / 34); i++) { const u = (i * 34 + t * 22) % L; x.beginPath(); x.moveTo(x0 + u, y - 1); x.lineTo(x0 + u + 9, y - 1); x.stroke(); } x.restore(); }
+  x.fillStyle = 'rgba(255,240,215,.7)'; for (let u = x0 + 12; u < x1 - 6; u += 22) { x.beginPath(); x.ellipse(u, y - 8, 4, 1.6, 0, 0, 7); x.fill(); }
+  if (bridgeX != null) { x.fillStyle = C.wood; line(x, 2.5); rr(x, bridgeX - 18, y - 11, 36, 22, 4); x.fill(); x.stroke(); x.strokeStyle = 'rgba(42,23,8,.4)'; x.lineWidth = 1.5; for (const d of [-6, 6]) { x.beginPath(); x.moveTo(bridgeX + d, y - 9); x.lineTo(bridgeX + d, y + 9); x.stroke(); } }
+  x.restore();
+}
 function seed(x, a, b) { x.fillStyle = '#FFE9A8'; x.strokeStyle = C.ink; x.lineWidth = 1.6; x.beginPath(); x.ellipse(a, b, 4, 3, 0.4, 0, 7); x.fill(); x.stroke(); }
 function stalk(x, cx, cy, g, ripe, t, sway, s) {
   const hgt = (8 + 26 * g) * s, sw = Math.sin(t * 2.2) * 3 * sway * g;
   x.save(); x.strokeStyle = ripe ? '#B98B2A' : C.sprout; x.lineWidth = 2.5; x.lineCap = 'round';
   x.beginPath(); x.moveTo(cx, cy); x.quadraticCurveTo(cx + sw / 2, cy - hgt / 2, cx + sw, cy - hgt); x.stroke();
-  if (g > 0.5) { x.fillStyle = ripe ? C.wheat : '#9BD27A'; x.strokeStyle = C.ink; x.lineWidth = 1.5; x.beginPath(); x.ellipse(cx + sw, cy - hgt - 4 * s, 4 * s, 8 * s, sw * 0.04, 0, 7); x.fill(); x.stroke(); }
+  if (g > 0.3) { x.fillStyle = ripe ? '#C9A24E' : C.sprout; x.beginPath(); x.ellipse(cx + sw * 0.4 - 4 * s, cy - hgt * 0.45, 5 * s, 1.8 * s, -0.6, 0, 7); x.fill(); }
+  if (g > 0.5) { x.fillStyle = ripe ? C.wheat : '#9BD27A'; x.strokeStyle = C.ink; x.lineWidth = 1.5; x.beginPath(); x.ellipse(cx + sw, cy - hgt - 4 * s, 4 * s, 8 * s, sw * 0.04, 0, 7); x.fill(); x.stroke();
+    if (ripe) { x.strokeStyle = '#B98B2A'; x.lineWidth = 1; for (const d of [-1, 0, 1]) { x.beginPath(); x.moveTo(cx + sw + d * 2 * s, cy - hgt - 10 * s); x.lineTo(cx + sw + d * 5 * s, cy - hgt - 17 * s); x.stroke(); } }
+    x.strokeStyle = 'rgba(42,23,8,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx + sw, cy - hgt - 10 * s); x.lineTo(cx + sw, cy - hgt + 2 * s); x.stroke(); }
   else { x.fillStyle = C.sprout; x.beginPath(); x.ellipse(cx + sw - 3, cy - hgt, 4, 2, -0.6, 0, 7); x.ellipse(cx + sw + 3, cy - hgt, 4, 2, 0.6, 0, 7); x.fill(); }
   x.restore();
 }
@@ -252,6 +300,7 @@ export function chicken(x, px, py, s, t, happy, flip, st = {}) {
   const peck = st.peck > 0 ? Math.sin(st.peck * Math.PI) : 0;
   const sq = st.jump > 0.85 ? (1 - st.jump) * 1.2 : 0;
   x.save(); x.translate(px, py - hop); if (flip) x.scale(-1, 1); x.scale(1 + sq * 0.25, 1 - sq * 0.25); line(x, 2.2);
+  if (sprite(x, st.blink && IMG.chicken_blink ? 'chicken_blink' : st.peck > 0.3 && IMG.chicken_peck ? 'chicken_peck' : 'chicken', 0, 0, s)) { x.restore(); return; }
   x.fillStyle = '#fff'; x.beginPath(); x.ellipse(0, -10 * s, 12 * s, 9 * s, 0, 0, 7); x.fill(); x.stroke();
   x.fillStyle = '#F2E6D2'; x.beginPath(); x.ellipse(-2 * s, -9 * s, 6 * s, 4 * s, -0.3, 0, 7); x.fill();      // wing
   x.fillStyle = '#fff'; x.beginPath(); x.moveTo(-10 * s, -14 * s); x.lineTo(-17 * s, -20 * s); x.lineTo(-13 * s, -10 * s); x.fill(); x.stroke();   // tail
@@ -277,22 +326,51 @@ export function well(x, px, py, s, t, still) {
   x.fillStyle = '#C9A24E'; x.beginPath(); x.moveTo(-36 * s, -54 * s); x.quadraticCurveTo(0, -84 * s, 36 * s, -54 * s); x.closePath(); x.fill(); x.stroke();
   x.restore();
 }
+function sadu(x, a, b, w, h) {
+  x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip();
+  x.fillStyle = '#A8322A'; x.fillRect(a, b, w, h);
+  x.fillStyle = '#2A1708'; x.fillRect(a, b, w, h * 0.18); x.fillRect(a, b + h * 0.82, w, h * 0.18);
+  const step = h * 0.9;
+  for (let u = a - step; u < a + w + step; u += step) {
+    x.fillStyle = '#FFF2DA'; x.beginPath(); x.moveTo(u, b + h / 2); x.lineTo(u + step / 2, b + h * 0.2); x.lineTo(u + step, b + h / 2); x.lineTo(u + step / 2, b + h * 0.8); x.closePath(); x.fill();
+    x.fillStyle = '#2A1708'; x.beginPath(); x.moveTo(u + step * 0.35, b + h / 2); x.lineTo(u + step / 2, b + h * 0.36); x.lineTo(u + step * 0.65, b + h / 2); x.lineTo(u + step / 2, b + h * 0.64); x.closePath(); x.fill();
+    x.fillStyle = '#E8B04A'; x.fillRect(u + step * 0.95, b + h * 0.24, step * 0.1, h * 0.52);
+  }
+  x.restore(); x.strokeStyle = C.ink; x.lineWidth = 2.5; x.strokeRect(a, b, w, h);
+}
+// سوق الديرة: a palm-wood stall with a Sadu (السدو) awning, a Sadu carpet in front, baskets of dates and wheat, clay jars.
 export function stall(x, px, py, s, tier) {
-  shadow(x, px, py + 4, 82 * s, 16 * s, 0.22);
+  shadow(x, px, py + 4, 84 * s, 16 * s, 0.22);
   if (sprite(x, 'market', px, py, s)) return;
   x.save(); x.translate(px, py); line(x, 3);
-  x.fillStyle = C.mud; rr(x, -70 * s, -34 * s, 140 * s, 34 * s, 6); x.fill(); x.stroke();
-  x.fillStyle = C.wood; rr(x, -74 * s, -40 * s, 148 * s, 8 * s, 3); x.fill(); x.stroke();
-  x.strokeStyle = C.ink; x.beginPath(); x.moveTo(-62 * s, -34 * s); x.lineTo(-62 * s, -96 * s); x.moveTo(62 * s, -34 * s); x.lineTo(62 * s, -96 * s); x.stroke();
-  const n = 7;
-  for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? C.cream : (tier >= 4 ? '#0E7C7B' : C.clay); x.beginPath(); x.moveTo(-74 * s + i * 148 * s / n, -96 * s); x.lineTo(-74 * s + (i + 1) * 148 * s / n, -96 * s); x.lineTo(-74 * s + (i + 0.5) * 148 * s / n, -78 * s); x.closePath(); x.fill(); x.stroke(); }
-  x.fillStyle = tier >= 4 ? '#0E7C7B' : C.clay; rr(x, -76 * s, -112 * s, 152 * s, 18 * s, 6); x.fill(); x.stroke();
-  if (tier >= 2) { x.fillStyle = C.plaster; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(-72 * s + i * 16 * s, -112 * s); x.lineTo(-64 * s + i * 16 * s, -120 * s); x.lineTo(-56 * s + i * 16 * s, -112 * s); x.fill(); x.stroke(); } }
-  // goods on the counter: a basket of wheat, eggs, a clay jar
-  x.fillStyle = C.wheat; x.beginPath(); x.ellipse(-36 * s, -44 * s, 14 * s, 7 * s, 0, 0, 7); x.fill(); x.stroke();
-  x.fillStyle = '#fff'; x.beginPath(); x.ellipse(0, -46 * s, 6 * s, 8 * s, 0, 0, 7); x.ellipse(12 * s, -46 * s, 6 * s, 8 * s, 0, 0, 7); x.fill(); x.stroke();
+  x.save(); x.transform(1, 0, -0.35, 1, 0, 0); sadu(x, -50 * s, 6 * s, 100 * s, 20 * s); x.restore();
+  x.strokeStyle = C.wood2; x.lineWidth = 7 * s; for (const d of [-62, 62]) { x.beginPath(); x.moveTo(d * s, -30 * s); x.lineTo(d * s, -100 * s); x.stroke(); }
+  line(x, 3); x.fillStyle = C.mud; rr(x, -70 * s, -34 * s, 140 * s, 34 * s, 6); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(120,70,30,.25)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-68 * s, -17 * s); x.lineTo(68 * s, -17 * s); x.stroke();
+  line(x, 3); x.fillStyle = C.wood; rr(x, -76 * s, -42 * s, 152 * s, 9 * s, 3); x.fill(); x.stroke();
+  const top = -116 * s;
+  x.fillStyle = tier >= 4 ? '#0E7C7B' : C.clay; rr(x, -80 * s, top, 160 * s, 10 * s, 4); x.fill(); x.stroke();
+  sadu(x, -78 * s, top + 10 * s, 156 * s, 16 * s);
+  x.fillStyle = C.cream; line(x, 2.5); x.beginPath(); x.moveTo(-78 * s, top + 26 * s);
+  for (let i = 0; i < 8; i++) { const a = -78 * s + i * 19.5 * s; x.quadraticCurveTo(a + 9.75 * s, top + 40 * s, a + 19.5 * s, top + 26 * s); }
+  x.closePath(); x.fill(); x.stroke();
+  if (tier >= 2) { x.fillStyle = C.plaster; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(-72 * s + i * 16 * s, top); x.lineTo(-64 * s + i * 16 * s, top - 9 * s); x.lineTo(-56 * s + i * 16 * s, top); x.fill(); x.stroke(); } }
+  basket(x, -42 * s, -40 * s, s, '#7A2E12', true);
+  basket(x, -6 * s, -40 * s, s, C.wheat, false);
+  x.fillStyle = '#E9D9BE'; line(x, 2); x.beginPath(); x.ellipse(28 * s, -42 * s, 13 * s, 5 * s, 0, 0, Math.PI); x.fill(); x.stroke();
+  x.fillStyle = '#fff'; for (const d of [-6, 0, 6]) { x.beginPath(); x.ellipse(28 * s + d * s, -46 * s - (d ? 0 : 3 * s), 4.5 * s, 6 * s, 0, 0, 7); x.fill(); x.stroke(); }
   x.restore();
-  pot(x, px + 44 * s, py - 40 * s, 0.55 * s);
+  if (tier >= 2) lantern(x, px - 66 * s, py - 86 * s, s * 0.9, 0);
+  pot(x, px + 56 * s, py - 41 * s, 0.5 * s, false);
+  pot(x, px + 82 * s, py + 2 * s, 0.7 * s, true);
+}
+function basket(x, bx, by, s, fill, dates) {
+  x.save(); x.translate(bx, by); line(x, 2.2);
+  x.fillStyle = fill; x.beginPath(); x.ellipse(0, -6 * s, 13 * s, 6 * s, 0, 0, 7); x.fill(); x.stroke();
+  if (dates) { x.fillStyle = '#A0461C'; for (const [a, b] of [[-6, -8], [0, -10], [6, -8], [-3, -5], [3, -5]]) { x.beginPath(); x.ellipse(a * s, b * s, 3 * s, 2 * s, 0.4, 0, 7); x.fill(); x.stroke(); } }
+  x.fillStyle = '#C9A24E'; x.beginPath(); x.moveTo(-14 * s, -6 * s); x.lineTo(-11 * s, 4 * s); x.lineTo(11 * s, 4 * s); x.lineTo(14 * s, -6 * s); x.closePath(); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(110,70,20,.5)'; x.lineWidth = 1.2; for (const d of [-7, 0, 7]) { x.beginPath(); x.moveTo(d * s, -5 * s); x.lineTo(d * s * 0.85, 3 * s); x.stroke(); }
+  x.restore();
 }
 // a clay pot (جرّة) — optional sprig of green
 export function pot(x, px, py, s, sprig) {
@@ -327,7 +405,8 @@ export function pond(x, px, py, rx, ry, t, still, splash = 0) {
   x.fillStyle = '#8E5A2C'; x.beginPath(); x.ellipse(px + rx * 0.55 + 7, py - ry * 0.3 - 22, 2.5, 6, 0, 0, 7); x.fill();
   x.restore();
 }
-export function windmill(x, px, py, s, t, still) {
+export function windmill(x, px, py, s, t, still, part) {
+  if (part === 'sails') { x.save(); x.translate(px, py); line(x, 3); millSails(x, s); x.restore(); return; }
   shadow(x, px, py + 4, 42 * s, 10 * s, 0.22);
   if (sprite(x, 'windmill', px, py, s)) return;
   x.save(); x.translate(px, py); line(x, 3);
@@ -336,11 +415,21 @@ export function windmill(x, px, py, s, t, still) {
   x.fillStyle = C.plaster; x.beginPath(); x.rect(-21 * s, -96 * s, 42 * s, 5 * s); x.fill(); x.stroke();
   x.fillStyle = '#5A3418'; x.beginPath(); x.moveTo(-9 * s, 0); x.lineTo(-9 * s, -20 * s); x.arc(0, -20 * s, 9 * s, Math.PI, 0); x.lineTo(9 * s, 0); x.closePath(); x.fill(); x.stroke();
   x.fillStyle = C.clay; x.beginPath(); x.moveTo(-24 * s, -108 * s); x.lineTo(0, -138 * s); x.lineTo(24 * s, -108 * s); x.closePath(); x.fill(); x.stroke();
-  x.translate(0, -112 * s); x.rotate(still ? 0.3 : t * 0.9);
+  if (part !== 'body') { x.translate(0, -112 * s); x.rotate(still ? 0.3 : t * 0.9); millSails(x, s); }
+  x.restore();
+}
+function millSails(x, s) {
+  if (spriteC(x, 'windmill_sails', 0, 0, s)) return;
   for (let i = 0; i < 4; i++) { x.rotate(Math.PI / 2); x.fillStyle = C.cream; x.beginPath(); x.moveTo(0, 0); x.lineTo(8 * s, -66 * s); x.lineTo(-10 * s, -66 * s); x.lineTo(-4 * s, 0); x.closePath(); x.fill(); x.stroke();
     x.save(); x.strokeStyle = 'rgba(42,23,8,.35)'; x.lineWidth = 1.5; for (let k = 1; k < 5; k++) { x.beginPath(); x.moveTo(-8 * s, -k * 13 * s); x.lineTo(7 * s, -k * 13 * s); x.stroke(); } x.restore(); }
   x.fillStyle = C.wood2; x.beginPath(); x.arc(0, 0, 6 * s, 0, 7); x.fill(); x.stroke();
-  x.restore();
+}
+function sawBlade(x, s) {
+  if (spriteC(x, 'saw_blade', 0, 0, s)) return;
+  line(x, 3);
+  x.fillStyle = '#D6E0EA'; x.beginPath(); x.moveTo(-34 * s, 0); x.lineTo(30 * s, -6 * s); x.lineTo(30 * s, 8 * s); x.lineTo(-34 * s, 8 * s); x.closePath(); x.fill(); x.stroke();
+  x.strokeStyle = C.ink; x.lineWidth = 1.2; for (let i = 0; i < 10; i++) { const u = -32 + i * 6.2; x.beginPath(); x.moveTo(u * s, 8 * s); x.lineTo((u + 3) * s, 11 * s); x.lineTo((u + 6) * s, 8 * s); x.stroke(); }
+  line(x, 3); x.fillStyle = C.clay; rr(x, 28 * s, -10 * s, 18 * s, 20 * s, 5); x.fill(); x.stroke();
 }
 export function fence(x, a, b, c, d) {
   x.save(); x.strokeStyle = C.wood2; x.lineWidth = 4; x.lineCap = 'round';
@@ -408,16 +497,23 @@ export function glowTarget(x, px, py, r, t) {
 // Saqqour: the existing sprite, alive — breathing, blink (idle pose), head tilt, hop / wing-hop squash.
 // eye centres in the 360×360 idle sprite (px), used to draw eyelids for a blink
 const SAQ_EYES = [[115, 84], [182, 88]];
+// hop 0..1: a little crouch (anticipation), the arc, then a landing squash. Returns lift (world units) and squash (+ = squashed).
+export function hopShape(hop) {
+  if (!(hop > 0)) return { lift: 0, sq: 0 };
+  if (hop < 0.15) return { lift: 0, sq: Math.sin(hop / 0.15 * Math.PI) * 0.18 };
+  const u = (hop - 0.15) / 0.85;
+  return { lift: Math.sin(u * Math.PI) * 26, sq: u > 0.82 ? Math.sin((u - 0.82) / 0.18 * Math.PI) * 0.22 : -Math.sin(u * Math.PI) * 0.08 };
+}
 export function saqqor(x, px, py, s, pose, t, hop, still, life = {}) {
   const breathe = still ? 0 : Math.sin(t * 2.4) * 0.025;
-  const y = py - (hop > 0 ? Math.sin(hop * Math.PI) * 26 : 0);
-  const squash = hop > 0.85 ? (1 - hop) * 1.6 : 0;
-  shadow(x, px, py + 2, 22 * s * (1 - (hop > 0 ? Math.sin(hop * Math.PI) * 0.3 : 0)), 6 * s, 0.24);
-  const im = IMG['saqqor_' + pose] || IMG.saqqor_idle;
-  x.save(); x.translate(px, y); x.rotate(still ? 0 : (life.tilt || 0)); x.scale(1 + squash * 0.2 - breathe, 1 - squash * 0.2 + breathe);
+  const H = hopShape(hop), y = py - H.lift, squash = H.sq;
+  shadow(x, px, py + 2, 22 * s * (1 - H.lift / 90), 6 * s, 0.24);
+  const blinkArt = life.blink && pose === 'idle' && IMG.saqqor_idle_blink;
+  const im = blinkArt || IMG['saqqor_' + pose] || IMG.saqqor_idle;
+  x.save(); x.translate(px, y); x.rotate(still ? 0 : (life.tilt || 0)); x.scale(1 + squash - breathe, 1 - squash + breathe);
   if (im) {
-    const h = 86 * s, w = h * im.width / im.height; x.drawImage(im, -w / 2, -h, w, h);
-    if (life.blink && (pose === 'idle' || !IMG['saqqor_' + pose]) && im.width === 360) {
+    const h = 86 * s, w = h * im.width / im.height; drawIm(x, im, -w / 2, -h, w, h);
+    if (life.blink && !blinkArt && (pose === 'idle' || !IMG['saqqor_' + pose]) && im.width === 360) {
       x.fillStyle = '#A8733F'; x.strokeStyle = '#3A220F'; x.lineWidth = 1.4;
       for (const [ex, ey] of SAQ_EYES) { const cx = -w / 2 + ex / 360 * w, cy = -h + ey / 360 * h, r = 17 / 360 * w; x.beginPath(); x.ellipse(cx, cy, r * 1.05, r * 1.05, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(cx - r, cy + r * 0.15); x.quadraticCurveTo(cx, cy + r * 0.55, cx + r, cy + r * 0.15); x.stroke(); }
     }
@@ -438,7 +534,7 @@ export function popup(x, px, py, txt, k, kind) {
 function mix(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; }
 
 // ---------- the three new stations ----------
-export function mine(x, px, py, s, t, kick = 0) {
+export function mine(x, px, py, s, t, kick = 0, part) {
   shadow(x, px, py + 4, 84 * s, 16 * s, 0.24);
   const jx = kick > 0 ? Math.sin(kick * 60) * 3 * kick : 0;      // 2–3 px quake right after a break
   if (sprite(x, 'mine', px + jx, py, s)) return;
@@ -450,11 +546,12 @@ export function mine(x, px, py, s, t, kick = 0) {
   line(x, 3.5); x.fillStyle = '#3a2a1c'; x.beginPath(); x.moveTo(-26 * s, 0); x.lineTo(-26 * s, -34 * s); x.quadraticCurveTo(0, -56 * s, 26 * s, -34 * s); x.lineTo(26 * s, 0); x.closePath(); x.fill(); x.stroke();
   x.strokeStyle = '#8E5A2C'; x.lineWidth = 6; x.beginPath(); x.moveTo(-28 * s, 0); x.lineTo(-28 * s, -38 * s); x.lineTo(28 * s, -38 * s); x.lineTo(28 * s, 0); x.stroke();
   // ore glints: little four-point stars that twinkle in turn
-  for (const [a, b, ph] of [[44, -40, 0], [-56, -30, 2], [10, -74, 4]]) { const g = Math.max(0, Math.sin(t * 2 + ph)); sparkle(x, a * s, b * s, 3 + g * 5 * s, 0.35 + 0.65 * g, '#E8F1FA'); }
+  if (part !== 'base') for (const [a, b, ph] of MINE_GLINTS) { const g = Math.max(0, Math.sin(t * 2 + ph)); sparkle(x, a * s, b * s, 3 + g * 5 * s, 0.35 + 0.65 * g, '#E8F1FA'); }
   x.strokeStyle = C.ink; x.lineWidth = 2.5; x.fillStyle = '#7b8794'; rr(x, 34 * s, -14 * s, 34 * s, 14 * s, 4); x.fill(); x.stroke();
   x.fillStyle = '#9AA7B4'; x.beginPath(); x.ellipse(51 * s, -15 * s, 14 * s, 5 * s, 0, 0, 7); x.fill(); x.stroke();
   x.restore();
 }
+export const MINE_GLINTS = [[44, -40, 0], [-56, -30, 2], [10, -74, 4]];
 // four-point sparkle
 export function sparkle(x, px, py, r, a = 1, col = '#FFE680') {
   x.save(); x.globalAlpha *= a; x.fillStyle = col; x.strokeStyle = 'rgba(42,23,8,.5)'; x.lineWidth = 1;
@@ -471,13 +568,18 @@ export function particle(x, p, k) {
   else if (p.kind === 'spark') sparkle(x, 0, 0, 4 + (1 - k) * 4, 1, p.c || '#FFE680');
   x.restore();
 }
-export function scale(x, px, py, s, tilt, glowK = 0) {
-  shadow(x, px, py + 4, 62 * s, 12 * s, 0.22);
-  const art = sprite(x, 'scale', px, py, s);
+export function scale(x, px, py, s, tilt, glowK = 0, part) {
   x.save(); x.translate(px, py); line(x, 3);
-  if (!art) { x.fillStyle = C.mud2; rr(x, -26 * s, -8 * s, 52 * s, 10 * s, 4); x.fill(); x.stroke();
-    x.strokeStyle = C.ink; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -8 * s); x.lineTo(0, -66 * s); x.stroke(); }
-  x.translate(0, -66 * s); x.rotate(tilt || 0);
+  if (part !== 'beam') {
+    shadow(x, 0, 4, 62 * s, 12 * s, 0.22);
+    const art = sprite(x, 'scale', 0, 0, s); line(x, 3);
+    if (!art) { x.fillStyle = C.mud2; rr(x, -26 * s, -8 * s, 52 * s, 10 * s, 4); x.fill(); x.stroke();
+      x.strokeStyle = C.ink; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -8 * s); x.lineTo(0, -66 * s); x.stroke(); }
+    if (part === 'base') { x.restore(); return; }
+    x.translate(0, -66 * s);
+  }
+  x.rotate(tilt || 0);
+  if (spriteC(x, 'scale_beam', 0, 14 * s, s)) { x.restore(); return; }
   x.strokeStyle = glowK > 0 ? '#E0A800' : C.ink; x.lineWidth = 4; x.beginPath(); x.moveTo(-56 * s, 0); x.lineTo(56 * s, 0); x.stroke();
   for (const sx of [-1, 1]) {
     x.strokeStyle = C.ink; x.lineWidth = 2; x.beginPath(); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 40 * s, 26 * s); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 64 * s, 26 * s); x.stroke();
@@ -487,7 +589,8 @@ export function scale(x, px, py, s, tilt, glowK = 0) {
   if (glowK > 0) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; sparkle(x, Math.cos(a) * (20 + 50 * (1 - glowK)) * s, Math.sin(a) * (10 + 22 * (1 - glowK)) * s, 6 * s, glowK); }
   x.restore();
 }
-export function sawbench(x, px, py, s, t, wood, kick = 0) {
+export function sawbench(x, px, py, s, t, wood, kick = 0, part) {
+  if (part === 'saw') { x.save(); x.translate(px, py); x.rotate(-0.25); sawBlade(x, s); x.restore(); return; }
   shadow(x, px, py + 4, 66 * s, 12 * s, 0.22);
   if (sprite(x, 'sawbench', px, py, s)) { for (let i = 0; i < Math.min(4, wood || 0); i++) icon(x, 'wood', px - 70 * s + i * 4, py - 6 * s - i * 9 * s, 1.1 * s); return; }
   x.save(); x.translate(px, py); line(x, 3);
@@ -496,10 +599,7 @@ export function sawbench(x, px, py, s, t, wood, kick = 0) {
   x.strokeStyle = 'rgba(120,70,30,.35)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-56 * s, -35 * s); x.lineTo(56 * s, -35 * s); x.stroke();
   // the saw slides back and forth after a cut
   const slide = kick > 0 ? Math.sin(kick * 26) * 16 * kick : 0;
-  x.save(); x.translate(10 * s + slide * s, -54 * s); x.rotate(-0.25 + Math.sin(t * 2) * 0.03); line(x, 3);
-  x.fillStyle = '#D6E0EA'; x.beginPath(); x.moveTo(-34 * s, 0); x.lineTo(30 * s, -6 * s); x.lineTo(30 * s, 8 * s); x.lineTo(-34 * s, 8 * s); x.closePath(); x.fill(); x.stroke();
-  x.strokeStyle = C.ink; x.lineWidth = 1.2; for (let i = 0; i < 10; i++) { const u = -32 + i * 6.2; x.beginPath(); x.moveTo(u * s, 8 * s); x.lineTo((u + 3) * s, 11 * s); x.lineTo((u + 6) * s, 8 * s); x.stroke(); }
-  line(x, 3); x.fillStyle = C.clay; rr(x, 28 * s, -10 * s, 18 * s, 20 * s, 5); x.fill(); x.stroke(); x.restore();
+  if (part !== 'bench') { x.save(); x.translate(10 * s + slide * s, -54 * s); x.rotate(-0.25 + Math.sin(t * 2) * 0.03); sawBlade(x, s); x.restore(); }
   for (let i = 0; i < Math.min(4, wood || 0); i++) { x.save(); x.translate(-70 * s + i * 4, -6 * s - i * 9 * s); icon(x, 'wood', 0, 0, 1.1 * s); x.restore(); }
   x.restore();
 }

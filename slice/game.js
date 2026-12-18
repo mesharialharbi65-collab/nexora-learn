@@ -3,13 +3,13 @@
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
 import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
 import { GameShell, REGISTRY } from './shell.js?v=1';
-import * as A from './art.js?v=4';
+import * as A from './art.js?v=5';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
 import { openMap } from './map.js?v=2';
 import { createSync } from './sync.js?v=4';
-import { initMenu } from './menu.js?v=1';
+import { initMenu } from './menu.js?v=2';
 import { syncRule } from './mastery.js?v=1';
 
 // ---------- config ----------
@@ -122,12 +122,13 @@ const chick = { x: COOP.x - 30, y: COOP.y + 34, vx: 18, flip: false, peckAt: 2, 
 const saqLife = { blinkAt: 2.5, blink: 0, tilt: 0, tiltTo: 0, tiltAt: 4, hopAt: 14, moveAt: 40, fly: null };
 
 // ---------- canvas + camera ----------
-const cv = $('cv'), cx = cv.getContext('2d'), stage = $('stage');
+let cv = $('cv'), cx = null;   // cx: the 2D context (fallback renderer only)
+const stage = $('stage');
 const cam = { s: 1, ox: 0, oy: 0, px: 0, py: 0, tpx: 0, tpy: 0 };
 let dpr = 1, cssW = 0, cssH = 0;
 function resize() {
   const r = stage.getBoundingClientRect(); cssW = r.width; cssH = r.height; dpr = Math.min(2, devicePixelRatio || 1);
-  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  if (PX) PX.resize(cssW, cssH, dpr); else { cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); }
 }
 function availRect() {
   // the world's scale never changes when a drawer or sheet opens: phones only reserve the drawer tab
@@ -183,87 +184,229 @@ function cheer(pose = 'cheer') { fx.saqPose = pose; fx.poseT = performance.now()
 
 // ---------- render ----------
 let last = performance.now(), glow = null;
+let PX = null;                     // the PixiJS view when WebGL is on; null → Canvas 2D (same scene, same input)
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t = now / 1000;
   tickState(Date.now()); updateCam(dt);
+  simulate(now, dt, t);
+  try { if (PX) drawPixi(now, t); else draw2d(now, t); }
+  catch (e) { if (PX) { console.warn('pixi frame failed → 2D', e); fallback2d(); } else throw e; }
+  if (!document.hidden) requestAnimationFrame(frame);
+}
+// ---------- simulation (renderer-independent): timers, flights, particles, the chicken, Saqqour ----------
+function simulate(now, dt, t) {
+  fx.squash.barn = Math.max(0, fx.squash.barn - dt * 3);
+  const landed = [];
+  fx.flights = fx.flights.filter(f => {
+    const k = (now - f.t0) / f.dur; f.on = k >= 0; if (k < 0) return true;
+    const to = typeof f.to === 'function' ? f.to() : f.to;
+    if (k >= 1) { puff(to.x, to.y); if (f.to === BARN_IN) { fx.squash.barn = 1; squash('barn'); } f.onLand && landed.push(f.onLand); return false; }
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    f.x = f.from.x + (to.x - f.from.x) * e; f.y = f.from.y + (to.y - f.from.y) * e - Math.sin(Math.PI * k) * f.h;
+    f.gx = f.from.x + (to.x - f.from.x) * e; f.gy = f.from.y + (to.y - f.from.y) * e; f.lift = Math.sin(Math.PI * k) * f.h;
+    f.sq = 1 + Math.sin(Math.PI * k) * 0.25; f.k = k;
+    return true;
+  });
+  landed.forEach(fn => fn());          // after the filter, so a landing may launch new flights (crate → coins)
+  fx.puffs = fx.puffs.filter(p => (p.k = (now - p.t0) / 450) < 1);
+  fx.parts = fx.parts.filter(p => { const k = (now - p.t0) / p.life; if (k >= 1) return false; p.k = k; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.rot += p.vr * dt; return true; });
+  fx.pops = fx.pops.filter(p => (p.k = (now - p.t0) / 1200) < 1);
+  chickTick(t, dt);
+  saqTick(t, dt, now);
+  if (fx.saqHop > 0) { fx.saqHop += dt * 1.8; if (fx.saqHop >= 1) fx.saqHop = 0; }
+  if (now - fx.poseT > 2200 && !saqLife.fly) fx.saqPose = 'idle';
+}
+const dayPhase = () => ((Date.now() / 1000) % 360) / 360;
+const goldOf = ph => ph > 0.55 && ph < 0.9 ? Math.sin((ph - 0.55) / 0.35 * Math.PI) : 0;
+const wobW = (k, now) => { const t0 = fx.sq[k]; if (!t0) return 0; const u = (now - t0) / 520; if (u >= 1) { delete fx.sq[k]; return 0; } return Math.sin(u * Math.PI * 3) * (1 - u) * 0.14; };
+const happyChick = () => S.coop.egg || (S.coop.fedAt && Date.now() - S.coop.fedAt < 3000);
+const PALM_BOX = s => [-74 * s, -152 * s, 74 * s, 8];
+// ---------- the scene: one list of drawables, each knows how to draw itself in 2D and as Pixi sprites ----------
+function sceneItems(now, t) {
+  const D = [], fb = fieldBox();
+  const sprite = (slot, texKey, box, draw, p, sh) => V => { if (sh) V.shadow(slot, sh[0], sh[1], sh[2], sh[3], sh[4]); V.obj(slot, 'objs', texKey, box, draw, p); };
+  // الحقول: plots (crops sway at 6 fps in the texture), the falaj in front, fences from level 2
+  S.plots.forEach((p, i) => {
+    const gh = ghost && ghost.i === i ? ghost : null, ax = p.x + p.w / 2, ay = p.y + p.h, w = wobW('plot' + i, now);
+    const sway = p.state === 'empty' || RM ? 0 : Math.floor(t * 6) % 24;
+    const key = `${p.state}:${p.rows}x${p.cols}:${p.state === 'growing' ? Math.floor((p.g || 0) * 12) : 0}:${gh ? (gh.pile || 0) + '/' + gh.rows + 'x' + gh.cols : ''}:${sway}`;
+    D.push({ z: ay, d2: () => wob('plot' + i, ax, ay, now, () => A.plot(cx, p, t, SWAY, gh)),
+      px: V => { V.shadow('plot' + i, ax, ay + 3, p.w * 0.54, 8, 0.16); V.obj('plot' + i, 'objs', key, [-p.w / 2 - 10, -p.h - 46, p.w / 2 + 10, 10], c => A.plot(c, { ...p, x: -p.w / 2, y: -p.h }, sway / 6, SWAY, gh), { x: ax, y: ay, sx: 1 + w, sy: 1 - w, z: ay }); } });
+  });
+  // the falaj runs along the back of the field and is fed from the well
+  { const y = fb.y0 - 14, x0 = fb.x0 - 6, x1 = Math.max(fb.x1 + 6, WELL.x - 4), bx = null, q = RM ? 0 : Math.floor(t * 10);
+    D.push({ z: y - 30, d2: () => A.falaj(cx, x0, x1, y, t, RM, bx),
+      px: V => V.obj('falaj', 'objs', `falaj:${x0}:${x1}:${q}`, [x0 - fb.cx - 4, -14, x1 - fb.cx + 4, 14], c => A.falaj(c, x0 - fb.cx, x1 - fb.cx, 0, q / 10, RM, bx), { x: fb.cx, y, z: y - 30 }) }); }
+  if (S.tier >= 2) {
+    D.push({ z: fb.y0, d2: () => A.fence(cx, fb.x0, fb.y0, fb.x1, fb.y0), px: V => V.obj('fenceB', 'objs', `fb:${fb.x0}`, [fb.x0 - fb.cx - 4, -26, fb.x1 - fb.cx + 4, 4], c => A.fence(c, fb.x0 - fb.cx, 0, fb.x1 - fb.cx, 0), { x: fb.cx, y: fb.y0, z: fb.y0 }) });
+    const fy = fb.y1 + 6;
+    D.push({ z: fy, d2: () => { A.fence(cx, fb.x0, fy, fb.cx - 40, fy); A.fence(cx, fb.cx + 40, fy, fb.x1, fy); },
+      px: V => V.obj('fenceF', 'objs', `ff:${fb.x0}`, [fb.x0 - fb.cx - 4, -26, fb.x1 - fb.cx + 4, 4], c => { A.fence(c, fb.x0 - fb.cx, 0, -40, 0); A.fence(c, 40, 0, fb.x1 - fb.cx, 0); }, { x: fb.cx, y: fy, z: fy }) });
+  }
+  { const P = POND, q = RM ? 0 : Math.floor(t * 12), sp = kickK('pond', now, 900);
+    D.push({ z: P.y - P.ry, d2: () => A.pond(cx, P.x, P.y, P.rx, P.ry, t, RM, sp),
+      px: V => V.obj('pond', 'objs', `pond:${q}:${Math.round(sp * 10)}`, [-P.rx - 14, -P.ry - 40, P.rx + 14, P.ry + 12], c => A.pond(c, 0, 0, P.rx, P.ry, q / 12, RM, sp), { x: P.x, y: P.y, z: P.y - P.ry }) }); }
+  SCN.pots.forEach(([x, y, s2, sp], i) => D.push({ z: y, d2: () => A.pot(cx, x, y, s2, sp), px: sprite('pot' + i, 'pot', [-22 * s2, -54 * s2, 22 * s2, 4], c => A.pot(c, 0, 0, s2, sp), { x, y }, [x, y + 1, 14 * s2, 4 * s2, 0.2]) }));
+  // the storehouse (المخزن) and the coop
+  { const w = wobW('barn', now), sq = fx.squash.barn, lq = S.tier >= 3 && !RM ? Math.floor(t * 6) % 12 : 0;
+    D.push({ z: BARN.y, d2: () => wob('barn', BARN.x, BARN.y, now, () => A.barn(cx, BARN.x, BARN.y, BARN.s, sq, S.tier, t)),
+      px: sprite('barn', `barn:${S.tier}:${lq}`, [-104, -152, 104, 10], c => A.barn(c, 0, 0, BARN.s, 0, S.tier, lq / 6), { x: BARN.x, y: BARN.y, sx: (1 + w) * (1 + sq * 0.05), sy: (1 - w) * (1 - sq * 0.06) }, [BARN.x, BARN.y + 4, 96 * BARN.s, 20 * BARN.s, 0.24]) }); }
+  { const w = wobW('coop', now); D.push({ z: COOP.y, d2: () => wob('coop', COOP.x, COOP.y, now, () => A.coop(cx, COOP.x, COOP.y, COOP.s)),
+      px: sprite('coop', 'coop', [-68, -92, 68, 36], c => A.coop(c, 0, 0, COOP.s), { x: COOP.x, y: COOP.y, sx: 1 + w, sy: 1 - w }, [COOP.x, COOP.y + 4, 64 * COOP.s, 14 * COOP.s, 0.22]) }); }
+  { const st = { peck: chick.peck, blink: chick.blink > 0, jump: chick.jump }, happy = happyChick();
+    const hop = (happy ? Math.abs(Math.sin(t * 8)) * 6 : 0) + (chick.jump > 0 ? Math.sin(chick.jump * Math.PI) * 16 : 0), jq = chick.jump > 0.85 ? (1 - chick.jump) * 1.2 : 0;
+    D.push({ z: chick.y, d2: () => A.chicken(cx, chick.x, chick.y, 1.15, t, happy, chick.flip, st),
+      px: V => { V.shadow('chick', chick.x, chick.y + 2, 11 * 1.15 * (1 - hop / 40), 4 * 1.15, 0.22);
+        V.obj('chick', 'objs', `ch:${Math.round(st.peck * 8)}:${st.blink ? 1 : 0}`, [-26, -44, 26, 8], c => A.chicken(c, 0, 0, 1.15, 0, false, false, { peck: st.peck, blink: st.blink }), { x: chick.x, y: chick.y - hop, sx: (chick.flip ? -1 : 1) * (1 + jq * 0.25), sy: 1 - jq * 0.25, z: chick.y }); } }); }
+  if (S.coop.egg) D.push({ z: COOP.y + 1, d2: () => A.icon(cx, 'egg', COOP.x + 34, COOP.y - 6, 1.2), px: V => V.inst('egg', 'objs', 'icon:egg:1.2', [-14, -16, 14, 16], c => A.icon(c, 'egg', 0, 0, 1.2), { x: COOP.x + 34, y: COOP.y - 6, z: COOP.y + 1 }) });
+  { const w = wobW('well', now), q = RM ? 0 : Math.floor(t * 10) % 20;
+    D.push({ z: WELL.y, d2: () => wob('well', WELL.x, WELL.y, now, () => A.well(cx, WELL.x, WELL.y, WELL.s, t, RM)),
+      px: sprite('well', `well:${q}`, [-40, -84, 40, 12], c => A.well(c, 0, 0, WELL.s, q / 10, RM), { x: WELL.x, y: WELL.y, sx: 1 + w, sy: 1 - w }, [WELL.x, WELL.y + 4, 36 * WELL.s, 9 * WELL.s, 0.22]) }); }
+  // the three stations: static body + moving parts as their own sprites
+  { const w = wobW('mine', now), k = RM ? 0 : kickK('mine', now, 600), jx = k > 0 ? Math.sin(k * 60) * 3 * k : 0;
+    D.push({ z: MINE.y, d2: () => wob('mine', MINE.x, MINE.y, now, () => A.mine(cx, MINE.x, MINE.y, MINE.s, t, k)),
+      px: V => { V.shadow('mine', MINE.x, MINE.y + 4, 84 * MINE.s, 16 * MINE.s, 0.24);
+        V.obj('mine', 'objs', 'mine', [-76, -92, 76, 10], c => A.mine(c, 0, 0, MINE.s, 0, 0, 'base'), { x: MINE.x + jx, y: MINE.y, sx: 1 + w, sy: 1 - w });
+        A.MINE_GLINTS.forEach(([a, b, ph], gi) => { const g = Math.max(0, Math.sin(t * 2 + ph)); V.inst('glint' + gi, 'objs', 'glint', [-10, -10, 10, 10], c => A.sparkle(c, 0, 0, 8, 1, '#E8F1FA'), { x: MINE.x + jx + a * MINE.s, y: MINE.y + b * MINE.s, sx: (3 + g * 5 * MINE.s) / 8, sy: (3 + g * 5 * MINE.s) / 8, alpha: 0.35 + 0.65 * g, z: MINE.y + 0.5 }); }); } }); }
+  { const w = wobW('scale', now), sk = kickK('scale', now, 1100), tilt = RM ? 0 : Math.sin(t * 1.5) * 0.06 + Math.sin(sk * 22) * sk * 0.22, s2 = SCALEP.s;
+    D.push({ z: SCALEP.y, d2: () => wob('scale', SCALEP.x, SCALEP.y, now, () => A.scale(cx, SCALEP.x, SCALEP.y, s2, tilt, sk)),
+      px: V => { V.shadow('scale', SCALEP.x, SCALEP.y + 4, 62 * s2, 12 * s2, 0.22);
+        V.obj('scale', 'objs', 'scale', [-32, -66, 32, 10], c => A.scale(c, 0, 0, s2, 0, 0, 'base'), { x: SCALEP.x, y: SCALEP.y, sx: 1 + w, sy: 1 - w });
+        V.obj('beam', 'objs', `beam:${sk > 0 ? Math.round(sk * 8) : 0}`, [-76, -40, 76, 40], c => A.scale(c, 0, 0, s2, 0, sk > 0 ? Math.round(sk * 8) / 8 : 0, 'beam'), { x: SCALEP.x, y: SCALEP.y - 66 * s2 * (1 - w), rot: tilt, sx: 1 + w, sy: 1 - w, z: SCALEP.y + 0.5 }); } }); }
+  { const w = wobW('saw', now), k = RM ? 0 : kickK('saw', now, 900), slide = k > 0 ? Math.sin(k * 26) * 16 * k : 0, s2 = SAW.s, wd = Math.min(4, S.inv.wood || 0);
+    D.push({ z: SAW.y, d2: () => wob('saw', SAW.x, SAW.y, now, () => A.sawbench(cx, SAW.x, SAW.y, s2, t, S.inv.wood, k)),
+      px: V => { V.shadow('saw', SAW.x, SAW.y + 4, 66 * s2, 12 * s2, 0.22);
+        V.obj('saw', 'objs', `saw:${wd}`, [-84, -64, 66, 8], c => A.sawbench(c, 0, 0, s2, 0, wd, 0, 'bench'), { x: SAW.x, y: SAW.y, sx: 1 + w, sy: 1 - w });
+        V.obj('blade', 'objs', 'blade', [-48, -24, 48, 24], c => A.sawbench(c, 0, 0, s2, 0, 0, 0, 'saw'), { x: SAW.x + (10 + slide) * s2, y: SAW.y - 54 * s2 * (1 - w), rot: RM ? 0 : Math.sin(t * 2) * 0.03, z: SAW.y + 0.5 }); } }); }
+  // سوق الديرة
+  { const w = wobW('stall', now);
+    D.push({ z: STALL.y, d2: () => wob('stall', STALL.x, STALL.y, now, () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier)),
+      px: sprite('stall', `stall:${S.tier}`, [-96, -126, 100, 32], c => A.stall(c, 0, 0, STALL.s, S.tier), { x: STALL.x, y: STALL.y, sx: 1 + w, sy: 1 - w }, [STALL.x, STALL.y + 4, 84 * STALL.s, 16 * STALL.s, 0.22]) }); }
+  if (S.tier >= 3) { const w = wobW('mill', now);
+    D.push({ z: MILL.y, d2: () => wob('mill', MILL.x, MILL.y, now, () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM)),
+      px: V => { V.shadow('mill', MILL.x, MILL.y + 4, 42 * MILL.s, 10 * MILL.s, 0.22);
+        V.obj('mill', 'objs', 'mill', [-32, -124, 32, 8], c => A.windmill(c, 0, 0, MILL.s, 0, true, 'body'), { x: MILL.x, y: MILL.y, sx: 1 + w, sy: 1 - w });
+        V.obj('sails', 'objs', 'sails', [-64, -64, 64, 64], c => A.windmill(c, 0, 0, MILL.s, 0, true, 'sails'), { x: MILL.x, y: MILL.y - 112 * MILL.s * (1 - w), rot: RM ? 0.3 : t * 0.9, z: MILL.y + 0.5 }); } }); }
+  if (S.tier >= 4) { const q = RM ? 0 : Math.floor(t * 6) % 12;
+    D.push({ z: STALL.y - 120, d2: () => A.bunting(cx, STALL.x - 80, STALL.y - 112, STALL.x + 230, STALL.y - 160, t),
+      px: V => V.obj('bunting', 'objs', 'bunt:' + q, [-86, -172, 236, -78], c => A.bunting(c, -80, -112, 230, -160, q / 6), { x: STALL.x, y: STALL.y, z: STALL.y - 120 }) }); }
+  // palms sway by skewing the whole tree from its base (no re-draw); a tap shakes the crown
+  SCN.palms.forEach(([x, y, s2], i) => { const k = RM ? 0 : kickK('palm' + i, now, 900);
+    D.push({ z: y, d2: () => A.palm(cx, x, y, s2, t, SWAY, k),
+      px: sprite('palm' + i, 'palm:' + s2, PALM_BOX(s2), c => A.palm(c, 0, 0, s2, 0, 0, 0), { x, y, skx: -(Math.sin(t * 1.3 + x * 0.01) * 4 * SWAY + Math.sin(k * 18) * k * 10) / (110 * s2) }, [x + 14 * s2, y + 2, 40 * s2, 10 * s2, 0.18]) }); });
+  SCN.bushes.forEach(([x, y, s2], i) => D.push({ z: y, d2: () => A.bush(cx, x, y, s2), px: sprite('bush' + i, 'bush:' + s2, [-28 * s2, -32 * s2, 28 * s2, 4], c => A.bush(c, 0, 0, s2), { x, y }, [x, y + 2, 22 * s2, 7 * s2, 0.15]) }));
+  SCN.rocks.forEach(([x, y, s2], i) => D.push({ z: y, d2: () => A.rock(cx, x, y, s2), px: sprite('rock' + i, 'rock:' + s2, [-17 * s2, -18 * s2, 17 * s2, 4], c => A.rock(c, 0, 0, s2), { x, y }, [x, y + 2, 14 * s2, 5 * s2, 0.15]) }));
+  S.deco.forEach((o, i) => D.push({ z: o.y, d2: () => o.k === 'palm' ? A.palm(cx, o.x, o.y, 0.6, t, SWAY) : o.k === 'rock' ? A.rock(cx, o.x, o.y, 0.9) : flowerOn(cx, o.x, o.y, t),
+    px: o.k === 'palm' ? sprite('deco' + i, 'palm:0.6', PALM_BOX(0.6), c => A.palm(c, 0, 0, 0.6, 0, 0, 0), { x: o.x, y: o.y, skx: -Math.sin(t * 1.3 + o.x * 0.01) * 4 * SWAY / 66 }, [o.x + 8, o.y + 2, 24, 6, 0.18])
+      : o.k === 'rock' ? sprite('deco' + i, 'rock:0.9', [-16, -17, 16, 4], c => A.rock(c, 0, 0, 0.9), { x: o.x, y: o.y }, [o.x, o.y + 2, 13, 4.5, 0.15])
+      : sprite('deco' + i, 'flower:' + (Math.floor(o.x) % 3), [-12, -28, 12, 4], c => flowerOn(c, 0, 0, 0, Math.floor(o.x) % 3), { x: o.x, y: o.y, skx: -Math.sin(t * 2 + o.x) * 2 * SWAY / 16 }, [o.x, o.y + 2, 10, 3, 0.15]) }));
+  // villagers bob while they wait; their need bubbles float above
+  S.orders.forEach((o, i) => { const v = VILL[i]; if (!o) return; const w = wobW('vill' + i, now), items = Object.keys(o.need), ok = canFill(o), bw = 18 + items.length * 30, bob = Math.sin(t * 2 + i) * 2;
+    D.push({ z: v.y, d2: () => { wob('vill' + i, v.x, v.y, now, () => A.villager(cx, v.x, v.y, 1.1, i, t, true)); A.needBubble(cx, v.x, v.y - 74, items, ok); },
+      px: V => { V.shadow('vill' + i, v.x, v.y + 2, 16 * 1.1, 5 * 1.1, 0.2);
+        V.obj('vill' + i, 'objs', 'vill' + i, [-22, -76, 22, 6], c => A.villager(c, 0, 0, 1.1, i, -i / 2, true), { x: v.x, y: v.y, sx: 1 + w, sy: (1 - w) * (1 + bob / 60) });
+        V.obj('need' + i, 'objs', `need:${items.join(',')}:${ok}`, [-bw / 2 - 4, -38, bw / 2 + 4, 8], c => A.needBubble(c, 0, 0, items, ok), { x: v.x, y: v.y - 74 - bob, z: v.y + 0.5 }); } }); });
+  // Saqqour: one sprite, alive through transforms — breathing, blinking, head tilt, hop / wing-hop, roof-to-roof flights
+  { const sp = saqPos(now), pose = saqLife.fly ? 'jump' : fx.saqPose, hop = saqLife.fly ? 0 : fx.saqHop, blink = saqLife.blink > 0 && pose === 'idle';
+    const H = A.hopShape(hop), br = RM ? 0 : Math.sin(t * 2.4) * 0.025, F = saqLife.fly, gy = F ? F.a.y + (F.b.y - F.a.y) * Math.min(1, (now - F.t0) / F.dur) : sp.y;
+    D.push({ z: sp.y + 400, d2: () => A.saqqor(cx, sp.x, sp.y, 0.85, pose, t, hop, RM, { blink: saqLife.blink > 0, tilt: saqLife.tilt }),
+      px: V => { V.shadow('saq', sp.x, gy + 2, 22 * 0.85 * (1 - H.lift / 90) * (F ? 0.7 : 1), 6 * 0.85, F ? 0.12 : 0.24);
+        V.obj('saq', 'objs', `saq:${pose}:${blink ? 1 : 0}`, [-44, -80, 44, 6], c => A.saqqor(c, 0, 0, 0.85, pose, 0, 0, true, { blink }), { x: sp.x, y: sp.y - H.lift, rot: RM ? 0 : saqLife.tilt, sx: 1 + H.sq - br, sy: 1 - H.sq + br, z: sp.y + 400 }); } }); }
+  return D;
+}
+// ---------- Canvas 2D renderer (fallback; also used with ?renderer=2d) ----------
+function draw2d(now, t) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // sky + parallax (screen space)
-  const phase = ((Date.now() / 1000) % 360) / 360;
+  const phase = dayPhase();
   A.sky(cx, cssW, cssH, phase);
   const drift = RM ? 0 : t * 6;
   A.farIsland(cx, ((cssW * 0.15 + drift * 0.3) % (cssW + 200)) - 100, cssH * 0.22, 0.8);
   A.farIsland(cx, ((cssW * 0.8 + drift * 0.2) % (cssW + 200)) - 100, cssH * 0.3, 0.6);
   for (let i = 0; i < 5; i++) A.cloud(cx, ((i * 260 + drift * (0.6 + i * 0.15)) % (cssW + 300)) - 150, 40 + i * 37 % 120, 0.7 + (i % 3) * 0.2, 0.85);
-  // world
   cx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.ox, dpr * cam.oy);
-  A.island(cx, ISL.cx, ISL.cy, ISL.rx, ISL.ry);
+  groundOn(cx);
   for (const [x, y] of SCN.tufts) A.grassTuft(cx, x, y, t, SWAY);
-  // drifting cloud shadows over the ground
   if (!RM) { cx.save(); cx.globalAlpha = 0.07; cx.fillStyle = '#123'; for (let i = 0; i < 2; i++) { const x = ((t * 14 + i * 600) % 1500) - 150; cx.beginPath(); cx.ellipse(x, 380 + i * 180, 150, 40, 0, 0, 7); cx.fill(); } cx.restore(); }
-  const fb = fieldBox();
-  // ground paths
-  cx.save(); cx.strokeStyle = '#E9CF97'; cx.lineWidth = 26; cx.lineCap = 'round'; cx.globalAlpha = 0.8;
-  cx.beginPath(); cx.moveTo(VILL[1].x, VILL[1].y + 30); cx.quadraticCurveTo(560, 640, BARN.x - 40, BARN.y + 20); cx.moveTo(fb.cx, fb.y1); cx.lineTo(fb.cx + 20, 640); cx.moveTo(BARN.x - 30, BARN.y + 20); cx.lineTo(COOP.x, COOP.y - 10); cx.stroke(); cx.restore();
-  // kid-facing rings (under the objects)
-  const mathSk = QE.skill('math.mul.arrays'), enSk = QE.skill('en.plural.s_es');
-  A.ring(cx, fb.cx, fb.y1 + 2, (fb.x1 - fb.x0) / 2 + 10, mathSk.ring, t);
-  A.ring(cx, STALL.x, STALL.y + 6, 92, enSk.ring, t);
-  for (const [k, p, r] of [['mine', MINE, 80], ['scale', SCALEP, 58], ['saw', SAW, 66]]) A.ring(cx, p.x, p.y + 6, r, QE.skill(stationGen(k)).ring, t);
+  for (const r of ringList()) A.ring(cx, r.x, r.y, r.r, r.state, t);
   if (glow) A.glowTarget(cx, glow.x, glow.y, glow.r, t);
-  // Y-sorted drawables
-  const D = [];
-  S.plots.forEach((p, i) => D.push({ y: p.y + p.h, d: () => wob('plot' + i, p.x + p.w / 2, p.y + p.h, now, () => A.plot(cx, p, t, SWAY, ghost && ghost.i === i ? ghost : null)) }));
-  if (S.tier >= 2) D.push({ y: fb.y0, d: () => { A.fence(cx, fb.x0, fb.y0, fb.x1, fb.y0); } }, { y: fb.y1 + 6, d: () => { A.fence(cx, fb.x0, fb.y1 + 6, fb.cx - 40, fb.y1 + 6); A.fence(cx, fb.cx + 40, fb.y1 + 6, fb.x1, fb.y1 + 6); } });
-  D.push({ y: POND.y - POND.ry, d: () => A.pond(cx, POND.x, POND.y, POND.rx, POND.ry, t, RM, kickK('pond', now, 900)) });
-  for (const [x, y, s2, sp] of SCN.pots) D.push({ y, d: () => A.pot(cx, x, y, s2, sp) });
-  D.push({ y: BARN.y, d: () => wob('barn', BARN.x, BARN.y, now, () => A.barn(cx, BARN.x, BARN.y, BARN.s, fx.squash.barn, S.tier, t)) });
-  D.push({ y: COOP.y, d: () => wob('coop', COOP.x, COOP.y, now, () => A.coop(cx, COOP.x, COOP.y, COOP.s)) });
-  D.push({ y: chick.y, d: () => A.chicken(cx, chick.x, chick.y, 1.15, t, S.coop.egg || (S.coop.fedAt && Date.now() - S.coop.fedAt < 3000), chick.flip, { peck: chick.peck, blink: chick.blink > 0, jump: chick.jump }) });
-  if (S.coop.egg) D.push({ y: COOP.y + 1, d: () => A.icon(cx, 'egg', COOP.x + 34, COOP.y - 6, 1.2) });
-  D.push({ y: WELL.y, d: () => wob('well', WELL.x, WELL.y, now, () => A.well(cx, WELL.x, WELL.y, WELL.s, t, RM)) });
-  D.push({ y: MINE.y, d: () => wob('mine', MINE.x, MINE.y, now, () => A.mine(cx, MINE.x, MINE.y, MINE.s, t, RM ? 0 : kickK('mine', now, 600))) });
-  { const sk = kickK('scale', now, 1100); D.push({ y: SCALEP.y, d: () => wob('scale', SCALEP.x, SCALEP.y, now, () => A.scale(cx, SCALEP.x, SCALEP.y, SCALEP.s, RM ? 0 : Math.sin(t * 1.5) * 0.06 + Math.sin(sk * 22) * sk * 0.22, sk)) }); }
-  D.push({ y: SAW.y, d: () => wob('saw', SAW.x, SAW.y, now, () => A.sawbench(cx, SAW.x, SAW.y, SAW.s, t, S.inv.wood, RM ? 0 : kickK('saw', now, 900))) });
-  D.push({ y: STALL.y, d: () => wob('stall', STALL.x, STALL.y, now, () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier)) });
-  if (S.tier >= 3) D.push({ y: MILL.y, d: () => wob('mill', MILL.x, MILL.y, now, () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM)) });
-  if (S.tier >= 4) D.push({ y: STALL.y - 120, d: () => A.bunting(cx, STALL.x - 80, STALL.y - 112, STALL.x + 230, STALL.y - 160, t) });
-  SCN.palms.forEach(([x, y, s], i) => D.push({ y, d: () => A.palm(cx, x, y, s, t, SWAY, RM ? 0 : kickK('palm' + i, now, 900)) }));
-  for (const [x, y, s] of SCN.bushes) D.push({ y, d: () => A.bush(cx, x, y, s) });
-  for (const [x, y, s] of SCN.rocks) D.push({ y, d: () => A.rock(cx, x, y, s) });
-  for (const o of S.deco) D.push({ y: o.y, d: () => o.k === 'palm' ? A.palm(cx, o.x, o.y, 0.6, t, SWAY) : o.k === 'rock' ? A.rock(cx, o.x, o.y, 0.9) : flower(o.x, o.y, t) });
-  S.orders.forEach((o, i) => { const v = VILL[i]; if (!o) return; D.push({ y: v.y, d: () => { wob('vill' + i, v.x, v.y, now, () => A.villager(cx, v.x, v.y, 1.1, i, t, true)); A.needBubble(cx, v.x, v.y - 74, Object.keys(o.need), canFill(o)); } }); });
-  // Saqqour: perched on a roof, breathing, blinking, tilting his head, wing-hops, and now and then flies to another roof
-  saqTick(t, dt, now);
-  const sp = saqPos(now);
-  if (fx.saqHop > 0) { fx.saqHop += dt * 1.8; if (fx.saqHop >= 1) fx.saqHop = 0; }
-  if (now - fx.poseT > 2200 && !saqLife.fly) fx.saqPose = 'idle';
-  D.push({ y: sp.y + 400, d: () => A.saqqor(cx, sp.x, sp.y, 0.85, saqLife.fly ? 'jump' : fx.saqPose, t, saqLife.fly ? 0 : fx.saqHop, RM, { blink: saqLife.blink > 0, tilt: saqLife.tilt }) });
-  D.sort((a, b) => a.y - b.y).forEach(o => o.d());
-  // flights, puffs, popups (above everything in the world)
-  fx.squash.barn = Math.max(0, fx.squash.barn - dt * 3);
-  const landed = [];
-  fx.flights = fx.flights.filter(f => {
-    const k = (now - f.t0) / f.dur; if (k < 0) return true;
-    const to = typeof f.to === 'function' ? f.to() : f.to;
-    if (k >= 1) { puff(to.x, to.y); if (f.to === BARN_IN) fx.squash.barn = 1; f.onLand && landed.push(f.onLand); return false; }
-    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    const x = f.from.x + (to.x - f.from.x) * e, y = f.from.y + (to.y - f.from.y) * e - Math.sin(Math.PI * k) * f.h;
-    const sq = 1 + Math.sin(Math.PI * k) * 0.25;
-    cx.save(); cx.translate(x, y); cx.scale(1 / sq, sq); A.icon(cx, f.kind, 0, 0, 1.4); cx.restore();
-    return true;
-  });
-  landed.forEach(fn => fn());          // after the filter, so a landing may launch new flights (crate → coins)
-  fx.puffs = fx.puffs.filter(p => { const k = (now - p.t0) / 450; if (k >= 1) return false; A.puff(cx, p.x, p.y, k); return true; });
-  fx.parts = fx.parts.filter(p => { const k = (now - p.t0) / p.life; if (k >= 1) return false; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.rot += p.vr * dt; A.particle(cx, p, k); return true; });
-  fx.pops = fx.pops.filter(p => { const k = (now - p.t0) / 1200; if (k >= 1) return false; A.popup(cx, p.x, p.y, p.txt, k, p.kind); return true; });
-  // chicken: wanders, stops to peck, blinks; a tap makes it hop
-  chickTick(t, dt);
-  // golden hour tint on the world
-  const gold = phase > 0.55 && phase < 0.9 ? Math.sin((phase - 0.55) / 0.35 * Math.PI) : 0;
+  sceneItems(now, t).sort((a, b) => a.z - b.z).forEach(o => o.d2());
+  for (const f of fx.flights) if (f.on && f.x != null) { cx.save(); cx.translate(f.x, f.y); cx.scale(1 / f.sq, f.sq); A.icon(cx, f.kind, 0, 0, 1.4); cx.restore(); }
+  for (const p of fx.puffs) A.puff(cx, p.x, p.y, p.k);
+  for (const p of fx.parts) A.particle(cx, p, p.k);
+  for (const p of fx.pops) A.popup(cx, p.x, p.y, p.txt, p.k, p.kind);
+  const gold = goldOf(phase);
   if (gold > 0) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = `rgba(255,150,60,${0.1 * gold})`; cx.fillRect(0, 0, cssW, cssH); }
-  if (!document.hidden) requestAnimationFrame(frame);
 }
+function groundOn(c) {
+  A.island(c, ISL.cx, ISL.cy, ISL.rx, ISL.ry);
+  const fb = fieldBox();
+  c.save(); c.strokeStyle = '#E9CF97'; c.lineWidth = 26; c.lineCap = 'round'; c.globalAlpha = 0.8;
+  c.beginPath(); c.moveTo(VILL[1].x, VILL[1].y + 30); c.quadraticCurveTo(560, 640, BARN.x - 40, BARN.y + 20); c.moveTo(fb.cx + 20, fb.y1 + 10); c.lineTo(fb.cx + 20, 640); c.moveTo(BARN.x - 30, BARN.y + 20); c.lineTo(COOP.x, COOP.y - 10); c.stroke();
+  c.strokeStyle = 'rgba(255,245,220,.5)'; c.lineWidth = 3; c.setLineDash([2, 14]); c.stroke(); c.restore();
+}
+function ringList() {
+  const fb = fieldBox();
+  return [{ k: 'field', x: fb.cx, y: fb.y1 + 2, r: (fb.x1 - fb.x0) / 2 + 10, state: QE.skill('math.mul.arrays').ring },
+    { k: 'stall', x: STALL.x, y: STALL.y + 6, r: 92, state: QE.skill('en.plural.s_es').ring },
+    ...[['mine', MINE, 80], ['scale', SCALEP, 58], ['saw', SAW, 66]].map(([k, p, r]) => ({ k, x: p.x, y: p.y + 6, r, state: QE.skill(stationGen(k)).ring }))];
+}
+// ---------- PixiJS renderer ----------
+const PART_BOX = [-12, -12, 12, 12];
+// ---------- renderer choice: PixiJS (WebGL) first; Canvas 2D when asked (?renderer=2d), when WebGL is missing, or on any failure ----------
+async function pickRenderer() {
+  const want = new URLSearchParams(location.search).get('renderer');
+  let off = false; try { off = sessionStorage.getItem('dm_px_off') === '1'; } catch (e) {}
+  if (want !== '2d' && !off) {
+    try {
+      const { createPixiView } = await import('./pixi-view.js?v=1');
+      resize();
+      PX = await Promise.race([createPixiView(cv, { A, w: cssW, h: cssH, dpr, onLost: () => { try { sessionStorage.setItem('dm_px_off', '1'); } catch (e) {} fallback2d(); } }),
+        new Promise((_, no) => setTimeout(() => no(new Error('pixi timeout')), 9000))]);
+      // no GPU (Pixi chose its own canvas backend): our tested Canvas 2D renderer is the better fallback
+      if (PX && !/^web(gl|gpu)/i.test(PX.app.renderer.name || '')) { console.info('[ديرتي] no WebGL → Canvas 2D'); fallback2d(); return; }
+    } catch (e) { console.warn('[ديرتي] PixiJS unavailable → Canvas 2D', e); PX = null; }
+  }
+  if (!PX) { cx = cv.getContext('2d'); if (!cx) fallback2d(); }
+  document.documentElement.dataset.renderer = PX ? 'pixi' : '2d';
+  resize();
+}
+function fallback2d() {
+  if (PX) { try { PX.destroy(); } catch (e) {} PX = null; }
+  const n = document.createElement('canvas'); n.id = 'cv'; n.setAttribute('aria-label', cv.getAttribute('aria-label') || '');
+  cv.replaceWith(n); cv = n; bindInput(cv); cx = cv.getContext('2d');
+  document.documentElement.dataset.renderer = '2d'; resize();
+}
+function drawPixi(now, t) {
+  const V = PX; V.begin(cam, dpr);
+  const phase = dayPhase(), drift = RM ? 0 : t * 6;
+  // sky (re-drawn every 2 s; time of day moves slowly) + far islands + clouds, in screen space
+  V.obj('sky', 'bg', `sky:${Math.floor(Date.now() / 2000)}:${cssW}x${cssH}`, [0, 0, cssW, cssH], c => A.sky(c, cssW, cssH, phase), { x: 0, y: 0 });
+  [[0.15, 0.22, 0.8, 0.3], [0.8, 0.3, 0.6, 0.2]].forEach(([fx0, fy, s2, sp], i) => V.inst('far' + i, 'bg', 'far:' + s2, [-80 * s2, -24 * s2, 80 * s2, 74 * s2], c => A.farIsland(c, 0, 0, s2), { x: ((cssW * fx0 + drift * sp) % (cssW + 200)) - 100, y: cssH * fy }));
+  for (let i = 0; i < 5; i++) { const s2 = 0.7 + (i % 3) * 0.2; V.inst('cloud' + i, 'bg', 'cloud:' + s2, [-72 * s2, -36 * s2, 72 * s2, 36 * s2], c => A.cloud(c, 0, 0, s2, 0.85), { x: ((i * 260 + drift * (0.6 + i * 0.15)) % (cssW + 300)) - 150, y: 40 + i * 37 % 120 }); }
+  // the island ground (baked once per field size), swaying grass tufts, drifting cloud shadows
+  const fb = fieldBox();
+  V.obj('ground', 'ground', `ground:${fb.x0}:${fb.x1}`, [40, 190, 1160, 880], c => groundOn(c), { x: 0, y: 0, z: 0 });
+  SCN.tufts.forEach(([x, y], i) => V.inst('tuft' + i, 'ground', 'tuft', [-10, -14, 10, 2], c => A.grassTuft(c, 0, 0, 0, 0), { x, y, skx: -Math.sin(t * 2 + x * 0.05) * 2 * SWAY / 12 }));
+  if (!RM) for (let i = 0; i < 2; i++) V.inst('cshadow' + i, 'ground', 'cshadow', [-150, -40, 150, 40], c => { c.fillStyle = '#123'; c.beginPath(); c.ellipse(0, 0, 150, 40, 0, 0, 7); c.fill(); }, { x: ((t * 14 + i * 600) % 1500) - 150, y: 380 + i * 180, alpha: 0.07 });
+  // kid-facing rings + the Next Glow target
+  for (const r of ringList()) { const pulse = r.state === 'glow' ? 0.55 + 0.45 * Math.sin(t * 3) : 1;
+    V.obj('ring:' + r.k, 'rings', `ring:${r.state}:${Math.round(r.r)}`, [-r.r - 28, -r.r * 0.38 - 40, r.r + 28, r.r * 0.38 + 28], c => A.ring(c, 0, 0, r.r, r.state, Math.PI / 6), { x: r.x, y: r.y, alpha: r.state === 'glow' ? 0.6 + 0.4 * pulse : 1 }); }
+  if (glow) { const p = 0.5 + 0.5 * Math.sin(t * 4), rr = glow.r;
+    V.obj('glow', 'rings', `glow:${rr}`, [-rr - 34, -rr * 0.4 - 34, rr + 34, rr * 0.4 + 34], c => A.glowTarget(c, 0, 0, rr - 3, Math.PI / 8), { x: glow.x, y: glow.y, sx: (rr + p * 6) / (rr + 3), sy: (rr + p * 6) / (rr + 3), alpha: 0.5 + 0.5 * p }); }
+  // everything that stands on the ground, depth-sorted by its feet
+  for (const o of sceneItems(now, t)) o.px(V);
+  // flights (squash on the arc + a small shadow on the ground under them), puffs, particles, popups
+  fx.flights.forEach((f, i) => { if (!f.on || f.x == null) return; const id = f.id || (f.id = 'f' + (++flightSeq));
+    V.shadow(id, f.gx, f.gy + 6, 10 * (1 - f.lift / 300), 4, 0.12);
+    V.inst(id, 'fx', 'icon:' + f.kind, [-20, -20, 20, 20], c => A.icon(c, f.kind, 0, 0, 1.4), { x: f.x, y: f.y, sx: 1 / f.sq, sy: f.sq }); });
+  fx.puffs.forEach(p => { const id = p.id || (p.id = 'p' + (++flightSeq)); V.inst(id, 'fx', 'puff', [-26, -18, 26, 12], c => A.puff(c, 0, 0, 0.35), { x: p.x, y: p.y, sx: 0.6 + p.k * 1.1, sy: 0.6 + p.k * 0.9, alpha: 1 - p.k }); });
+  fx.parts.forEach(p => { const id = p.id || (p.id = 'q' + (++flightSeq)); V.inst(id, 'fx', `pt:${p.kind}:${p.c || ''}`, PART_BOX, c => A.particle(c, { kind: p.kind, c: p.c, x: 0, y: 0, rot: 0 }, 0.3), { x: p.x, y: p.y, rot: p.rot, alpha: 1 - Math.max(0, p.k - 0.6) / 0.4 }); });
+  fx.pops.forEach(p => { const id = p.id || (p.id = 'o' + (++flightSeq)); V.obj(id, 'fx', `pop:${p.txt}:${p.kind}`, [-90, -24, 90, 20], c => A.popup(c, 0, 0, p.txt, 0, p.kind), { x: p.x, y: p.y - 30 * p.k, alpha: 1 - Math.max(0, p.k - 0.6) / 0.4 }); });
+  const gold = goldOf(phase); if (gold > 0) V.rect('tint', 'fg', 0, 0, cssW, cssH, 0xFF963C, 0.1 * gold);
+  V.end();
+}
+let flightSeq = 0;
 const BARN_IN = { x: BARN.x, y: BARN.y - 40 };
 function chickTick(t, dt) {
   if (chick.jump > 0) { chick.jump += dt * 2.6; if (chick.jump >= 1) chick.jump = 0; }
@@ -303,10 +446,11 @@ function saqPos(now) {
   const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   return { x: F.a.x + (F.b.x - F.a.x) * e, y: F.a.y + (F.b.y - F.a.y) * e - Math.sin(Math.PI * k) * 120 };
 }
-function flower(x, y, t) { cx.save(); cx.translate(x, y); A.shadow(cx, 0, 2, 10, 3, 0.15); cx.strokeStyle = '#3f8f3a'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.sin(t * 2 + x) * 2 * SWAY, -16); cx.stroke(); cx.fillStyle = ['#FF6B9A', '#FFC93C', '#B57BFF'][Math.floor(x) % 3]; for (let i = 0; i < 5; i++) { const a = i * 1.256; cx.beginPath(); cx.arc(Math.cos(a) * 5, -18 + Math.sin(a) * 5, 4, 0, 7); cx.fill(); } cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(0, -18, 3, 0, 7); cx.fill(); cx.restore(); }
+function flowerOn(c, x, y, t, col) { c.save(); c.translate(x, y); A.shadow(c, 0, 2, 10, 3, 0.15); c.strokeStyle = '#3f8f3a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(t * 2 + x) * 2 * SWAY, -16); c.stroke(); c.fillStyle = ['#FF6B9A', '#FFC93C', '#B57BFF'][col ?? (Math.floor(x) % 3)]; for (let i = 0; i < 5; i++) { const a = i * 1.256; c.beginPath(); c.arc(Math.cos(a) * 5, -18 + Math.sin(a) * 5, 4, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -18, 3, 0, 7); c.fill(); c.restore(); }
 
 // ---------- input: tap, swipe-to-harvest, drag-to-pan ----------
 let ptr = null, ghost = null, decoMode = null;
+function bindInput(cv) {
 cv.addEventListener('pointerdown', e => {
   try { cv.setPointerCapture(e.pointerId); } catch (x) {}
   const r = stage.getBoundingClientRect(), w = toWorld(e.clientX - r.left, e.clientY - r.top);
@@ -328,6 +472,8 @@ cv.addEventListener('pointerup', e => {
   const r = stage.getBoundingClientRect(); tap(toWorld(e.clientX - r.left, e.clientY - r.top));
 });
 cv.addEventListener('pointercancel', () => { ptr = null; });
+}
+bindInput(cv);
 const plotAt = w => S.plots.find(p => w.x >= p.x - 6 && w.x <= p.x + p.w + 6 && w.y >= p.y - 30 && w.y <= p.y + p.h + 6);
 const near = (w, o, rx, ry) => Math.abs(w.x - o.x) < rx && w.y < o.y + 20 && w.y > o.y - ry;
 function tap(w) {
@@ -689,7 +835,7 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
 
 // ---------- boot ----------
 (async function boot() {
-  await Promise.all([loadGens(), A.loadAssets()]);
+  await Promise.all([loadGens(), A.loadAssets(), pickRenderer()]);
   syncPlots();
   for (let i = 0; i < 3; i++) if (S.orders[i] === undefined || S.orders[i] === null) S.orders[i] = newOrder();
   questCheck();
@@ -711,5 +857,5 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
   requestAnimationFrame(frame);
   if (phone()) { updateCam(1); const n = nextGlow(); const fb = fieldBox(); focus(n.at ? n.at.x : fb.cx, n.at ? n.at.y : fb.cy); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
-  if (TEST) window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; }, menu: () => MENU, world: { chick, POND, PALMS: SCN.palms, saq: () => saqPos(performance.now()), COOP }, fx };   // for automated layout checks
+  if (TEST) window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; }, menu: () => MENU, renderer: () => PX ? 'pixi' : '2d', pixi: () => PX, world: { chick, POND, PALMS: SCN.palms, saq: () => saqPos(performance.now()), COOP }, fx };   // for automated layout checks
 })();
