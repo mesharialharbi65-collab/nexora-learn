@@ -25,12 +25,12 @@ const TIERS = [
   { n: 'طاحونة حجر', plots: 6, cost: { coins: 70, wheat: 12, egg: 4, iron: 6, wood: 6 }, grow: 0.75 },
   { n: 'سوق عامر', plots: 8, cost: { coins: 120, wheat: 20, egg: 8, iron: 10, wood: 10 }, bonus: 3 }
 ];
-const PERCH = [{ k: 'barn', x: 791, y: 248 }, { k: 'fence', x: 756, y: 634 }, { k: 'mill', x: 446, y: 336 }, { k: 'stall', x: 1057, y: 412 }, { k: 'well', x: 590, y: 229 }, { k: 'coop', x: 960, y: 287 }];
+const PERCH = [{ k: 'barn', x: 774, y: 248 }, { k: 'fence', x: 756, y: 634 }, { k: 'mill', x: 446, y: 336 }, { k: 'stall', x: 1047, y: 396 }, { k: 'well', x: 582, y: 244 }, { k: 'coop', x: 970, y: 274 }];
 const perchOK = i => i < S.tier || i >= 4;     // roofs of the storehouse, well and coop are always there
 // layout follows the art reference: mine left, windmill back-left, well back, farmhouse back-right, market right, scale front-right, fields centre-left
 const MINE = { x: 150, y: 405, s: 0.8 }, SCALEP = { x: 820, y: 640, s: 0.9 }, SAW = { x: 165, y: 578, s: 0.8 };
 const STATION = { mine: MINE, scale: SCALEP, saw: SAW };
-const BARN = { x: 800, y: 365, s: 0.85 }, COOP = { x: 960, y: 352, s: 0.8 }, WELL = { x: 590, y: 305, s: 0.9 }, STALL = { x: 1010, y: 500, s: 0.9 }, MILL = { x: 400, y: 330, s: 0.85 };
+const BARN = { x: 800, y: 365, s: 0.85 }, COOP = { x: 960, y: 352, s: 1.0 }, WELL = { x: 590, y: 305, s: 0.9 }, STALL = { x: 1010, y: 500, s: 0.9 }, MILL = { x: 400, y: 330, s: 0.85 };
 const POND = null;   // the sea surrounds the island now
 const VILL = [{ x: 925, y: 590, n: 'أم سعد', c: '#2E7D6B' }, { x: 1002, y: 606, n: 'أبو فهد', c: '#B5468B' }, { x: 1075, y: 572, n: 'نورة', c: '#3B6FB6' }];
 const PRICE = { wheat: 4, egg: 6 };                        // Saqqour's market trade fallback (in-game coins only)
@@ -257,7 +257,7 @@ function sceneItems(now, t) {
     D.push({ z: BARN.y, d2: () => wob('barn', BARN.x, BARN.y, now, () => A.barn(cx, BARN.x, BARN.y, BARN.s, sq, S.tier, t)),
       px: sprite('barn', `barn:${S.tier}:${lq}`, [-110, -160, 112, 14], c => A.barn(c, 0, 0, BARN.s, 0, S.tier, lq / 6), { x: BARN.x, y: BARN.y, sx: (1 + w) * (1 + sq * 0.05), sy: (1 - w) * (1 - sq * 0.06) }, [BARN.x, BARN.y + 4, 104 * BARN.s, 22 * BARN.s, 0.24]) }); }
   { const w = wobW('coop', now); D.push({ z: COOP.y, d2: () => wob('coop', COOP.x, COOP.y, now, () => A.coop(cx, COOP.x, COOP.y, COOP.s)),
-      px: sprite('coop', 'coop', [-40, -70, 40, 8], c => A.coop(c, 0, 0, COOP.s), { x: COOP.x, y: COOP.y, sx: 1 + w, sy: 1 - w }, [COOP.x, COOP.y + 4, 52 * COOP.s, 12 * COOP.s, 0.22]) }); }
+      px: sprite('coop', 'coop', [-52, -92, 52, 8], c => A.coop(c, 0, 0, COOP.s), { x: COOP.x, y: COOP.y, sx: 1 + w, sy: 1 - w }, [COOP.x, COOP.y + 4, 52 * COOP.s, 12 * COOP.s, 0.22]) }); }
   { const st = { peck: chick.peck, blink: chick.blink > 0, jump: chick.jump }, happy = happyChick();
     const hop = (happy ? Math.abs(Math.sin(t * 8)) * 6 : 0) + (chick.jump > 0 ? Math.sin(chick.jump * Math.PI) * 16 : 0), jq = chick.jump > 0.85 ? (1 - chick.jump) * 1.2 : 0;
     D.push({ z: chick.y, d2: () => A.chicken(cx, chick.x, chick.y, 1.15, t, happy, chick.flip, st),
@@ -352,9 +352,8 @@ const PATHS = fb => [
 // island, cliff, shore and cobblestone paths (fields, canals, buildings and everything else still draw on top)
 const GROUND_RECT = [30, 190, 1140, 640];
 function groundOn(c) {
-  if (A.hasImg('island')) { A.drawGround(c, GROUND_RECT); return; }
-  A.island(c, ISL.cx, ISL.cy, ISL.rx, ISL.ry);
-  const fb = fieldBox();
+  if (A.hasImg('island')) A.drawGround(c, GROUND_RECT); else A.island(c, ISL.cx, ISL.cy, ISL.rx, ISL.ry);
+  const fb = fieldBox();   // the paths follow the field as it grows, so they stay procedural over the painted ground
   for (const p of PATHS(fb)) A.cobble(c, p, 30);
 }
 function ringList() {

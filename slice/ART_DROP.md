@@ -1,5 +1,9 @@
 # ديرتي: art drop list (matches the reference image)
 
+**Status (Dec 2026):** every slot except Saqqour's poses is filled with art rendered by the Godot art kit
+(`/play/tools/artkit/`, see its README). To replace a piece with hand-painted art, drop the file at the same path
+(same size and anchor) and reload. To fall back to the game's own drawing, set the slot to `null` in `art/manifest.json`.
+
 The game draws stand-in art right now. Each file below replaces one piece of it in **both renderers** (PixiJS and Canvas 2D).
 No code changes are needed: put the file in `/play/slice/art/dirati/`, then in `art/manifest.json` replace the
 slot's `null` with its path (the expected path for every slot is already listed under `_expected_paths`).
