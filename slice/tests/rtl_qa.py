@@ -84,7 +84,7 @@ async def main():
         await pg.evaluate("()=>{const S=window.__slice.S;S.inv.wheat=1;S.inv.egg=0;S.orders=[{id:'a',need:{wheat:4,egg:2},coins:26,rush:true},{id:'b',need:{wheat:3},coins:15,rush:false},{id:'c',need:{wheat:2,egg:1},coins:18,rush:false}];}")
         await pg.click('#ordTab'); await pg.wait_for_timeout(500)
         await pg.evaluate("()=>{window.__slice.S.coins++;return 1}"); await pg.wait_for_timeout(100)
-        await pg.evaluate("()=>document.querySelector('#hbSaq').click()"); await pg.wait_for_timeout(200)
+        await pg.evaluate("()=>document.querySelector('#callout').click()"); await pg.wait_for_timeout(200)
         await pg.click('#ordTab'); await pg.wait_for_timeout(100); await pg.click('#ordTab'); await pg.wait_for_timeout(500)
         await record('order-drawer', '#orders', shot=True)
         await pg.click('#ordTab'); await pg.wait_for_timeout(300)

@@ -6,6 +6,7 @@ export const ASSETS = {
   saqqor_cheer: '/world/a/saqqor_cheer-s.webp',
   saqqor_point: '/world/a/saqqor_point-s.webp',
   saqqor_jump: '/world/a/saqqor_jump-s.webp',
+  saqqor_wave: '/world/a/saqqor_wave-s.webp',
   // ===== ASSET SLOTS — the 5 stations. Put a URL (transparent .webp, exported at 2× SIZES) and it replaces the drawing. =====
   plot: null,       // الحقول: one empty soil plot (plants are still drawn on top, in the child's array)
   market: null,     // سوق الديرة: the crate stall where orders are delivered
@@ -31,13 +32,17 @@ export function sprite(x, key, px, py, s = 1, top = false) {
   x.drawImage(im, px - w * s / 2, top ? py : py - h * s, w * s, h * s); return true;
 }
 
-export const C = { ink: '#2A1708', grass: '#8CCB5E', grass2: '#76B84B', dirt: '#B9814E', dirt2: '#9C6A3D', sand: '#F3D9A4', cliff: '#C98B52', cliff2: '#A86E3D',
+export const C = { ink: '#2A1708', grass: '#9FD064', grass2: '#7DB548', grass3: '#5E9A3A', dirt: '#B9814E', dirt2: '#9C6A3D', sand: '#F2D59C', sand2: '#E3BC7C', cliff: '#D9A066', cliff2: '#B97B45', cliff3: '#9A6236',
+  mud: '#DDB487', mud2: '#C0905F', mud3: '#9E6F45', plaster: '#FFF2DA', clay: '#C8693F', clay2: '#A04F2C', leaf: '#3E9B47', leaf2: '#2D7A38', date: '#B5541F',
   wheat: '#F2C14E', wheat2: '#D9A12B', sprout: '#5DBB4A', wood: '#B7773F', wood2: '#8E5A2C', roof: '#D9573B', roof2: '#B94430', wall: '#FBE9C8', stone: '#C9C1B4',
   water: '#5CC3E8', gold: '#FFC93C', teal: '#0E7C7B', cream: '#FFF8EA' };
 
 const line = (x, w = 3) => { x.lineWidth = w; x.strokeStyle = C.ink; x.lineJoin = 'round'; x.lineCap = 'round'; };
 function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
-export function shadow(x, cx, cy, rx, ry, a = 0.2) { x.save(); x.fillStyle = `rgba(42,23,8,${a})`; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+export function shadow(x, cx, cy, rx, ry, a = 0.2) {
+  x.save(); x.fillStyle = `rgba(70,40,10,${a * 0.55})`; x.beginPath(); x.ellipse(cx, cy, rx * 1.18, ry * 1.25, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = `rgba(42,23,8,${a * 0.9})`; x.beginPath(); x.ellipse(cx, cy, rx * 0.72, ry * 0.6, 0, 0, Math.PI * 2); x.fill(); x.restore();
+}
 
 // ---------- sky, parallax clouds, far hills, time-of-day ----------
 export function sky(x, W, H, phase) {
@@ -50,53 +55,82 @@ export function sky(x, W, H, phase) {
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   if (gold > 0) { x.fillStyle = `rgba(255,170,80,${0.18 * gold})`; x.fillRect(0, 0, W, H); }
 }
+const PUFFS = [[0, 0, 26], [28, -8, 22], [-28, -4, 20], [52, 6, 16], [-50, 8, 14]];
 export function cloud(x, cx, cy, s, a = 0.9) {
-  x.save(); x.globalAlpha = a; x.fillStyle = '#fff';
-  for (const [dx, dy, r] of [[0, 0, 26], [28, -8, 22], [-28, -4, 20], [52, 6, 16], [-50, 8, 14]]) { x.beginPath(); x.arc(cx + dx * s, cy + dy * s, r * s, 0, 7); x.fill(); }
+  x.save(); x.globalAlpha = a;
+  x.fillStyle = '#F6DCC4'; for (const [dx, dy, r] of PUFFS) { x.beginPath(); x.arc(cx + dx * s, cy + dy * s + 5 * s, r * s, 0, 7); x.fill(); }   // warm underside
+  x.fillStyle = '#fff'; for (const [dx, dy, r] of PUFFS) { x.beginPath(); x.arc(cx + dx * s, cy + dy * s, r * s, 0, 7); x.fill(); }
   x.restore();
 }
 export function farIsland(x, cx, cy, s) {
   x.save(); x.globalAlpha = 0.55;
-  x.fillStyle = '#9ccf86'; x.beginPath(); x.ellipse(cx, cy, 70 * s, 18 * s, 0, 0, 7); x.fill();
-  x.fillStyle = '#d7a46c'; x.beginPath(); x.moveTo(cx - 70 * s, cy); x.quadraticCurveTo(cx, cy + 70 * s, cx + 70 * s, cy); x.fill();
+  x.fillStyle = '#B9D98A'; x.beginPath(); x.ellipse(cx, cy, 70 * s, 18 * s, 0, 0, 7); x.fill();
+  x.fillStyle = '#E2B27C'; x.beginPath(); x.moveTo(cx - 70 * s, cy); x.quadraticCurveTo(cx, cy + 70 * s, cx + 70 * s, cy); x.fill();
   x.restore();
 }
 // ---------- the floating island plateau ----------
+// seeded detail for the plateau (same every frame)
+const ISLD = (() => { let k = 7; const r = () => (k = (k * 16807) % 2147483647) / 2147483647; const out = { patches: [], dapples: [], strata: [] };
+  for (let i = 0; i < 26; i++) out.patches.push([r() * 2 - 1, r() * 2 - 1, 30 + r() * 60, 10 + r() * 18, r() < 0.5]);
+  for (let i = 0; i < 40; i++) out.dapples.push([r() * 2 - 1, r() * 2 - 1, 3 + r() * 5]);
+  for (let i = 0; i < 4; i++) out.strata.push(0.18 + i * 0.2 + r() * 0.05);
+  return out; })();
 export function island(x, cx, cy, rx, ry) {
-  // cliff (front face) with strata
   x.save();
-  x.fillStyle = C.cliff; x.beginPath(); x.ellipse(cx, cy + 34, rx, ry, 0, 0, Math.PI); x.lineTo(cx - rx, cy); x.fill();
+  // sandstone cliff (front face) with warm strata
+  const cg = x.createLinearGradient(0, cy, 0, cy + ry + 130); cg.addColorStop(0, C.cliff); cg.addColorStop(1, C.cliff3);
+  x.fillStyle = cg; x.beginPath(); x.ellipse(cx, cy + 34, rx, ry, 0, 0, Math.PI); x.lineTo(cx - rx, cy); x.fill();
   x.beginPath(); x.moveTo(cx - rx * 0.92, cy + 20);
   x.bezierCurveTo(cx - rx * 0.6, cy + ry + 120, cx + rx * 0.6, cy + ry + 120, cx + rx * 0.92, cy + 20); x.fill();
+  x.save(); x.beginPath(); x.ellipse(cx, cy + 34, rx, ry, 0, 0, Math.PI); x.lineTo(cx - rx, cy); x.moveTo(cx - rx * 0.92, cy + 20); x.bezierCurveTo(cx - rx * 0.6, cy + ry + 120, cx + rx * 0.6, cy + ry + 120, cx + rx * 0.92, cy + 20); x.clip();
+  x.strokeStyle = 'rgba(255,230,190,.35)'; x.lineWidth = 3;
+  for (const f of ISLD.strata) { x.beginPath(); x.ellipse(cx, cy + 34 + f * 120, rx * (1 - f * 0.25), ry, 0, 0.15, Math.PI - 0.15); x.stroke(); }
   x.fillStyle = C.cliff2;
   for (let i = 0; i < 9; i++) { const a = -0.8 + i * 0.2, px = cx + Math.sin(a) * rx * 0.85; x.beginPath(); x.moveTo(px, cy + ry * 0.6); x.lineTo(px + 14, cy + ry * 0.6 + 50 + (i % 3) * 18); x.lineTo(px + 28, cy + ry * 0.62); x.fill(); }
+  x.restore();
   line(x, 4); x.beginPath(); x.ellipse(cx, cy + 34, rx, ry, 0, 0, Math.PI); x.stroke();
-  // top
-  const g = x.createRadialGradient(cx, cy - ry * 0.4, 40, cx, cy, rx);
-  g.addColorStop(0, '#a3dc72'); g.addColorStop(1, C.grass2);
-  x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill();
-  x.fillStyle = 'rgba(255,255,255,.14)'; x.beginPath(); x.ellipse(cx, cy - ry * 0.08, rx * 0.97, ry * 0.9, 0, Math.PI, 0); x.fill();
-  line(x, 4); x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.stroke();
+  // sand rim, then the sunlit grass top (light from the top-left)
+  x.fillStyle = C.sand; x.beginPath(); x.ellipse(cx, cy + 4, rx, ry, 0, 0, 7); x.fill();
+  const g = x.createRadialGradient(cx - rx * 0.35, cy - ry * 0.55, 30, cx, cy, rx);
+  g.addColorStop(0, '#C2E27E'); g.addColorStop(0.55, C.grass); g.addColorStop(1, C.grass2);
+  x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy - 4, rx - 16, ry - 14, 0, 0, 7); x.fill();
+  // layered grass: darker and lighter patches clipped to the lawn
+  x.save(); x.beginPath(); x.ellipse(cx, cy - 4, rx - 16, ry - 14, 0, 0, 7); x.clip();
+  for (const [u, v, w, h, dark] of ISLD.patches) { x.fillStyle = dark ? 'rgba(70,130,40,.22)' : 'rgba(225,245,160,.28)'; x.beginPath(); x.ellipse(cx + u * rx * 0.85, cy + v * ry * 0.8, w, h, 0, 0, 7); x.fill(); }
+  x.fillStyle = 'rgba(255,250,210,.35)'; for (const [u, v, r] of ISLD.dapples) { x.beginPath(); x.ellipse(cx + u * rx * 0.85, cy + v * ry * 0.8, r * 1.6, r * 0.7, 0, 0, 7); x.fill(); }
+  x.restore();
+  // a darker grass lip where the lawn meets the sand
+  x.strokeStyle = 'rgba(80,130,40,.45)'; x.lineWidth = 3; x.beginPath(); x.ellipse(cx, cy - 4, rx - 16, ry - 14, 0, 0, 7); x.stroke();
+  line(x, 4); x.beginPath(); x.ellipse(cx, cy + 4, rx, ry, 0, 0, 7); x.stroke();
   x.restore();
 }
 export function grassTuft(x, px, py, t, sway) {
-  x.save(); x.strokeStyle = '#4f9a37'; x.lineWidth = 2.5; x.lineCap = 'round';
-  for (let i = -1; i <= 1; i++) { const s = Math.sin(t * 2 + px * 0.05 + i) * 2 * sway; x.beginPath(); x.moveTo(px + i * 4, py); x.quadraticCurveTo(px + i * 5 + s, py - 6, px + i * 6 + s * 1.6, py - 12); x.stroke(); }
+  x.save(); x.lineWidth = 2.5; x.lineCap = 'round';
+  for (let i = -1; i <= 1; i++) { const s = Math.sin(t * 2 + px * 0.05 + i) * 2 * sway; x.strokeStyle = i ? '#5E9A3A' : '#79B94A'; x.beginPath(); x.moveTo(px + i * 4, py); x.quadraticCurveTo(px + i * 5 + s, py - 6, px + i * 6 + s * 1.6, py - 12); x.stroke(); }
   x.restore();
 }
 // ---------- props ----------
-export function palm(x, px, py, s, t, sway) {
-  shadow(x, px + 10 * s, py + 2, 34 * s, 9 * s, 0.16);
-  const bend = Math.sin(t * 1.3 + px * 0.01) * 4 * sway;
-  x.save(); line(x, 3); x.fillStyle = '#A8733F';
-  x.beginPath(); x.moveTo(px - 6 * s, py); x.quadraticCurveTo(px - 2 * s + bend / 2, py - 60 * s, px + bend, py - 110 * s); x.lineTo(px + 8 * s + bend, py - 108 * s); x.quadraticCurveTo(px + 6 * s + bend / 2, py - 60 * s, px + 6 * s, py); x.closePath(); x.fill(); x.stroke();
+// date palm: ringed trunk, date clusters, two-tone fronds with a midrib. kick (0..1) = a tap shook it.
+export function palm(x, px, py, s, t, sway, kick = 0) {
+  shadow(x, px + 14 * s, py + 2, 40 * s, 10 * s, 0.18);
+  const bend = Math.sin(t * 1.3 + px * 0.01) * 4 * sway + Math.sin(kick * 18) * kick * 10;
+  x.save(); line(x, 3);
+  const tg = x.createLinearGradient(px - 8 * s, 0, px + 8 * s, 0); tg.addColorStop(0, '#C48B52'); tg.addColorStop(1, '#8F5E32');
+  x.fillStyle = tg;
+  x.beginPath(); x.moveTo(px - 7 * s, py); x.quadraticCurveTo(px - 2 * s + bend / 2, py - 60 * s, px + bend - 2 * s, py - 110 * s); x.lineTo(px + 8 * s + bend, py - 108 * s); x.quadraticCurveTo(px + 6 * s + bend / 2, py - 60 * s, px + 7 * s, py); x.closePath(); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(42,23,8,.35)'; x.lineWidth = 1.6;
+  for (let i = 1; i < 9; i++) { const k = i / 9, yy = py - 110 * s * k, xx = px + bend * k * k; x.beginPath(); x.moveTo(xx - 6 * s, yy + 2 * s); x.quadraticCurveTo(xx, yy + 4 * s, xx + 6 * s, yy + 1 * s); x.stroke(); }
   const tx = px + 2 * s + bend, ty = py - 112 * s;
-  x.fillStyle = '#3FA54A';
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2 + Math.sin(t + i) * 0.06 * sway;
-    x.beginPath(); x.moveTo(tx, ty);
-    x.quadraticCurveTo(tx + Math.cos(a) * 40 * s, ty + Math.sin(a) * 18 * s - 18 * s, tx + Math.cos(a) * 62 * s, ty + Math.sin(a) * 26 * s + 8 * s);
-    x.quadraticCurveTo(tx + Math.cos(a) * 34 * s, ty + Math.sin(a) * 12 * s, tx, ty); x.fill(); x.stroke();
+  // dates hang under the crown
+  x.fillStyle = C.date; line(x, 1.6);
+  for (const [dx, dy] of [[-8, 8], [-3, 12], [3, 9], [8, 13], [-1, 16], [6, 6]]) { x.beginPath(); x.ellipse(tx + dx * s, ty + dy * s, 3.2 * s, 4 * s, 0, 0, 7); x.fill(); x.stroke(); }
+  line(x, 2.5);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2 + Math.sin(t * 1.1 + i) * 0.07 * sway + Math.sin(kick * 20 + i) * kick * 0.25;
+    const ex = tx + Math.cos(a) * 66 * s, ey = ty + Math.sin(a) * 26 * s + 10 * s, mx = tx + Math.cos(a) * 40 * s, my = ty + Math.sin(a) * 18 * s - 20 * s;
+    x.fillStyle = i % 2 ? C.leaf : C.leaf2;
+    x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(mx, my - 4 * s, ex, ey); x.quadraticCurveTo(tx + Math.cos(a) * 34 * s, ty + Math.sin(a) * 12 * s + 2 * s, tx, ty); x.fill(); x.stroke();
+    x.save(); x.strokeStyle = 'rgba(230,255,200,.55)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(mx, my + 2 * s, ex, ey); x.stroke(); x.restore();
   }
   x.restore();
 }
@@ -151,70 +185,160 @@ function stalk(x, cx, cy, g, ripe, t, sway, s) {
   x.restore();
 }
 // ---------- buildings ----------
-export function barn(x, px, py, s, squash = 0) {
-  shadow(x, px, py + 4, 92 * s, 20 * s);
-  x.save(); x.translate(px, py); x.scale(1 + squash * 0.04, 1 - squash * 0.05); line(x, 3.5);
-  x.fillStyle = '#C8452F'; x.beginPath(); x.moveTo(-80 * s, 0); x.lineTo(-80 * s, -70 * s); x.lineTo(0, -125 * s); x.lineTo(80 * s, -70 * s); x.lineTo(80 * s, 0); x.closePath(); x.fill(); x.stroke();
-  x.fillStyle = C.wall; rr(x, -30 * s, -62 * s, 60 * s, 62 * s, 6); x.fill(); x.stroke();
-  x.beginPath(); x.moveTo(-30 * s, -62 * s); x.lineTo(30 * s, 0); x.moveTo(30 * s, -62 * s); x.lineTo(-30 * s, 0); x.stroke();
-  x.fillStyle = '#7A3B23'; x.beginPath(); x.moveTo(-92 * s, -66 * s); x.lineTo(0, -138 * s); x.lineTo(92 * s, -66 * s); x.lineTo(80 * s, -60 * s); x.lineTo(0, -124 * s); x.lineTo(-80 * s, -60 * s); x.closePath(); x.fill(); x.stroke();
-  x.fillStyle = C.wall; x.beginPath(); x.arc(0, -92 * s, 11 * s, 0, 7); x.fill(); x.stroke();
+// المخزن: a Najdi mud-brick storehouse. tier 2+: white plaster trims, tier 3+: a lantern by the door, tier 4: painted door + flag.
+export function barn(x, px, py, s, squash = 0, tier = 1, t = 0) {
+  shadow(x, px, py + 4, 96 * s, 20 * s, 0.24);
+  if (sprite(x, 'barn', px, py, s)) return;
+  x.save(); x.translate(px, py); x.scale(1 + squash * 0.05, 1 - squash * 0.06); line(x, 3.5);
+  const wg = x.createLinearGradient(-82 * s, 0, 82 * s, 0); wg.addColorStop(0, C.mud); wg.addColorStop(1, C.mud2);
+  // body + central gate tower
+  x.fillStyle = wg; x.beginPath(); x.rect(-82 * s, -92 * s, 164 * s, 92 * s); x.fill(); x.stroke();
+  x.beginPath(); x.rect(-32 * s, -122 * s, 64 * s, 32 * s); x.fill(); x.stroke();
+  // brick courses + straw specks
+  x.strokeStyle = 'rgba(120,70,30,.22)'; x.lineWidth = 2;
+  for (let r = 1; r < 6; r++) { x.beginPath(); x.moveTo(-80 * s, -r * 15 * s); x.lineTo(80 * s, -r * 15 * s); x.stroke(); }
+  // crenellations (Najdi shurrafat) on roof edges and tower
+  const tri = (a, b, w, h, fill) => { x.fillStyle = fill; line(x, 2.5); x.beginPath(); for (let u = a; u < b - 1; u += w) { x.moveTo(u, 0); x.lineTo(u + w / 2, -h); x.lineTo(u + w, 0); } x.fill(); x.stroke(); };
+  const trim = tier >= 2 ? C.plaster : C.mud;
+  x.save(); x.translate(0, -92 * s); tri(-82 * s, -32 * s, 12.5 * s, 10 * s, trim); tri(32 * s, 82 * s, 12.5 * s, 10 * s, trim); x.restore();
+  x.save(); x.translate(0, -122 * s); tri(-32 * s, 32 * s, 12.8 * s, 10 * s, trim); x.restore();
+  if (tier >= 2) { x.fillStyle = C.plaster; line(x, 2); x.beginPath(); x.rect(-82 * s, -84 * s, 164 * s, 6 * s); x.fill(); x.stroke(); }
+  // triangle vents in a row (a Najdi signature)
+  x.fillStyle = '#5A3418';
+  for (const vx of [-62, -46, 46, 62]) { x.beginPath(); x.moveTo(vx * s - 5 * s, -60 * s); x.lineTo(vx * s, -69 * s); x.lineTo(vx * s + 5 * s, -60 * s); x.closePath(); x.fill(); }
+  x.beginPath(); x.moveTo(-6 * s, -100 * s); x.lineTo(0, -112 * s); x.lineTo(6 * s, -100 * s); x.closePath(); x.fill();
+  // arched wooden door with planks
+  x.fillStyle = tier >= 4 ? '#0E7C7B' : '#8E5A2C'; line(x, 3);
+  x.beginPath(); x.moveTo(-24 * s, 0); x.lineTo(-24 * s, -44 * s); x.quadraticCurveTo(0, -66 * s, 24 * s, -44 * s); x.lineTo(24 * s, 0); x.closePath(); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(42,23,8,.35)'; x.lineWidth = 2; for (const dx of [-12, 0, 12]) { x.beginPath(); x.moveTo(dx * s, -2 * s); x.lineTo(dx * s, -50 * s); x.stroke(); }
+  x.fillStyle = C.gold; x.beginPath(); x.arc(10 * s, -24 * s, 3 * s, 0, 7); x.fill();
+  if (tier >= 3) lantern(x, 34 * s, -58 * s, s, t);
+  if (tier >= 4) { line(x, 2.5); x.beginPath(); x.moveTo(26 * s, -122 * s); x.lineTo(26 * s, -150 * s); x.stroke(); x.fillStyle = '#1E9E5A'; x.beginPath(); x.moveTo(26 * s, -150 * s); x.quadraticCurveTo(38 * s, -146 * s + Math.sin(t * 4) * 2, 48 * s, -146 * s); x.lineTo(26 * s, -138 * s); x.closePath(); x.fill(); x.stroke(); }
   x.restore();
 }
+// a hanging brass lantern with a warm, flickering glow
+export function lantern(x, px, py, s, t) {
+  x.save(); x.translate(px, py);
+  const f = 0.75 + 0.25 * Math.sin(t * 7) * Math.sin(t * 3.3);
+  const gl = x.createRadialGradient(0, 8 * s, 2, 0, 8 * s, 30 * s); gl.addColorStop(0, `rgba(255,200,90,${0.55 * f})`); gl.addColorStop(1, 'rgba(255,200,90,0)');
+  x.fillStyle = gl; x.beginPath(); x.arc(0, 8 * s, 30 * s, 0, 7); x.fill();
+  line(x, 2); x.beginPath(); x.moveTo(0, -6 * s); x.lineTo(0, 0); x.stroke();
+  x.fillStyle = '#C9902E'; x.beginPath(); x.moveTo(-7 * s, 2 * s); x.lineTo(7 * s, 2 * s); x.lineTo(0, -4 * s); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = `rgb(255,${200 + 30 * f | 0},120)`; rr(x, -6 * s, 2 * s, 12 * s, 14 * s, 3 * s); x.fill(); x.stroke();
+  x.fillStyle = '#C9902E'; rr(x, -7 * s, 15 * s, 14 * s, 4 * s, 2 * s); x.fill(); x.stroke();
+  x.restore();
+}
+// القن: mud-brick base, palm-frond thatch, a little ramp, palm-rib fence
 export function coop(x, px, py, s) {
-  shadow(x, px, py + 4, 62 * s, 14 * s);
+  shadow(x, px, py + 4, 64 * s, 14 * s, 0.22);
+  if (sprite(x, 'coop', px, py, s)) return;
   x.save(); x.translate(px, py); line(x, 3);
-  x.fillStyle = C.wood; rr(x, -44 * s, -48 * s, 88 * s, 48 * s, 6); x.fill(); x.stroke();
-  x.fillStyle = C.roof; x.beginPath(); x.moveTo(-54 * s, -44 * s); x.lineTo(0, -82 * s); x.lineTo(54 * s, -44 * s); x.closePath(); x.fill(); x.stroke();
-  x.fillStyle = '#5a3418'; rr(x, -12 * s, -30 * s, 24 * s, 30 * s, 10 * s); x.fill(); x.stroke();
-  // fence ring
+  x.fillStyle = C.mud; rr(x, -44 * s, -48 * s, 88 * s, 48 * s, 6); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(120,70,30,.22)'; x.lineWidth = 2; for (const r of [1, 2]) { x.beginPath(); x.moveTo(-42 * s, -r * 16 * s); x.lineTo(42 * s, -r * 16 * s); x.stroke(); }
+  line(x, 3); x.fillStyle = '#C9A24E'; x.beginPath(); x.moveTo(-56 * s, -42 * s); x.quadraticCurveTo(0, -92 * s, 56 * s, -42 * s); x.closePath(); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(110,70,20,.45)'; x.lineWidth = 2; for (let i = -4; i <= 4; i++) { x.beginPath(); x.moveTo(i * 12 * s, -44 * s); x.lineTo(i * 4 * s, -70 * s); x.stroke(); }
+  line(x, 3); x.fillStyle = '#5a3418'; x.beginPath(); x.moveTo(-12 * s, 0); x.lineTo(-12 * s, -20 * s); x.arc(0, -20 * s, 12 * s, Math.PI, 0); x.lineTo(12 * s, 0); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = C.wood; x.beginPath(); x.moveTo(-10 * s, 0); x.lineTo(10 * s, 0); x.lineTo(14 * s, 12 * s); x.lineTo(-14 * s, 12 * s); x.closePath(); x.fill(); x.stroke();
   x.strokeStyle = C.wood2; x.lineWidth = 3;
-  for (let i = -5; i <= 5; i++) { x.beginPath(); x.moveTo(i * 13 * s, 30 * s); x.lineTo(i * 13 * s, 14 * s); x.stroke(); }
-  x.beginPath(); x.moveTo(-66 * s, 22 * s); x.lineTo(66 * s, 22 * s); x.stroke();
+  for (let i = -5; i <= 5; i++) { if (Math.abs(i) < 2) continue; x.beginPath(); x.moveTo(i * 13 * s, 30 * s); x.lineTo(i * 13 * s, 14 * s); x.stroke(); }
+  x.beginPath(); x.moveTo(-66 * s, 22 * s); x.lineTo(-22 * s, 22 * s); x.moveTo(22 * s, 22 * s); x.lineTo(66 * s, 22 * s); x.stroke();
   x.restore();
 }
-export function chicken(x, px, py, s, t, happy, flip) {
-  shadow(x, px, py + 2, 11 * s, 4 * s, 0.2);
-  const hop = happy ? Math.abs(Math.sin(t * 8)) * 6 : Math.abs(Math.sin(t * 3)) * 1.5;
-  x.save(); x.translate(px, py - hop); if (flip) x.scale(-1, 1); line(x, 2.2);
+// st: { peck 0..1, blink, jump 0..1 }
+export function chicken(x, px, py, s, t, happy, flip, st = {}) {
+  const jump = st.jump > 0 ? Math.sin(st.jump * Math.PI) * 16 : 0;
+  const hop = (happy ? Math.abs(Math.sin(t * 8)) * 6 : 0) + jump;
+  shadow(x, px, py + 2, 11 * s * (1 - jump / 40), 4 * s, 0.22);
+  const peck = st.peck > 0 ? Math.sin(st.peck * Math.PI) : 0;
+  const sq = st.jump > 0.85 ? (1 - st.jump) * 1.2 : 0;
+  x.save(); x.translate(px, py - hop); if (flip) x.scale(-1, 1); x.scale(1 + sq * 0.25, 1 - sq * 0.25); line(x, 2.2);
   x.fillStyle = '#fff'; x.beginPath(); x.ellipse(0, -10 * s, 12 * s, 9 * s, 0, 0, 7); x.fill(); x.stroke();
-  x.beginPath(); x.arc(9 * s, -18 * s, 6 * s, 0, 7); x.fill(); x.stroke();
-  x.fillStyle = '#E5484D'; x.beginPath(); x.arc(9 * s, -25 * s, 3 * s, 0, 7); x.fill();
-  x.fillStyle = C.gold; x.beginPath(); x.moveTo(14 * s, -18 * s); x.lineTo(19 * s, -16 * s); x.lineTo(14 * s, -14 * s); x.fill();
-  x.fillStyle = C.ink; x.beginPath(); x.arc(11 * s, -19 * s, 1.3 * s, 0, 7); x.fill();
+  x.fillStyle = '#F2E6D2'; x.beginPath(); x.ellipse(-2 * s, -9 * s, 6 * s, 4 * s, -0.3, 0, 7); x.fill();      // wing
+  x.fillStyle = '#fff'; x.beginPath(); x.moveTo(-10 * s, -14 * s); x.lineTo(-17 * s, -20 * s); x.lineTo(-13 * s, -10 * s); x.fill(); x.stroke();   // tail
+  x.strokeStyle = '#E0A030'; x.lineWidth = 2; x.beginPath(); x.moveTo(-3 * s, -1 * s); x.lineTo(-3 * s, 2 * s); x.moveTo(3 * s, -1 * s); x.lineTo(3 * s, 2 * s); x.stroke();
+  // head dips forward to peck
+  x.save(); x.translate(9 * s, -18 * s); x.rotate(peck * 0.9); x.translate(peck * 4 * s, peck * 6 * s); line(x, 2.2);
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 6 * s, 0, 7); x.fill(); x.stroke();
+  x.fillStyle = '#E5484D'; x.beginPath(); x.arc(-1 * s, -7 * s, 3 * s, 0, 7); x.arc(2 * s, -6 * s, 2.4 * s, 0, 7); x.fill();
+  x.fillStyle = C.gold; x.beginPath(); x.moveTo(5 * s, 0); x.lineTo(10 * s, 2 * s); x.lineTo(5 * s, 4 * s); x.fill();
+  if (st.blink) { x.strokeStyle = C.ink; x.lineWidth = 1.3; x.beginPath(); x.moveTo(1 * s, -1 * s); x.lineTo(3.6 * s, -1 * s); x.stroke(); }
+  else { x.fillStyle = C.ink; x.beginPath(); x.arc(2 * s, -1 * s, 1.3 * s, 0, 7); x.fill(); }
+  x.restore();
   x.restore();
 }
 export function well(x, px, py, s, t, still) {
-  shadow(x, px, py + 4, 34 * s, 9 * s);
+  shadow(x, px, py + 4, 36 * s, 9 * s, 0.22);
   x.save(); x.translate(px, py); line(x, 3);
-  x.fillStyle = C.stone; x.beginPath(); x.ellipse(0, -14 * s, 30 * s, 12 * s, 0, 0, 7); x.fill(); x.stroke();
+  x.fillStyle = C.mud; x.beginPath(); x.ellipse(0, -14 * s, 30 * s, 12 * s, 0, 0, 7); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(120,70,30,.3)'; x.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI; x.beginPath(); x.moveTo(Math.cos(a) * 30 * s, -14 * s + Math.sin(a) * 12 * s); x.lineTo(Math.cos(a) * 30 * s, -6 * s + Math.sin(a) * 12 * s); x.stroke(); }
   x.fillStyle = C.water; x.beginPath(); x.ellipse(0, -16 * s, 22 * s, 8 * s, 0, 0, 7); x.fill();
   if (!still) { const r = (t % 2) / 2; x.strokeStyle = `rgba(255,255,255,${0.8 * (1 - r)})`; x.lineWidth = 1.5; x.beginPath(); x.ellipse(0, -16 * s, 22 * s * r, 8 * s * r, 0, 0, 7); x.stroke(); }
   x.strokeStyle = C.ink; x.lineWidth = 3; x.beginPath(); x.moveTo(-24 * s, -16 * s); x.lineTo(-24 * s, -58 * s); x.moveTo(24 * s, -16 * s); x.lineTo(24 * s, -58 * s); x.stroke();
-  x.fillStyle = C.roof; x.beginPath(); x.moveTo(-34 * s, -54 * s); x.lineTo(0, -74 * s); x.lineTo(34 * s, -54 * s); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = '#C9A24E'; x.beginPath(); x.moveTo(-36 * s, -54 * s); x.quadraticCurveTo(0, -84 * s, 36 * s, -54 * s); x.closePath(); x.fill(); x.stroke();
   x.restore();
 }
 export function stall(x, px, py, s, tier) {
-  shadow(x, px, py + 4, 80 * s, 16 * s);
+  shadow(x, px, py + 4, 82 * s, 16 * s, 0.22);
   if (sprite(x, 'market', px, py, s)) return;
   x.save(); x.translate(px, py); line(x, 3);
-  x.fillStyle = C.wood; rr(x, -70 * s, -34 * s, 140 * s, 34 * s, 6); x.fill(); x.stroke();
+  x.fillStyle = C.mud; rr(x, -70 * s, -34 * s, 140 * s, 34 * s, 6); x.fill(); x.stroke();
+  x.fillStyle = C.wood; rr(x, -74 * s, -40 * s, 148 * s, 8 * s, 3); x.fill(); x.stroke();
   x.strokeStyle = C.ink; x.beginPath(); x.moveTo(-62 * s, -34 * s); x.lineTo(-62 * s, -96 * s); x.moveTo(62 * s, -34 * s); x.lineTo(62 * s, -96 * s); x.stroke();
   const n = 7;
-  for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? C.cream : (tier >= 4 ? '#0E7C7B' : C.roof); x.beginPath(); x.moveTo(-74 * s + i * 148 * s / n, -96 * s); x.lineTo(-74 * s + (i + 1) * 148 * s / n, -96 * s); x.lineTo(-74 * s + (i + 0.5) * 148 * s / n, -78 * s); x.closePath(); x.fill(); x.stroke(); }
-  x.fillStyle = tier >= 4 ? '#0E7C7B' : C.roof; rr(x, -76 * s, -112 * s, 152 * s, 18 * s, 6); x.fill(); x.stroke();
-  // goods on the counter
-  x.fillStyle = C.wheat; x.beginPath(); x.ellipse(-36 * s, -38 * s, 14 * s, 7 * s, 0, 0, 7); x.fill(); x.stroke();
-  x.fillStyle = '#fff'; x.beginPath(); x.ellipse(0, -40 * s, 6 * s, 8 * s, 0, 0, 7); x.ellipse(12 * s, -40 * s, 6 * s, 8 * s, 0, 0, 7); x.fill(); x.stroke();
+  for (let i = 0; i < n; i++) { x.fillStyle = i % 2 ? C.cream : (tier >= 4 ? '#0E7C7B' : C.clay); x.beginPath(); x.moveTo(-74 * s + i * 148 * s / n, -96 * s); x.lineTo(-74 * s + (i + 1) * 148 * s / n, -96 * s); x.lineTo(-74 * s + (i + 0.5) * 148 * s / n, -78 * s); x.closePath(); x.fill(); x.stroke(); }
+  x.fillStyle = tier >= 4 ? '#0E7C7B' : C.clay; rr(x, -76 * s, -112 * s, 152 * s, 18 * s, 6); x.fill(); x.stroke();
+  if (tier >= 2) { x.fillStyle = C.plaster; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(-72 * s + i * 16 * s, -112 * s); x.lineTo(-64 * s + i * 16 * s, -120 * s); x.lineTo(-56 * s + i * 16 * s, -112 * s); x.fill(); x.stroke(); } }
+  // goods on the counter: a basket of wheat, eggs, a clay jar
+  x.fillStyle = C.wheat; x.beginPath(); x.ellipse(-36 * s, -44 * s, 14 * s, 7 * s, 0, 0, 7); x.fill(); x.stroke();
+  x.fillStyle = '#fff'; x.beginPath(); x.ellipse(0, -46 * s, 6 * s, 8 * s, 0, 0, 7); x.ellipse(12 * s, -46 * s, 6 * s, 8 * s, 0, 0, 7); x.fill(); x.stroke();
+  x.restore();
+  pot(x, px + 44 * s, py - 40 * s, 0.55 * s);
+}
+// a clay pot (جرّة) — optional sprig of green
+export function pot(x, px, py, s, sprig) {
+  shadow(x, px, py + 1, 14 * s, 4 * s, 0.2);
+  x.save(); x.translate(px, py); line(x, 2.5);
+  const g = x.createLinearGradient(-14 * s, 0, 14 * s, 0); g.addColorStop(0, '#DA8558'); g.addColorStop(1, C.clay2);
+  x.fillStyle = g; x.beginPath(); x.moveTo(-6 * s, -30 * s); x.quadraticCurveTo(-18 * s, -22 * s, -14 * s, -10 * s); x.quadraticCurveTo(-10 * s, 0, 0, 0); x.quadraticCurveTo(10 * s, 0, 14 * s, -10 * s); x.quadraticCurveTo(18 * s, -22 * s, 6 * s, -30 * s); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = C.clay; rr(x, -8 * s, -34 * s, 16 * s, 5 * s, 2); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(255,240,210,.55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-12 * s, -16 * s); x.quadraticCurveTo(0, -12 * s, 12 * s, -16 * s); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.ellipse(-7 * s, -20 * s, 2.5 * s, 6 * s, 0.3, 0, 7); x.fill();
+  if (sprig) { x.strokeStyle = C.leaf2; x.lineWidth = 2.5; for (const a of [-0.5, 0, 0.5]) { x.beginPath(); x.moveTo(0, -33 * s); x.quadraticCurveTo(Math.sin(a) * 10 * s, -44 * s, Math.sin(a) * 16 * s, -50 * s); x.stroke(); } }
+  x.restore();
+}
+// oasis pond: sand rim, deep-to-shallow water, drifting shimmer, ripple rings, reeds
+export function pond(x, px, py, rx, ry, t, still, splash = 0) {
+  x.save();
+  x.fillStyle = C.sand2; x.beginPath(); x.ellipse(px, py + 3, rx + 10, ry + 6, 0, 0, 7); x.fill();
+  const g = x.createRadialGradient(px, py, 4, px, py, rx); g.addColorStop(0, '#2E9FC9'); g.addColorStop(0.7, '#5CC3E8'); g.addColorStop(1, '#A8E4EF');
+  x.fillStyle = g; line(x, 3); x.beginPath(); x.ellipse(px, py, rx, ry, 0, 0, 7); x.fill(); x.stroke();
+  x.save(); x.beginPath(); x.ellipse(px, py, rx - 2, ry - 1, 0, 0, 7); x.clip();
+  if (!still) {
+    x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 2; x.lineCap = 'round';
+    for (let i = 0; i < 5; i++) { const u = ((t * 0.12 + i * 0.23) % 1), sx = px - rx + u * rx * 2, sy = py - ry * 0.4 + (i % 3) * ry * 0.35; const a = Math.sin(u * Math.PI); x.globalAlpha = a * 0.8; x.beginPath(); x.moveTo(sx - 8, sy); x.lineTo(sx + 8, sy); x.stroke(); }
+    x.globalAlpha = 1;
+    for (let i = 0; i < 2; i++) { const r = ((t * 0.4 + i * 0.5) % 1); x.strokeStyle = `rgba(255,255,255,${0.55 * (1 - r)})`; x.beginPath(); x.ellipse(px + (i ? 18 : -14), py + (i ? 2 : -2), rx * 0.45 * r, ry * 0.45 * r, 0, 0, 7); x.stroke(); }
+  }
+  if (splash > 0) { x.strokeStyle = `rgba(255,255,255,${splash})`; x.lineWidth = 3; x.beginPath(); x.ellipse(px, py, rx * (1 - splash) * 0.9 + 6, ry * (1 - splash) * 0.9 + 3, 0, 0, 7); x.stroke(); }
+  x.restore();
+  // reeds on the far side
+  x.strokeStyle = C.leaf2; x.lineWidth = 2.5; x.lineCap = 'round';
+  for (let i = 0; i < 5; i++) { const rx0 = px + rx * 0.55 + i * 5, sw = still ? 0 : Math.sin(t * 1.6 + i) * 2; x.beginPath(); x.moveTo(rx0, py - ry * 0.3); x.quadraticCurveTo(rx0 + sw, py - ry * 0.3 - 14, rx0 + sw * 1.5, py - ry * 0.3 - 22 - (i % 2) * 6); x.stroke(); }
+  x.fillStyle = '#8E5A2C'; x.beginPath(); x.ellipse(px + rx * 0.55 + 7, py - ry * 0.3 - 22, 2.5, 6, 0, 0, 7); x.fill();
   x.restore();
 }
 export function windmill(x, px, py, s, t, still) {
-  shadow(x, px, py + 4, 40 * s, 10 * s);
+  shadow(x, px, py + 4, 42 * s, 10 * s, 0.22);
+  if (sprite(x, 'windmill', px, py, s)) return;
   x.save(); x.translate(px, py); line(x, 3);
-  x.fillStyle = C.stone; x.beginPath(); x.moveTo(-28 * s, 0); x.lineTo(-18 * s, -110 * s); x.lineTo(18 * s, -110 * s); x.lineTo(28 * s, 0); x.closePath(); x.fill(); x.stroke();
-  x.fillStyle = C.roof; x.beginPath(); x.moveTo(-24 * s, -108 * s); x.lineTo(0, -138 * s); x.lineTo(24 * s, -108 * s); x.closePath(); x.fill(); x.stroke();
+  const wg = x.createLinearGradient(-28 * s, 0, 28 * s, 0); wg.addColorStop(0, C.mud); wg.addColorStop(1, C.mud2);
+  x.fillStyle = wg; x.beginPath(); x.moveTo(-28 * s, 0); x.lineTo(-18 * s, -110 * s); x.lineTo(18 * s, -110 * s); x.lineTo(28 * s, 0); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = C.plaster; x.beginPath(); x.rect(-21 * s, -96 * s, 42 * s, 5 * s); x.fill(); x.stroke();
+  x.fillStyle = '#5A3418'; x.beginPath(); x.moveTo(-9 * s, 0); x.lineTo(-9 * s, -20 * s); x.arc(0, -20 * s, 9 * s, Math.PI, 0); x.lineTo(9 * s, 0); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = C.clay; x.beginPath(); x.moveTo(-24 * s, -108 * s); x.lineTo(0, -138 * s); x.lineTo(24 * s, -108 * s); x.closePath(); x.fill(); x.stroke();
   x.translate(0, -112 * s); x.rotate(still ? 0.3 : t * 0.9);
-  for (let i = 0; i < 4; i++) { x.rotate(Math.PI / 2); x.fillStyle = C.cream; x.beginPath(); x.moveTo(0, 0); x.lineTo(8 * s, -66 * s); x.lineTo(-10 * s, -66 * s); x.lineTo(-4 * s, 0); x.closePath(); x.fill(); x.stroke(); }
+  for (let i = 0; i < 4; i++) { x.rotate(Math.PI / 2); x.fillStyle = C.cream; x.beginPath(); x.moveTo(0, 0); x.lineTo(8 * s, -66 * s); x.lineTo(-10 * s, -66 * s); x.lineTo(-4 * s, 0); x.closePath(); x.fill(); x.stroke();
+    x.save(); x.strokeStyle = 'rgba(42,23,8,.35)'; x.lineWidth = 1.5; for (let k = 1; k < 5; k++) { x.beginPath(); x.moveTo(-8 * s, -k * 13 * s); x.lineTo(7 * s, -k * 13 * s); x.stroke(); } x.restore(); }
   x.fillStyle = C.wood2; x.beginPath(); x.arc(0, 0, 6 * s, 0, 7); x.fill(); x.stroke();
   x.restore();
 }
@@ -281,14 +405,23 @@ export function glowTarget(x, px, py, r, t) {
   x.beginPath(); x.ellipse(px, py, r + p * 6, (r + p * 6) * 0.4, 0, 0, 7); x.stroke(); x.restore();
 }
 // ---------- Saqqour: sprite (existing art) with breathing, hop, blink overlay ----------
-export function saqqor(x, px, py, s, pose, t, hop, still) {
+// Saqqour: the existing sprite, alive — breathing, blink (idle pose), head tilt, hop / wing-hop squash.
+// eye centres in the 360×360 idle sprite (px), used to draw eyelids for a blink
+const SAQ_EYES = [[115, 84], [182, 88]];
+export function saqqor(x, px, py, s, pose, t, hop, still, life = {}) {
   const breathe = still ? 0 : Math.sin(t * 2.4) * 0.025;
   const y = py - (hop > 0 ? Math.sin(hop * Math.PI) * 26 : 0);
   const squash = hop > 0.85 ? (1 - hop) * 1.6 : 0;
-  shadow(x, px, py + 2, 22 * s * (1 - (hop > 0 ? Math.sin(hop * Math.PI) * 0.3 : 0)), 6 * s, 0.22);
+  shadow(x, px, py + 2, 22 * s * (1 - (hop > 0 ? Math.sin(hop * Math.PI) * 0.3 : 0)), 6 * s, 0.24);
   const im = IMG['saqqor_' + pose] || IMG.saqqor_idle;
-  x.save(); x.translate(px, y); x.scale(1 + squash * 0.2 - breathe, 1 - squash * 0.2 + breathe);
-  if (im) { const h = 86 * s, w = h * im.width / im.height; x.drawImage(im, -w / 2, -h, w, h); }
+  x.save(); x.translate(px, y); x.rotate(still ? 0 : (life.tilt || 0)); x.scale(1 + squash * 0.2 - breathe, 1 - squash * 0.2 + breathe);
+  if (im) {
+    const h = 86 * s, w = h * im.width / im.height; x.drawImage(im, -w / 2, -h, w, h);
+    if (life.blink && (pose === 'idle' || !IMG['saqqor_' + pose]) && im.width === 360) {
+      x.fillStyle = '#A8733F'; x.strokeStyle = '#3A220F'; x.lineWidth = 1.4;
+      for (const [ex, ey] of SAQ_EYES) { const cx = -w / 2 + ex / 360 * w, cy = -h + ey / 360 * h, r = 17 / 360 * w; x.beginPath(); x.ellipse(cx, cy, r * 1.05, r * 1.05, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(cx - r, cy + r * 0.15); x.quadraticCurveTo(cx, cy + r * 0.55, cx + r, cy + r * 0.15); x.stroke(); }
+    }
+  }
   else { line(x, 2.5); x.fillStyle = '#8B5A2B'; x.beginPath(); x.ellipse(0, -30 * s, 20 * s, 26 * s, 0, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#F3DDB5'; x.beginPath(); x.ellipse(0, -24 * s, 12 * s, 16 * s, 0, 0, 7); x.fill(); x.fillStyle = '#7d4ea0'; x.fillRect(-16 * s, -50 * s, 32 * s, 6 * s); }
   x.restore();
 }
@@ -305,43 +438,68 @@ export function popup(x, px, py, txt, k, kind) {
 function mix(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; }
 
 // ---------- the three new stations ----------
-export function mine(x, px, py, s, t) {
-  shadow(x, px, py + 4, 80 * s, 16 * s);
-  if (sprite(x, 'mine', px, py, s)) return;
-  x.save(); x.translate(px, py); line(x, 3.5);
-  x.fillStyle = '#A9A094'; x.beginPath(); x.moveTo(-80 * s, 0); x.quadraticCurveTo(-70 * s, -70 * s, -20 * s, -88 * s); x.quadraticCurveTo(30 * s, -104 * s, 70 * s, -60 * s); x.quadraticCurveTo(88 * s, -30 * s, 80 * s, 0); x.closePath(); x.fill(); x.stroke();
-  x.fillStyle = '#c3bbb0'; x.beginPath(); x.ellipse(-30 * s, -66 * s, 22 * s, 10 * s, -0.3, 0, 7); x.fill();
-  x.fillStyle = '#3a2a1c'; x.beginPath(); x.moveTo(-26 * s, 0); x.lineTo(-26 * s, -34 * s); x.quadraticCurveTo(0, -56 * s, 26 * s, -34 * s); x.lineTo(26 * s, 0); x.closePath(); x.fill(); x.stroke();
+export function mine(x, px, py, s, t, kick = 0) {
+  shadow(x, px, py + 4, 84 * s, 16 * s, 0.24);
+  const jx = kick > 0 ? Math.sin(kick * 60) * 3 * kick : 0;      // 2–3 px quake right after a break
+  if (sprite(x, 'mine', px + jx, py, s)) return;
+  x.save(); x.translate(px + jx, py); line(x, 3.5);
+  const rg = x.createLinearGradient(-80 * s, -100 * s, 80 * s, 0); rg.addColorStop(0, '#D9B48A'); rg.addColorStop(1, '#A7805A');
+  x.fillStyle = rg; x.beginPath(); x.moveTo(-80 * s, 0); x.quadraticCurveTo(-70 * s, -70 * s, -20 * s, -88 * s); x.quadraticCurveTo(30 * s, -104 * s, 70 * s, -60 * s); x.quadraticCurveTo(88 * s, -30 * s, 80 * s, 0); x.closePath(); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(255,235,200,.4)'; x.lineWidth = 2.5; for (const yy of [-30, -52, -72]) { x.beginPath(); x.moveTo(-70 * s, yy * s); x.quadraticCurveTo(0, (yy - 8) * s, 70 * s, (yy + 6) * s); x.stroke(); }
+  x.fillStyle = 'rgba(255,240,215,.45)'; x.beginPath(); x.ellipse(-30 * s, -66 * s, 22 * s, 10 * s, -0.3, 0, 7); x.fill();
+  line(x, 3.5); x.fillStyle = '#3a2a1c'; x.beginPath(); x.moveTo(-26 * s, 0); x.lineTo(-26 * s, -34 * s); x.quadraticCurveTo(0, -56 * s, 26 * s, -34 * s); x.lineTo(26 * s, 0); x.closePath(); x.fill(); x.stroke();
   x.strokeStyle = '#8E5A2C'; x.lineWidth = 6; x.beginPath(); x.moveTo(-28 * s, 0); x.lineTo(-28 * s, -38 * s); x.lineTo(28 * s, -38 * s); x.lineTo(28 * s, 0); x.stroke();
-  const g = 0.5 + 0.5 * Math.sin(t * 3);
-  x.fillStyle = `rgba(214,224,234,${0.6 + 0.4 * g})`; for (const [a, b] of [[44, -40], [-56, -30], [10, -74]]) { x.beginPath(); x.arc(a * s, b * s, 4 * s, 0, 7); x.fill(); }
+  // ore glints: little four-point stars that twinkle in turn
+  for (const [a, b, ph] of [[44, -40, 0], [-56, -30, 2], [10, -74, 4]]) { const g = Math.max(0, Math.sin(t * 2 + ph)); sparkle(x, a * s, b * s, 3 + g * 5 * s, 0.35 + 0.65 * g, '#E8F1FA'); }
   x.strokeStyle = C.ink; x.lineWidth = 2.5; x.fillStyle = '#7b8794'; rr(x, 34 * s, -14 * s, 34 * s, 14 * s, 4); x.fill(); x.stroke();
+  x.fillStyle = '#9AA7B4'; x.beginPath(); x.ellipse(51 * s, -15 * s, 14 * s, 5 * s, 0, 0, 7); x.fill(); x.stroke();
   x.restore();
 }
-export function scale(x, px, py, s, tilt) {
-  shadow(x, px, py + 4, 60 * s, 12 * s);
+// four-point sparkle
+export function sparkle(x, px, py, r, a = 1, col = '#FFE680') {
+  x.save(); x.globalAlpha *= a; x.fillStyle = col; x.strokeStyle = 'rgba(42,23,8,.5)'; x.lineWidth = 1;
+  x.beginPath(); x.moveTo(px, py - r); x.quadraticCurveTo(px, py, px + r, py); x.quadraticCurveTo(px, py, px, py + r); x.quadraticCurveTo(px, py, px - r, py); x.quadraticCurveTo(px, py, px, py - r); x.fill(); x.stroke();
+  x.restore();
+}
+// generic particles: leaf / chip / dust / spark / feather
+export function particle(x, p, k) {
+  x.save(); x.translate(p.x, p.y); x.rotate(p.rot || 0); x.globalAlpha = 1 - Math.max(0, k - 0.6) / 0.4;
+  if (p.kind === 'leaf') { x.fillStyle = p.c || C.leaf; x.strokeStyle = 'rgba(42,23,8,.5)'; x.lineWidth = 1; x.beginPath(); x.ellipse(0, 0, 6, 2.6, 0, 0, 7); x.fill(); x.stroke(); }
+  else if (p.kind === 'chip') { x.fillStyle = p.c || '#C9B59A'; x.strokeStyle = C.ink; x.lineWidth = 1; x.beginPath(); x.moveTo(-3, -2); x.lineTo(3, -3); x.lineTo(2, 3); x.lineTo(-3, 2); x.closePath(); x.fill(); x.stroke(); }
+  else if (p.kind === 'dust') { x.fillStyle = `rgba(240,215,170,${0.85})`; x.beginPath(); x.arc(0, 0, 3 + k * 5, 0, 7); x.fill(); }
+  else if (p.kind === 'feather') { x.fillStyle = '#fff'; x.strokeStyle = 'rgba(42,23,8,.4)'; x.lineWidth = 1; x.beginPath(); x.ellipse(0, 0, 5, 2, 0, 0, 7); x.fill(); x.stroke(); }
+  else if (p.kind === 'spark') sparkle(x, 0, 0, 4 + (1 - k) * 4, 1, p.c || '#FFE680');
+  x.restore();
+}
+export function scale(x, px, py, s, tilt, glowK = 0) {
+  shadow(x, px, py + 4, 62 * s, 12 * s, 0.22);
   const art = sprite(x, 'scale', px, py, s);
   x.save(); x.translate(px, py); line(x, 3);
-  if (!art) { x.fillStyle = C.wood2; rr(x, -26 * s, -8 * s, 52 * s, 10 * s, 4); x.fill(); x.stroke();
-    x.beginPath(); x.moveTo(0, -8 * s); x.lineTo(0, -66 * s); x.stroke(); }
+  if (!art) { x.fillStyle = C.mud2; rr(x, -26 * s, -8 * s, 52 * s, 10 * s, 4); x.fill(); x.stroke();
+    x.strokeStyle = C.ink; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -8 * s); x.lineTo(0, -66 * s); x.stroke(); }
   x.translate(0, -66 * s); x.rotate(tilt || 0);
-  x.strokeStyle = C.ink; x.lineWidth = 4; x.beginPath(); x.moveTo(-56 * s, 0); x.lineTo(56 * s, 0); x.stroke();
+  x.strokeStyle = glowK > 0 ? '#E0A800' : C.ink; x.lineWidth = 4; x.beginPath(); x.moveTo(-56 * s, 0); x.lineTo(56 * s, 0); x.stroke();
   for (const sx of [-1, 1]) {
-    x.lineWidth = 2; x.beginPath(); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 40 * s, 26 * s); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 64 * s, 26 * s); x.stroke();
+    x.strokeStyle = C.ink; x.lineWidth = 2; x.beginPath(); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 40 * s, 26 * s); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 64 * s, 26 * s); x.stroke();
     x.fillStyle = C.gold; x.beginPath(); x.ellipse(sx * 52 * s, 28 * s, 18 * s, 6 * s, 0, 0, 7); x.fill(); x.lineWidth = 2.5; x.stroke();
   }
   x.fillStyle = C.gold; x.beginPath(); x.arc(0, 0, 6 * s, 0, 7); x.fill(); x.stroke();
+  if (glowK > 0) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; sparkle(x, Math.cos(a) * (20 + 50 * (1 - glowK)) * s, Math.sin(a) * (10 + 22 * (1 - glowK)) * s, 6 * s, glowK); }
   x.restore();
 }
-export function sawbench(x, px, py, s, t, wood) {
-  shadow(x, px, py + 4, 64 * s, 12 * s);
+export function sawbench(x, px, py, s, t, wood, kick = 0) {
+  shadow(x, px, py + 4, 66 * s, 12 * s, 0.22);
   if (sprite(x, 'sawbench', px, py, s)) { for (let i = 0; i < Math.min(4, wood || 0); i++) icon(x, 'wood', px - 70 * s + i * 4, py - 6 * s - i * 9 * s, 1.1 * s); return; }
   x.save(); x.translate(px, py); line(x, 3);
   x.strokeStyle = C.wood2; x.lineWidth = 6; x.beginPath(); x.moveTo(-40 * s, 0); x.lineTo(-30 * s, -30 * s); x.moveTo(-20 * s, 0); x.lineTo(-30 * s, -30 * s); x.moveTo(40 * s, 0); x.lineTo(30 * s, -30 * s); x.moveTo(20 * s, 0); x.lineTo(30 * s, -30 * s); x.stroke();
   line(x, 3); x.fillStyle = '#E0B07A'; rr(x, -62 * s, -42 * s, 124 * s, 14 * s, 5); x.fill(); x.stroke();
-  x.save(); x.translate(10 * s, -54 * s); x.rotate(-0.25 + Math.sin(t * 2) * 0.03);
+  x.strokeStyle = 'rgba(120,70,30,.35)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-56 * s, -35 * s); x.lineTo(56 * s, -35 * s); x.stroke();
+  // the saw slides back and forth after a cut
+  const slide = kick > 0 ? Math.sin(kick * 26) * 16 * kick : 0;
+  x.save(); x.translate(10 * s + slide * s, -54 * s); x.rotate(-0.25 + Math.sin(t * 2) * 0.03); line(x, 3);
   x.fillStyle = '#D6E0EA'; x.beginPath(); x.moveTo(-34 * s, 0); x.lineTo(30 * s, -6 * s); x.lineTo(30 * s, 8 * s); x.lineTo(-34 * s, 8 * s); x.closePath(); x.fill(); x.stroke();
-  x.fillStyle = C.roof; rr(x, 28 * s, -10 * s, 18 * s, 20 * s, 5); x.fill(); x.stroke(); x.restore();
+  x.strokeStyle = C.ink; x.lineWidth = 1.2; for (let i = 0; i < 10; i++) { const u = -32 + i * 6.2; x.beginPath(); x.moveTo(u * s, 8 * s); x.lineTo((u + 3) * s, 11 * s); x.lineTo((u + 6) * s, 8 * s); x.stroke(); }
+  line(x, 3); x.fillStyle = C.clay; rr(x, 28 * s, -10 * s, 18 * s, 20 * s, 5); x.fill(); x.stroke(); x.restore();
   for (let i = 0; i < Math.min(4, wood || 0); i++) { x.save(); x.translate(-70 * s + i * 4, -6 * s - i * 9 * s); icon(x, 'wood', 0, 0, 1.1 * s); x.restore(); }
   x.restore();
 }

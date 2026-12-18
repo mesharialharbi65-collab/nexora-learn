@@ -49,6 +49,19 @@ function setupHint(ui, ctx, key, show) {
   ui.help.onclick = run;
 }
 
+// ---------- station juice (DOM): particles, pickaxe, saw blade. Reduced motion → no movement, sounds only ----------
+const PICK = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M30 18 8 60" stroke="#8E5A2C" stroke-width="7" stroke-linecap="round"/><path d="M6 16C18 4 40 2 58 12 44 10 30 12 20 22z" fill="#9AA7B4" stroke="#2A1708" stroke-width="3" stroke-linejoin="round"/></svg>';
+const BLADE = '<svg viewBox="0 0 90 30" aria-hidden="true"><path d="M2 8h66v14H6z" fill="#D6E0EA" stroke="#2A1708" stroke-width="3" stroke-linejoin="round"/><path d="M6 22l4 5 4-5 4 5 4-5 4 5 4-5 4 5 4-5 4 5 4-5 4 5 4-5 4 5 4-5" fill="none" stroke="#2A1708" stroke-width="2"/><rect x="66" y="3" width="22" height="24" rx="6" fill="#C8693F" stroke="#2A1708" stroke-width="3"/></svg>';
+function sprinkle(host, x, y, n, cls, RM, spread = 1) {
+  if (RM) return;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i'); p.className = 'bp ' + cls; p.setAttribute('aria-hidden', 'true');
+    const a = Math.PI + Math.random() * Math.PI * spread, v = 30 + Math.random() * 50;
+    p.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * v}px;--dy:${Math.sin(a) * v * 0.9 - 10}px;--r:${(Math.random() - 0.5) * 400}deg;animation-delay:${Math.random() * 60}ms`;
+    host.appendChild(p); setTimeout(() => p.remove(), 900);
+  }
+}
+
 // common try/hint/demonstrate flow
 function flow(api, q, ctx, ui, showDemo) {
   let tries = 0, done = false;
@@ -58,8 +71,8 @@ function flow(api, q, ctx, ui, showDemo) {
     if (done) return false;
     tries++;
     if (ok) {
-      done = true; ctx.sfx(ui.key + '.ok'); api.answer(q, true, tries); ctx.QE.record(q, true, tries);
-      setTimeout(() => { ui.close(); api.complete({ ok: tries === 1, tries, q }); }, ctx.RM ? 200 : 900);
+      done = true; ctx.sfx(ui.key + '.ok'); api.answer(q, true, tries); ctx.QE.record(q, true, tries); ctx.answered && ctx.answered(tries === 1);
+      setTimeout(() => { ui.close(); api.complete({ ok: tries === 1, tries, q }); }, ctx.RM ? 250 : (ui.hold || 900));
       return true;
     }
     ctx.sfx('wrong.soft'); api.answer(q, false, tries);
@@ -102,7 +115,19 @@ export const MineBreaker = {
     go.onclick = () => {
       const [h, w] = dims();
       const ok = inv ? (h === r && h * w === p) : ((h === r && w === c) || (h === c && w === r));
-      if (ok) { ctx.sfx('mine.break'); wall.querySelectorAll('.on').forEach((d, k) => setTimeout(() => d.classList.add('broke'), ctx.RM ? 0 : k * 25)); }
+      if (ok) {
+        ui.hold = 1250; const sel = [...wall.querySelectorAll('.on')];
+        const A = ui.area.getBoundingClientRect(), r0 = sel[0].getBoundingClientRect(), r1 = sel[sel.length - 1].getBoundingClientRect();
+        const cx0 = (Math.min(r0.left, r1.left) + Math.max(r0.right, r1.right)) / 2 - A.left, cy0 = (Math.min(r0.top, r1.top) + Math.max(r0.bottom, r1.bottom)) / 2 - A.top;
+        const strike = () => {
+          ctx.sfx('mine.break'); ctx.buzz && ctx.buzz(18); wall.classList.add('quake'); setTimeout(() => wall.classList.remove('quake'), 360);
+          sel.forEach((d, k) => setTimeout(() => d.classList.add('broke'), ctx.RM ? 0 : k * 22));
+          sprinkle(ui.area, cx0, cy0, 12, 'chip', ctx.RM, 2); sprinkle(ui.area, cx0, cy0 - 6, 4, 'glint', ctx.RM, 2);
+        };
+        if (ctx.RM) strike();
+        else { const pk = document.createElement('div'); pk.className = 'pick'; pk.innerHTML = PICK; pk.style.left = cx0 + 'px'; pk.style.top = cy0 + 'px'; ui.area.appendChild(pk);
+          ctx.sfx('mine.windup'); setTimeout(strike, 330); setTimeout(() => pk.remove(), 900); }
+      }
       else wall.classList.add('shake'), setTimeout(() => wall.classList.remove('shake'), 400);
       check(ok);
     };
@@ -124,7 +149,8 @@ export const BalanceScale = {
       <g class="beam"><path d="M60 52H260" class="bm"/>
         <g class="pan R"><path d="M260 52 244 92M260 52 276 92" class="st"/><ellipse cx="260" cy="94" rx="34" ry="9" class="pn"/><g class="load"></g></g>
         <g class="pan L"><path d="M60 52 44 92M60 52 76 92" class="st"/><ellipse cx="60" cy="94" rx="34" ry="9" class="pn"/><g class="load"></g></g>
-        <circle cx="160" cy="52" r="7" class="pv"/></g></svg>
+        <circle cx="160" cy="52" r="7" class="pv"/></g>
+      <g class="spark" aria-hidden="true">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<g transform="rotate(${a} 160 52)"><path d="M160 26l3.5 7-3.5 7-3.5-7z"/></g>`).join('')}</g></svg>
       <div class="pans"><span class="pl">اليسرى: <b class="lv"></b></span><span class="pr">اليمنى: <b>${ar(b)}</b></span></div>
       <div class="tray"></div>`;
     const svg = ui.area.querySelector('.scale'), beam = svg.querySelector('.beam'), lv = ui.area.querySelector('.lv'), tray = ui.area.querySelector('.tray');
@@ -134,24 +160,25 @@ export const BalanceScale = {
       const L = left(), d = Math.max(-1, Math.min(1, (L - b) / Math.max(4, b * 0.4)));
       beam.style.transform = `rotate(${-d * 14}deg)`;   // the heavier side goes down
       beam.style.transformOrigin = '160px 52px';
-      if (L === b && !svg.classList.contains('level') && placed.length) ctx.sfx('scale.level');
+      if (L === b && !svg.classList.contains('level') && placed.length) { ctx.sfx('scale.level'); ctx.buzz && ctx.buzz(12); svg.classList.remove('shine'); void svg.getBBox(); svg.classList.add('shine'); }
       svg.classList.toggle('level', L === b);
+      svg.classList.remove('bob'); void svg.getBBox(); if (placed.length) svg.classList.add('bob');
       const blocks = (mul ? placed.map(() => a) : [a, ...placed]);
       svg.querySelector('.L .load').innerHTML = blocks.map((v, i) => `<g transform="translate(${30 + (i % 3) * 21} ${72 - Math.floor(i / 3) * 18})"><rect width="20" height="17" rx="4" class="${mul || i ? 'w' : 'w base'}"/><text x="10" y="13">${ar(v)}</text></g>`).join('');
       svg.querySelector('.R .load').innerHTML = `<g transform="translate(236 64)"><rect width="48" height="26" rx="6" class="w goal"/><text x="24" y="19" class="big">${ar(b)}</text></g>`;
       lv.textContent = mul ? `${ar(placed.length)} × ${ar(a)} = ${ar(L)}` : `${ar(a)}${placed.length ? ' + ' + placed.map(ar).join(' + ') : ''} = ${ar(L)}`;
       tray.querySelectorAll('[data-rm]').forEach(e => e.remove());
-      if (!mul) placed.forEach((v, i) => { const t = document.createElement('button'); t.className = 'btn chip rm'; t.dataset.rm = i; t.textContent = '− ' + ar(v); t.setAttribute('aria-label', 'شيل وزن ' + ar(v)); t.onclick = () => { placed.splice(i, 1); draw(); ctx.sfx('scale.remove'); }; tray.appendChild(t); });
+      if (!mul) placed.forEach((v, i) => { const t = document.createElement('button'); t.className = 'btn chip rm'; t.dataset.rm = i; t.textContent = '− ' + ar(v); t.setAttribute('aria-label', 'شيل وزن ' + ar(v)); t.onclick = () => { placed.splice(i, 1); draw(); ctx.sfx('scale.clack'); }; tray.appendChild(t); });
     };
     if (mul) {
       const add = btn('+ صندوق (' + ar(a) + ')'), sub = btn('− صندوق');
-      add.onclick = () => { if (placed.length < 15) placed.push(a); draw(); ctx.sfx('scale.add'); };
-      sub.onclick = () => { placed.pop(); draw(); ctx.sfx('scale.remove'); };
+      add.onclick = () => { if (placed.length < 15) placed.push(a); draw(); ctx.sfx('scale.clack'); };
+      sub.onclick = () => { placed.pop(); draw(); ctx.sfx('scale.clack'); };
       tray.append(add, sub);
-    } else for (const v of (b > 20 ? [1, 2, 5, 10] : [1, 2, 5])) { const t = btn('+ ' + ar(v), 'chip'); t.onclick = () => { if (placed.length < 12) placed.push(v); draw(); ctx.sfx('scale.add'); }; tray.appendChild(t); }
+    } else for (const v of (b > 20 ? [1, 2, 5, 10] : [1, 2, 5])) { const t = btn('+ ' + ar(v), 'chip'); t.onclick = () => { if (placed.length < 12) placed.push(v); draw(); ctx.sfx('scale.clack'); }; tray.appendChild(t); }
     const go = btn('تأكّد', 'ok'); ui.act.appendChild(go);
     const check = flow(api, q, ctx, ui, () => { placed.length = 0; if (mul) for (let i = 0; i < x; i++) placed.push(a); else placed.push(x); draw(); return mul ? `${ar(x)} صناديق × ${ar(a)} = ${ar(b)}` : `${ar(a)} + ${ar(x)} = ${ar(b)}`; });
-    go.onclick = () => check(left() === b);
+    go.onclick = () => { const ok = left() === b; if (ok) { ui.hold = 1050; svg.classList.remove('shine'); void svg.getBBox(); svg.classList.add('shine'); } check(ok); };
     draw();
     // hand taps a weight, then travels to the left pan
     setupHint(ui, ctx, 'scale', () => { const r = svg.getBoundingClientRect(), A = ui.area.getBoundingClientRect(); gesture(ui, 'tap', at(ui, tray.querySelector('button')), { x: r.left - A.left + r.width * 60 / 320, y: r.top - A.top + r.height * 96 / 190 }, 'حط وزن على الكفة', ctx.RM); });
@@ -198,7 +225,21 @@ export const BlueprintSaw = {
     });
     const choose = i => {
       const ok = i === bad;
-      if (i >= 0) { const p = box.children[i]; p.classList.add(ok ? 'cut' : 'nudge'); setTimeout(() => p.classList.remove('nudge'), 400); if (ok) { ctx.sfx('saw.cut'); p.textContent = fix; } }
+      if (i >= 0) {
+        const p = box.children[i];
+        if (!ok) { p.classList.add('nudge'); setTimeout(() => p.classList.remove('nudge'), 400); }
+        else {
+          ui.hold = 1300; ctx.sfx('saw.cut'); ctx.sfx('saw.slide');
+          const A = ui.area.getBoundingClientRect(), r = p.getBoundingClientRect();
+          const finish = () => { p.classList.add('cut'); p.textContent = fix; ctx.sfx('saw.chime'); ctx.buzz && ctx.buzz(14); sprinkle(ui.area, r.left - A.left + r.width / 2, r.top - A.top + r.height * 0.8, 6, 'dust', ctx.RM, 1); };
+          if (ctx.RM) finish();
+          else {
+            const bl = document.createElement('div'); bl.className = 'blade'; bl.innerHTML = BLADE; bl.style.left = (r.left - A.left) + 'px'; bl.style.top = (r.top - A.top + r.height / 2) + 'px'; bl.style.setProperty('--w', Math.max(40, r.width - 70) + 'px'); ui.area.appendChild(bl);
+            const dust = setInterval(() => { const b = bl.getBoundingClientRect(); sprinkle(ui.area, b.left - A.left + 10, r.bottom - A.top - 4, 3, 'dust', ctx.RM, 1); }, 90);
+            setTimeout(() => { clearInterval(dust); bl.remove(); finish(); }, 560);
+          }
+        }
+      }
       check(ok);
     };
     box.querySelectorAll('.plank').forEach(p => p.onclick = () => choose(+p.dataset.i));

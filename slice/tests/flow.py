@@ -47,7 +47,7 @@ async def main():
         log.append(('after upgrade', await st()))
         await pg.screenshot(path='/home/claude/tests/flow_tier2.png')
         # parent gate + dashboard
-        await pg.click('#hbParent'); await pg.wait_for_timeout(300)
+        await pg.click('#hbMenu'); await pg.click('#mParent'); await pg.wait_for_timeout(300)
         qtxt = await pg.locator('#parent .gate b').text_content()
         AR='٠١٢٣٤٥٦٧٨٩'; nums=[int(''.join(str(AR.index(c)) for c in x)) for x in qtxt.split(' × ')]
         await pg.fill('#gateIn', str(nums[0]*nums[1])); await pg.click('#gateGo'); await pg.wait_for_timeout(400)

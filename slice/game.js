@@ -3,12 +3,13 @@
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
 import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
 import { GameShell, REGISTRY } from './shell.js?v=1';
-import * as A from './art.js?v=3';
-import * as AUD from './audio.js?v=1';
+import * as A from './art.js?v=4';
+import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
-import { BOARD_GAMES } from './board.js?v=4';
+import { BOARD_GAMES } from './board.js?v=5';
 import { openMap } from './map.js?v=2';
-import { createSync } from './sync.js?v=3';
+import { createSync } from './sync.js?v=4';
+import { initMenu } from './menu.js?v=1';
 import { syncRule } from './mastery.js?v=1';
 
 // ---------- config ----------
@@ -24,10 +25,12 @@ const TIERS = [
   { n: 'طاحونة حجر', plots: 6, cost: { coins: 70, wheat: 12, egg: 4, iron: 6, wood: 6 }, grow: 0.75 },
   { n: 'سوق عامر', plots: 8, cost: { coins: 120, wheat: 20, egg: 8, iron: 10, wood: 10 }, bonus: 3 }
 ];
-const PERCH = [{ k: 'barn', x: 950, y: 318 }, { k: 'fence', x: 700, y: 404 }, { k: 'mill', x: 438, y: 352 }, { k: 'stall', x: 300, y: 300 }];
+const PERCH = [{ k: 'barn', x: 950, y: 327 }, { k: 'fence', x: 700, y: 404 }, { k: 'mill', x: 438, y: 352 }, { k: 'stall', x: 300, y: 306 }, { k: 'well', x: 765, y: 266 }, { k: 'coop', x: 880, y: 580 }];
+const perchOK = i => i < S.tier || i >= 4;     // roofs of the storehouse, well and coop are always there
 const MINE = { x: 590, y: 272, s: 0.8 }, SCALEP = { x: 470, y: 668, s: 0.9 }, SAW = { x: 1050, y: 655, s: 0.85 };
 const STATION = { mine: MINE, scale: SCALEP, saw: SAW };
 const BARN = { x: 950, y: 430, s: 0.85 }, COOP = { x: 880, y: 650, s: 0.9 }, WELL = { x: 765, y: 330, s: 0.9 }, STALL = { x: 250, y: 410, s: 0.9 }, MILL = { x: 390, y: 330, s: 0.85 };
+const POND = { x: 720, y: 694, rx: 56, ry: 17 };
 const VILL = [{ x: 170, y: 520, n: 'أم سعد', c: '#2E7D6B' }, { x: 255, y: 545, n: 'أبو فهد', c: '#B5468B' }, { x: 340, y: 520, n: 'نورة', c: '#3B6FB6' }];
 const PRICE = { wheat: 4, egg: 6 };                        // Saqqour's market trade fallback (in-game coins only)
 const NAMES = { wheat: 'قمح', egg: 'بيض', coins: 'عملات', iron: 'حديد', wood: 'خشب' };
@@ -35,6 +38,7 @@ const DECO = [{ k: 'flower', n: 'ورد', cost: 3 }, { k: 'palm', n: 'نخلة',
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TEST = new URLSearchParams(location.search).get('test') === '1';   // automated checks only: exposes window.__slice
 const SWAY = RM ? 0 : 1;
+const buzz = p => { try { if (S.settings.haptics !== false && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 const $ = id => document.getElementById(id);
 const phone = () => matchMedia('(max-width:767px), (max-height:520px) and (max-width:1023px)').matches;
 const dayKey = (d = Date.now()) => new Date(d + 3 * 36e5).toISOString().slice(0, 10);
@@ -42,14 +46,14 @@ const dayKey = (d = Date.now()) => new Date(d + 3 * 36e5).toISOString().slice(0,
 // ---------- save (localStorage) + backend-ready sync hook ----------
 const KEY = 'dm_slice_v1';
 // cloud backup for a signed-in child: sync.js (banner + loop) → cloud.js (RPC village_load / village_save)
-let SYNC = null;
+let SYNC = null, MENU = null;
 export const Sync = { push() { if (SYNC) SYNC.schedule(); } };
 function fresh() {
   let sel = {}; try { sel = JSON.parse(localStorage.getItem('nx_sel')) || {}; } catch (e) {}
   const S = { v: 1, grade: /^(k1|p[1-6]|m[1-3])$/.test(sel.grade) ? sel.grade : 'p3', coins: 20, stars: 0, xp: 0, inv: { wheat: 2, egg: 0, iron: 0, wood: 0 }, cap: 30, tier: 1, perch: 0,
     plots: [], coop: { fedAt: null, egg: false }, orders: [], seq: 1, deco: [], gold: 0,
     quest: { day: dayKey(), plant: 0, deliver: 0, answers: 0, done: false }, streak: { last: '', n: 0, freeze: 1 },
-    settings: { rush: false, exam: false, voice: null }, qe: null, sandbox: false };
+    settings: { rush: false, exam: false, voice: null, sound: true, haptics: true }, qe: null, sandbox: false };
   return S;
 }
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
@@ -73,7 +77,8 @@ function replaceS(next) { replacing = true; clearTimeout(saveT); try { localStor
 // ---------- audio (existing site engine; the slice still works silently offline) ----------
 let V = null, AU = null;
 import('/play/shared/voice.js?v=25').then(m => { V = m; V.init('/play/audio'); }).catch(() => {});
-import('/play/shared/nx-audio.js?v=25').then(m => { AU = m; AUD.initAudio(m); }).catch(() => {});
+import('/play/shared/nx-audio.js?v=25').then(m => { AU = m; AUD.initAudio(m); if (S.settings.sound === false) m.setMuted(true); }).catch(() => {});
+addEventListener('pointerdown', () => { try { AU && AU.unlock(); } catch (e) {} }, { once: true });
 const sfx = n => AUD.sfx(n);   // named sound slots: audio.js (final files plug in there)
 const say = segs => { try { V && V.play(segs); } catch (e) {} };
 
@@ -110,9 +115,11 @@ function tickState(now) {
 const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
 const SCN = { palms: [[120, 545, 0.9], [1085, 525, 1], [700, 248, 0.7], [1010, 300, 0.7], [140, 375, 0.65]], bushes: [], rocks: [], tufts: [] };
 for (let i = 0; i < 70; i++) { const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.92, x = ISL.cx + Math.cos(a) * ISL.rx * r, y = ISL.cy + Math.sin(a) * ISL.ry * r; if (Math.abs(x - 575) < 170 && Math.abs(y - 470) < 90) continue; SCN.tufts.push([x, y]); }
-for (const [x, y] of [[300, 690], [690, 690], [1125, 585], [180, 640], [470, 300], [860, 300]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
+for (const [x, y] of [[300, 690], [1125, 585], [180, 640], [470, 300], [860, 300]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
+SCN.pots = [[648, 706, 0.8, 1], [796, 686, 0.7, 0], [1038, 446, 0.75, 1], [340, 430, 0.7, 0]];
 for (const [x, y] of [[420, 690], [760, 600], [1100, 470], [100, 460], [650, 330]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
-const chick = { x: COOP.x - 30, y: COOP.y + 34, vx: 18, flip: false };
+const chick = { x: COOP.x - 30, y: COOP.y + 34, vx: 18, flip: false, peckAt: 2, peck: 0, blinkAt: 1.5, jump: 0 };
+const saqLife = { blinkAt: 2.5, blink: 0, tilt: 0, tiltTo: 0, tiltAt: 4, hopAt: 14, moveAt: 40, fly: null };
 
 // ---------- canvas + camera ----------
 const cv = $('cv'), cx = cv.getContext('2d'), stage = $('stage');
@@ -149,7 +156,23 @@ function focus(wx, wy) { const vh = visibleH(); cam.tpx = cam.px + (cssW / 2 - (
 function elWorld(el) { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return toWorld(r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top); }
 
 // ---------- juice: flights (arcs), puffs, popups, squash ----------
-const fx = { flights: [], puffs: [], pops: [], squash: { barn: 0 }, saqHop: 0, saqPose: 'idle', poseT: 0 };
+const fx = { flights: [], puffs: [], pops: [], parts: [], squash: { barn: 0 }, sq: {}, kick: {}, saqHop: 0, saqPose: 'idle', poseT: 0 };
+// squash-and-stretch: a damped spring per object, applied around its ground anchor
+const squash = k => { if (!RM) fx.sq[k] = performance.now(); };
+function wob(k, px, py, now, draw) {
+  const t0 = fx.sq[k]; if (!t0) return draw();
+  const u = (now - t0) / 520; if (u >= 1) { delete fx.sq[k]; return draw(); }
+  const w = Math.sin(u * Math.PI * 3) * (1 - u) * 0.14;
+  cx.save(); cx.translate(px, py); cx.scale(1 + w, 1 - w); cx.translate(-px, -py); draw(); cx.restore();
+}
+// a short-lived 0..1 envelope for station effects (mine quake, saw slide, scale sparkle, palm shake, pond splash)
+const kick = k => { fx.kick[k] = performance.now(); };
+const kickK = (k, now, dur = 700) => { const t0 = fx.kick[k]; if (!t0) return 0; const u = (now - t0) / dur; if (u >= 1) { delete fx.kick[k]; return 0; } return 1 - u; };
+function burst(kind, x, y, n, o = {}) {
+  if (RM) return;
+  for (let i = 0; i < n; i++) { const a = (o.a0 ?? -Math.PI) + Math.random() * (o.spread ?? Math.PI), v = (o.v ?? 120) * (0.5 + Math.random() * 0.7);
+    fx.parts.push({ kind, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up ?? 60), g: o.g ?? 260, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, t0: performance.now(), life: (o.life ?? 900) * (0.7 + Math.random() * 0.5), c: o.c }); }
+}
 function fly(kind, from, to, n = 1, onLand) {
   for (let i = 0; i < n; i++) fx.flights.push({ kind, from, to, t0: performance.now() + i * 110, dur: RM ? 200 : 650 + Math.random() * 150, onLand: i === n - 1 ? onLand : null, h: 90 + Math.random() * 60 });
   if (!RM) sfx('whoosh');
@@ -190,29 +213,32 @@ function frame(now) {
   if (glow) A.glowTarget(cx, glow.x, glow.y, glow.r, t);
   // Y-sorted drawables
   const D = [];
-  S.plots.forEach((p, i) => D.push({ y: p.y + p.h, d: () => A.plot(cx, p, t, SWAY, ghost && ghost.i === i ? ghost : null) }));
+  S.plots.forEach((p, i) => D.push({ y: p.y + p.h, d: () => wob('plot' + i, p.x + p.w / 2, p.y + p.h, now, () => A.plot(cx, p, t, SWAY, ghost && ghost.i === i ? ghost : null)) }));
   if (S.tier >= 2) D.push({ y: fb.y0, d: () => { A.fence(cx, fb.x0, fb.y0, fb.x1, fb.y0); } }, { y: fb.y1 + 6, d: () => { A.fence(cx, fb.x0, fb.y1 + 6, fb.cx - 40, fb.y1 + 6); A.fence(cx, fb.cx + 40, fb.y1 + 6, fb.x1, fb.y1 + 6); } });
-  D.push({ y: BARN.y, d: () => A.barn(cx, BARN.x, BARN.y, BARN.s, fx.squash.barn) });
-  D.push({ y: COOP.y, d: () => A.coop(cx, COOP.x, COOP.y, COOP.s) });
-  D.push({ y: chick.y, d: () => A.chicken(cx, chick.x, chick.y, 1.15, t, S.coop.egg || (S.coop.fedAt && Date.now() - S.coop.fedAt < 3000), chick.flip) });
+  D.push({ y: POND.y - POND.ry, d: () => A.pond(cx, POND.x, POND.y, POND.rx, POND.ry, t, RM, kickK('pond', now, 900)) });
+  for (const [x, y, s2, sp] of SCN.pots) D.push({ y, d: () => A.pot(cx, x, y, s2, sp) });
+  D.push({ y: BARN.y, d: () => wob('barn', BARN.x, BARN.y, now, () => A.barn(cx, BARN.x, BARN.y, BARN.s, fx.squash.barn, S.tier, t)) });
+  D.push({ y: COOP.y, d: () => wob('coop', COOP.x, COOP.y, now, () => A.coop(cx, COOP.x, COOP.y, COOP.s)) });
+  D.push({ y: chick.y, d: () => A.chicken(cx, chick.x, chick.y, 1.15, t, S.coop.egg || (S.coop.fedAt && Date.now() - S.coop.fedAt < 3000), chick.flip, { peck: chick.peck, blink: chick.blink > 0, jump: chick.jump }) });
   if (S.coop.egg) D.push({ y: COOP.y + 1, d: () => A.icon(cx, 'egg', COOP.x + 34, COOP.y - 6, 1.2) });
-  D.push({ y: WELL.y, d: () => A.well(cx, WELL.x, WELL.y, WELL.s, t, RM) });
-  D.push({ y: MINE.y, d: () => A.mine(cx, MINE.x, MINE.y, MINE.s, t) });
-  D.push({ y: SCALEP.y, d: () => A.scale(cx, SCALEP.x, SCALEP.y, SCALEP.s, RM ? 0 : Math.sin(t * 1.5) * 0.06) });
-  D.push({ y: SAW.y, d: () => A.sawbench(cx, SAW.x, SAW.y, SAW.s, t, S.inv.wood) });
-  D.push({ y: STALL.y, d: () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier) });
-  if (S.tier >= 3) D.push({ y: MILL.y, d: () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM) });
+  D.push({ y: WELL.y, d: () => wob('well', WELL.x, WELL.y, now, () => A.well(cx, WELL.x, WELL.y, WELL.s, t, RM)) });
+  D.push({ y: MINE.y, d: () => wob('mine', MINE.x, MINE.y, now, () => A.mine(cx, MINE.x, MINE.y, MINE.s, t, RM ? 0 : kickK('mine', now, 600))) });
+  { const sk = kickK('scale', now, 1100); D.push({ y: SCALEP.y, d: () => wob('scale', SCALEP.x, SCALEP.y, now, () => A.scale(cx, SCALEP.x, SCALEP.y, SCALEP.s, RM ? 0 : Math.sin(t * 1.5) * 0.06 + Math.sin(sk * 22) * sk * 0.22, sk)) }); }
+  D.push({ y: SAW.y, d: () => wob('saw', SAW.x, SAW.y, now, () => A.sawbench(cx, SAW.x, SAW.y, SAW.s, t, S.inv.wood, RM ? 0 : kickK('saw', now, 900))) });
+  D.push({ y: STALL.y, d: () => wob('stall', STALL.x, STALL.y, now, () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier)) });
+  if (S.tier >= 3) D.push({ y: MILL.y, d: () => wob('mill', MILL.x, MILL.y, now, () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM)) });
   if (S.tier >= 4) D.push({ y: STALL.y - 120, d: () => A.bunting(cx, STALL.x - 80, STALL.y - 112, STALL.x + 230, STALL.y - 160, t) });
-  for (const [x, y, s] of SCN.palms) D.push({ y, d: () => A.palm(cx, x, y, s, t, SWAY) });
+  SCN.palms.forEach(([x, y, s], i) => D.push({ y, d: () => A.palm(cx, x, y, s, t, SWAY, RM ? 0 : kickK('palm' + i, now, 900)) }));
   for (const [x, y, s] of SCN.bushes) D.push({ y, d: () => A.bush(cx, x, y, s) });
   for (const [x, y, s] of SCN.rocks) D.push({ y, d: () => A.rock(cx, x, y, s) });
   for (const o of S.deco) D.push({ y: o.y, d: () => o.k === 'palm' ? A.palm(cx, o.x, o.y, 0.6, t, SWAY) : o.k === 'rock' ? A.rock(cx, o.x, o.y, 0.9) : flower(o.x, o.y, t) });
-  S.orders.forEach((o, i) => { const v = VILL[i]; if (!o) return; D.push({ y: v.y, d: () => { A.villager(cx, v.x, v.y, 1.1, i, t, true); A.needBubble(cx, v.x, v.y - 74, Object.keys(o.need), canFill(o)); } }); });
-  // Saqqour: perched, breathing, hops on celebrations
-  const pr = PERCH[S.perch] || PERCH[0];
+  S.orders.forEach((o, i) => { const v = VILL[i]; if (!o) return; D.push({ y: v.y, d: () => { wob('vill' + i, v.x, v.y, now, () => A.villager(cx, v.x, v.y, 1.1, i, t, true)); A.needBubble(cx, v.x, v.y - 74, Object.keys(o.need), canFill(o)); } }); });
+  // Saqqour: perched on a roof, breathing, blinking, tilting his head, wing-hops, and now and then flies to another roof
+  saqTick(t, dt, now);
+  const sp = saqPos(now);
   if (fx.saqHop > 0) { fx.saqHop += dt * 1.8; if (fx.saqHop >= 1) fx.saqHop = 0; }
-  if (now - fx.poseT > 2200) fx.saqPose = 'idle';
-  D.push({ y: pr.y + 400, d: () => A.saqqor(cx, pr.x, pr.y, 0.85, fx.saqPose, t, fx.saqHop, RM) });
+  if (now - fx.poseT > 2200 && !saqLife.fly) fx.saqPose = 'idle';
+  D.push({ y: sp.y + 400, d: () => A.saqqor(cx, sp.x, sp.y, 0.85, saqLife.fly ? 'jump' : fx.saqPose, t, saqLife.fly ? 0 : fx.saqHop, RM, { blink: saqLife.blink > 0, tilt: saqLife.tilt }) });
   D.sort((a, b) => a.y - b.y).forEach(o => o.d());
   // flights, puffs, popups (above everything in the world)
   fx.squash.barn = Math.max(0, fx.squash.barn - dt * 3);
@@ -229,15 +255,54 @@ function frame(now) {
   });
   landed.forEach(fn => fn());          // after the filter, so a landing may launch new flights (crate → coins)
   fx.puffs = fx.puffs.filter(p => { const k = (now - p.t0) / 450; if (k >= 1) return false; A.puff(cx, p.x, p.y, k); return true; });
+  fx.parts = fx.parts.filter(p => { const k = (now - p.t0) / p.life; if (k >= 1) return false; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.rot += p.vr * dt; A.particle(cx, p, k); return true; });
   fx.pops = fx.pops.filter(p => { const k = (now - p.t0) / 1200; if (k >= 1) return false; A.popup(cx, p.x, p.y, p.txt, k, p.kind); return true; });
-  // chicken wander
-  if (!RM) { chick.x += chick.vx * dt; if (chick.x > COOP.x + 50 || chick.x < COOP.x - 55) { chick.vx *= -1; chick.flip = chick.vx < 0; } }
+  // chicken: wanders, stops to peck, blinks; a tap makes it hop
+  chickTick(t, dt);
   // golden hour tint on the world
   const gold = phase > 0.55 && phase < 0.9 ? Math.sin((phase - 0.55) / 0.35 * Math.PI) : 0;
   if (gold > 0) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = `rgba(255,150,60,${0.1 * gold})`; cx.fillRect(0, 0, cssW, cssH); }
   if (!document.hidden) requestAnimationFrame(frame);
 }
 const BARN_IN = { x: BARN.x, y: BARN.y - 40 };
+function chickTick(t, dt) {
+  if (chick.jump > 0) { chick.jump += dt * 2.6; if (chick.jump >= 1) chick.jump = 0; }
+  chick.blink = Math.max(0, (chick.blink || 0) - dt);
+  if (t > chick.blinkAt) { chick.blink = 0.14; chick.blinkAt = t + 2 + Math.random() * 3; }
+  if (RM) return;
+  if (chick.peck > 0) { chick.peck += dt * 2.2; if (chick.peck >= 1) { chick.peck = 0; if (Math.random() < 0.5) chick.peck = 0.001; } return; }
+  if (t > chick.peckAt) { chick.peck = 0.001; chick.peckAt = t + 2.5 + Math.random() * 4; return; }
+  chick.x += chick.vx * dt; if (chick.x > COOP.x + 50 || chick.x < COOP.x - 55) { chick.vx *= -1; chick.flip = chick.vx < 0; }
+}
+function saqTick(t, dt, now) {
+  const L = saqLife;
+  L.blink = Math.max(0, L.blink - dt);
+  if (t > L.blinkAt) { L.blink = 0.13; L.blinkAt = t + 2.5 + Math.random() * 3.5; }
+  if (RM) { L.tilt = 0; return; }
+  if (t > L.tiltAt) { L.tiltTo = L.tiltTo ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.07 + Math.random() * 0.06); L.tiltAt = t + (L.tiltTo ? 1.2 : 3 + Math.random() * 4); }
+  L.tilt += (L.tiltTo - L.tilt) * Math.min(1, dt * 8);
+  if (t > L.hopAt && !L.fly && fx.saqHop === 0) { fx.saqHop = 0.001; fx.saqPose = 'jump'; fx.poseT = now - 1600; L.hopAt = t + 10 + Math.random() * 8; }
+  // fly to another roof now and then (only while nothing else is going on)
+  if (t > L.moveAt && !L.fly && $('prompt').hidden && !boardOpen) {
+    const opts = PERCH.map((p, i) => i).filter(i => perchOK(i) && i !== S.perch);
+    if (opts.length) flyPerch(opts[Math.floor(Math.random() * opts.length)]);
+    L.moveAt = t + 35 + Math.random() * 25;
+  }
+}
+function flyPerch(i) {
+  const a = PERCH[S.perch] || PERCH[0], b = PERCH[i];
+  S.perch = i; save();
+  if (RM) return;
+  saqLife.fly = { a, b, t0: performance.now(), dur: 1100 };
+}
+function saqPos(now) {
+  const F = saqLife.fly, pr = PERCH[S.perch] || PERCH[0];
+  if (!F) return pr;
+  const k = (now - F.t0) / F.dur;
+  if (k >= 1) { saqLife.fly = null; fx.saqHop = 0.6; puff(F.b.x, F.b.y); return F.b; }
+  const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  return { x: F.a.x + (F.b.x - F.a.x) * e, y: F.a.y + (F.b.y - F.a.y) * e - Math.sin(Math.PI * k) * 120 };
+}
 function flower(x, y, t) { cx.save(); cx.translate(x, y); A.shadow(cx, 0, 2, 10, 3, 0.15); cx.strokeStyle = '#3f8f3a'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.sin(t * 2 + x) * 2 * SWAY, -16); cx.stroke(); cx.fillStyle = ['#FF6B9A', '#FFC93C', '#B57BFF'][Math.floor(x) % 3]; for (let i = 0; i < 5; i++) { const a = i * 1.256; cx.beginPath(); cx.arc(Math.cos(a) * 5, -18 + Math.sin(a) * 5, 4, 0, 7); cx.fill(); } cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(0, -18, 3, 0, 7); cx.fill(); cx.restore(); }
 
 // ---------- input: tap, swipe-to-harvest, drag-to-pan ----------
@@ -268,21 +333,36 @@ const near = (w, o, rx, ry) => Math.abs(w.x - o.x) < rx && w.y < o.y + 20 && w.y
 function tap(w) {
   if (!$('prompt').hidden) return;
   if (decoMode) return placeDeco(w);
-  const pr = PERCH[S.perch];
-  if (near(w, pr, 40, 90)) { nextPerch(); return; }
+  const pr = saqPos(performance.now());
+  if (near(w, pr, 40, 90)) return greet();
+  if (Math.abs(w.x - chick.x) < 22 && w.y < chick.y + 10 && w.y > chick.y - 40) { chickTap(); if (S.coop.egg || (!S.coop.fedAt && S.inv.wheat > 0)) coopTap(); return; }
   const p = plotAt(w);
   if (p) {
     if (p.state === 'empty') return plant(p);
     if (p.state === 'growing') return toast(`القمح قاعد يكبر… باقي ${ar(Math.ceil((p.dur - (Date.now() - p.at)) / 1000))} ثانية`);
     return;
   }
-  if (near(w, COOP, 80, 100)) return coopTap();
-  if (near(w, MINE, 80, 110)) return station('mine');
-  if (near(w, SCALEP, 62, 100)) return station('scale');
-  if (near(w, SAW, 72, 84)) return station('saw');
-  for (let i = 0; i < VILL.length; i++) if (S.orders[i] && near(w, VILL[i], 34, 110)) return showOrder(i);
-  if (near(w, BARN, 95, 150)) { fx.squash.barn = 1; return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب`); }
-  if (near(w, WELL, 40, 70)) { puff(WELL.x, WELL.y - 16); sfx('sfxPop'); }
+  if (near(w, COOP, 80, 100)) { squash('coop'); return coopTap(); }
+  if (near(w, MINE, 80, 110)) { squash('mine'); return station('mine'); }
+  if (near(w, SCALEP, 62, 100)) { squash('scale'); return station('scale'); }
+  if (near(w, SAW, 72, 84)) { squash('saw'); return station('saw'); }
+  for (let i = 0; i < VILL.length; i++) if (S.orders[i] && near(w, VILL[i], 34, 110)) { squash('vill' + i); return showOrder(i); }
+  if (near(w, BARN, 95, 150)) { fx.squash.barn = 1; squash('barn'); sfx('tap.pop'); return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب`); }
+  if (near(w, WELL, 40, 70)) { squash('well'); puff(WELL.x, WELL.y - 16); sfx('pond.splash'); return; }
+  if (((w.x - POND.x) / (POND.rx + 8)) ** 2 + ((w.y - POND.y) / (POND.ry + 8)) ** 2 < 1) { kick('pond'); burst('dust', w.x, w.y, 0); sfx('pond.splash'); buzz(8); return; }
+  for (let i = 0; i < SCN.palms.length; i++) { const [x, y, s2] = SCN.palms[i]; if (Math.hypot(w.x - x, (w.y - (y - 100 * s2)) * 1.3) < 60 * s2 || (Math.abs(w.x - x) < 14 && w.y < y && w.y > y - 100 * s2)) return palmTap(i); }
+  if (S.tier >= 3 && near(w, MILL, 40, 150)) { squash('mill'); sfx('tap.pop'); return; }
+  if (near(w, STALL, 80, 120)) { squash('stall'); sfx('tap.pop'); for (let i = 0; i < VILL.length; i++) if (S.orders[i]) return showOrder(i); }
+}
+function greet() {
+  cheer('wave'); squash('saq'); sfx('saq.hello'); buzz(10);
+  const n = nextGlow(), hi = ['هلا والله!', 'يا هلا!', 'أهلين يا بطل!'][Math.floor(Math.random() * 3)];
+  toast(hi + ' ' + n.text); if (n.at) focus(n.at.x, n.at.y); say([{ t: n.text }]);
+}
+function chickTap() { if (!RM) chick.jump = 0.001; chick.flip = !chick.flip; chick.vx = -chick.vx; sfx('chicken.cluck'); buzz(8); burst('feather', chick.x, chick.y - 14, 3, { v: 60, up: 40, life: 900 }); }
+function palmTap(i) {
+  const [x, y, s2] = SCN.palms[i]; kick('palm' + i); sfx('palm.rustle'); buzz(8);
+  burst('leaf', x, y - 108 * s2, 7, { v: 110, up: 30, g: 120, life: 1400, spread: Math.PI * 2, a0: 0, c: Math.random() < 0.5 ? '#3E9B47' : '#7CC25B' });
 }
 
 // ---------- the prompt: one card that every inline mini-game uses ----------
@@ -301,7 +381,7 @@ function openPrompt(q, opt, api) {
       tries++;
       if (i === q.answer) {
         done = true; b.classList.add('ok'); sfx((opt.snd || 'plant') + '.ok');
-        api.answer(q, true, tries); QE.record(q, true, tries); countAnswer(tries === 1);
+        api.answer(q, true, tries); QE.record(q, true, tries); countAnswer(tries === 1); b.classList.add('pop');
         setTimeout(() => { closePrompt(); api.complete({ ok: tries === 1, tries, q }); }, RM ? 150 : 550);
       } else {
         b.classList.add('soft'); sfx('wrong.soft');   // gentle: no buzzer, no "wrong" screen
@@ -361,14 +441,16 @@ async function plant(p) {
   if (r.cancelled) return;
   p.state = 'growing'; p.at = Date.now(); p.dur = S.gold > 0 ? 1000 : growDur(); p.g = 0; Object.assign(p, p._next); delete p._next;
   if (S.gold > 0) { S.gold--; pop(p.x + p.w / 2, p.y, 'بذرة ذهبية!', 'star'); }
-  fly('seed', BARN_IN, { x: p.x + p.w / 2, y: p.y + p.h / 2 }, 3, () => puff(p.x + p.w / 2, p.y + p.h));
+  squash('plot' + i); burst('dust', p.x + p.w / 2, p.y + p.h - 6, 5, { v: 60, up: 30, life: 600 });
+  fly('seed', BARN_IN, { x: p.x + p.w / 2, y: p.y + p.h / 2 }, 3, () => { puff(p.x + p.w / 2, p.y + p.h); squash('plot' + i); });
   reward(r, p.x + p.w / 2, p.y); S.quest.plant++; after('plant');
 }
 function harvest(p) {
   const y = 3;
   if (invCount() + y > S.cap) { fx.squash.barn = 1; toast('المخزن ممتلئ — سلّم طلبات أو طوّر ديرتك'); return 0; }
   p.state = 'empty'; p.g = 0; S.inv.wheat += y; S.xp += 2;
-  puff(p.x + p.w / 2, p.y + p.h);
+  puff(p.x + p.w / 2, p.y + p.h); squash('plot' + S.plots.indexOf(p)); buzz(6);
+  burst('leaf', p.x + p.w / 2, p.y + p.h / 2, 4, { v: 90, up: 70, c: '#F2C14E', life: 800 });
   fly('wheat', { x: p.x + p.w / 2, y: p.y + p.h / 2 }, BARN_IN, y, () => pop(BARN.x, BARN.y - 150, '+' + ar(y), 'wheat'));
   sfx('harvest'); save(); return y;
 }
@@ -394,7 +476,8 @@ async function deliver(i) {
   if (r.cancelled) return;
   for (const [k, n] of Object.entries(o.need)) S.inv[k] -= n;
   const coins = o.coins + (S.tier >= 4 ? TIERS[3].bonus : 0);
-  fly('crate', BARN_IN, { x: v.x, y: v.y - 40 }, 1, () => {
+  squash('barn');
+  fly('crate', BARN_IN, { x: v.x, y: v.y - 40 }, 1, () => { squash('vill' + i); squash('stall'); burst('spark', v.x, v.y - 60, 4, { v: 90, up: 60, life: 800 });
     fly('coin', { x: v.x, y: v.y - 60 }, () => elWorld($('stCoins').offsetParent ? $('stCoins') : $('stStars')), Math.min(6, Math.ceil(coins / 4)), () => { S.coins += coins; bump('stCoins'); refreshAll(); });
     pop(v.x, v.y - 100, '+' + ar(coins), 'coin');
   });
@@ -416,7 +499,8 @@ function reward(r, x, y) {
   S.xp += r.ok ? 6 : 3;
   if (r.ok) { S.stars++; bump('stStars'); pop(x, y - 20, '+' + ar(1), 'star'); cheer('cheer'); }
 }
-function countAnswer(first) { S.quest.answers++; }
+let combo = 0;
+function countAnswer(first) { S.quest.answers++; combo = first ? combo + 1 : 0; if (first) { AUD.chime(combo); buzz(combo >= 3 ? [10, 30, 10] : 10); } }
 function newOrder() {
   const n = S.seq++;
   const pool = S.tier >= 1 ? ['wheat', 'egg'] : ['wheat'];
@@ -433,7 +517,10 @@ async function upgrade() {
   if (miss.length) { showUpgrade(T, miss); return; }
   for (const [k, n] of Object.entries(T.cost)) { if (k === 'coins') S.coins -= n; else S.inv[k] -= n; }
   S.tier++; syncPlots(); S.perch = S.tier - 1; S.cap += 10;
-  sfx('upgrade'); cheer('cheer'); const fb = fieldBox();
+  sfx('upgrade'); cheer('cheer'); buzz([20, 40, 20]); const fb = fieldBox();
+  for (const k of ['barn', 'coop', 'well', 'stall', 'mine', 'scale', 'saw', 'mill']) squash(k);
+  for (let k = 0; k < 4; k++) burst('spark', fb.x0 + Math.random() * (fb.x1 - fb.x0), fb.y0 + Math.random() * (fb.y1 - fb.y0), 4, { v: 140, up: 90, life: 1000 });
+  burst('spark', BARN.x, BARN.y - 110, 8, { v: 160, up: 100, life: 1100 });
   for (let k = 0; k < 6; k++) setTimeout(() => puff(fb.x0 + Math.random() * (fb.x1 - fb.x0), fb.y0 + Math.random() * (fb.y1 - fb.y0)), k * 90);
   toast(`ديرتك صارت «${TIERS[S.tier - 1].n}»!`); after('upgrade');
 }
@@ -468,7 +555,6 @@ function after(what) {
   if (returnTo === 'upgrade' && ['plant', 'harvest', 'feed', 'collect', 'deliver', 'mine', 'scale', 'saw'].includes(what)) { { const fb = fieldBox(); fly('star', { x: fb.cx, y: fb.cy }, () => elWorld($('btnUp')), 1); }; returnTo = null; }
   questCheck(); refreshAll(); save();
 }
-function nextPerch() { S.perch = (S.perch + 1) % S.tier; cheer('cheer'); const n = nextGlow(); toast(n.text); save(); }
 
 // ---------- the three board mini-games: same GameShell contract, supply flies back to ديرتي ----------
 const stationGen = k => k === 'mine' ? 'math.mine.array' : k === 'scale' ? (['k1', 'p1', 'p2'].includes(S.grade) ? 'math.balance.add' : 'math.balance.mul') : 'math.saw.steps';
@@ -483,12 +569,16 @@ async function station(key) {
   const pos = STATION[key];
   const ctx = { grade: S.grade, QE, RM, young: YOUNG.includes(S.grade) && S.settings.voice !== false,
     next: gen => { const q = QE.next({ gen, grade: S.grade, exam: S.settings.exam }); if (q.source === 'sandbox' && !S.sandbox) S.sandbox = true; return q; },
-    say, sfx, cheer, icon: k => SUPPLY_ICON[k] || '', flip: () => (S.sawFlip = (S.sawFlip || 0) + 1),
+    say, sfx, cheer, icon: k => SUPPLY_ICON[k] || '', flip: () => (S.sawFlip = (S.sawFlip || 0) + 1), answered: first => countAnswer(first), buzz,
     firstTime: k => { S.seen = S.seen || {}; if (S.seen[k]) return false; S.seen[k] = 1; save(); return true; } };
   let r;
   try { r = await new GameShell(BOARD_GAMES[key]).start(ctx); } finally { boardOpen = false; }
   if (!r || r.cancelled) return;
   const from = { x: pos.x, y: pos.y - 50 };
+  if (key === 'mine') { kick('mine'); squash('mine'); burst('chip', pos.x, pos.y - 40, 8, { v: 150, up: 80, c: '#C9B59A' }); burst('spark', pos.x + 20, pos.y - 50, 3, { v: 60, up: 50, c: '#E8F1FA' }); }
+  if (key === 'scale') { kick('scale'); squash('scale'); burst('spark', pos.x, pos.y - 66, 6, { v: 120, up: 70 }); }
+  if (key === 'saw') { kick('saw'); squash('saw'); burst('dust', pos.x, pos.y - 44, 8, { v: 90, up: 40, g: 80, life: 900 }); }
+  buzz(12);
   if (key === 'mine') { const n = 3 + (r.ok ? 1 : 0); S.inv.iron += n; fly('iron', from, BARN_IN, 3, () => { sfx('reward.iron'); pop(BARN.x, BARN.y - 150, '+' + ar(n), 'iron'); }); }
   if (key === 'saw') { const n = 3 + (r.ok ? 1 : 0); S.inv.wood += n; fly('wood', from, BARN_IN, 3, () => { sfx('reward.wood'); pop(BARN.x, BARN.y - 150, '+' + ar(n), 'wood'); }); }
   if (key === 'scale') { const n = 6 + (r.ok ? 2 : 0); fly('coin', from, () => elWorld($('stCoins').offsetParent ? $('stCoins') : $('stStars')), 4, () => { sfx('reward.coin'); S.coins += n; bump('stCoins'); refreshAll(); save(); }); pop(pos.x, pos.y - 90, '+' + ar(n), 'coin'); }
@@ -507,7 +597,6 @@ function goVillage(key) {
   if (key === 'deliver') { const i = S.orders.findIndex(canFill); if (i >= 0) return deliver(i); if (phone()) openDrawer(); return toast('جهّز طلب لأهل الديرة وبتطلع لك أسئلة الصناديق'); }
   const p = STATION[key]; focus(p.x, p.y); setTimeout(() => station(key), RM ? 0 : 450);
 }
-$('hbMap').onclick = e => { e.preventDefault(); openIslandMap(); };
 
 // ---------- decoration (free placement = ownership) ----------
 $('btnDeco').onclick = () => { decoMode = decoMode ? null : 'flower'; $('btnDeco').setAttribute('aria-pressed', !!decoMode); $('decoTray').hidden = !decoMode; drawTray(); };
@@ -535,6 +624,7 @@ function questCheck() {
     else if (S.streak.last !== dayKey()) S.streak.n = 1;
     S.streak.last = dayKey(); if (S.streak.n % 7 === 0) S.streak.freeze = 1;
     sfx('sfxFanfare'); cheer('cheer'); toast(`خلّصت مهمة اليوم! +٣ نجوم — سلسلتك ${ar(S.streak.n)} يوم`); bump('stStreak');
+    for (let k = 1; k <= Math.min(5, S.streak.n + 2); k++) setTimeout(() => AUD.chime(k), k * 120); buzz([15, 40, 15, 40, 30]);
   }
 }
 
@@ -593,12 +683,9 @@ const closeDrawer = () => { document.body.classList.remove('drawer'); $('orders'
 $('ordTab').onclick = () => { if (!phone()) return; $('orders').classList.contains('open') ? closeDrawer() : openDrawer(); };
 function bump(id) { const e = $(id); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
 let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
-$('hbSaq').onclick = () => { const n = nextGlow(); toast(n.text); if (n.at) focus(n.at.x, n.at.y); cheer('point'); say([{ t: n.text }]); };
-$('hbParent').onclick = () => openParent({ S, QE, MODE_NAMES, save, refresh: refreshAll, grades: GRADES, REGISTRY, cloud: () => SYNC && SYNC.status(), reset: () => { localStorage.removeItem(KEY); location.reload(); } });
-
-// grade selector
-$('grade').innerHTML = GRADES.map(([k, n]) => `<option value="${k}" ${k === S.grade ? 'selected' : ''}>${n}</option>`).join('');
-$('grade').onchange = e => { S.grade = e.target.value; try { const s = JSON.parse(localStorage.getItem('nx_sel')) || {}; s.grade = S.grade; localStorage.setItem('nx_sel', JSON.stringify(s)); } catch (x) {} toast('غيّرت الصف — الأسئلة الجاية من منهج ' + GRADES.find(g => g[0] === S.grade)[1]); save(); };
+$('callout').onclick = () => { const n = nextGlow(); if (n.at) focus(n.at.x, n.at.y); cheer('point'); say([{ t: n.text }]); if (n.up) $('btnUp').focus(); };
+const openParentView = () => openParent({ S, QE, MODE_NAMES, save, refresh: refreshAll, grades: GRADES, REGISTRY, cloud: () => SYNC && SYNC.status(), reset: () => { localStorage.removeItem(KEY); location.reload(); } });
+function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getItem('nx_sel')) || {}; s.grade = S.grade; localStorage.setItem('nx_sel', JSON.stringify(s)); } catch (x) {} toast('غيّرت الصف — الأسئلة الجاية من منهج ' + GRADES.find(g => g[0] === S.grade)[1]); save(); }
 
 // ---------- boot ----------
 (async function boot() {
@@ -606,8 +693,14 @@ $('grade').onchange = e => { S.grade = e.target.value; try { const s = JSON.pars
   syncPlots();
   for (let i = 0; i < 3; i++) if (S.orders[i] === undefined || S.orders[i] === null) S.orders[i] = newOrder();
   questCheck();
-  SYNC = createSync({ getS: () => S, replaceS, save, toast, onChange: () => requestAnimationFrame(resize) });
+  SYNC = createSync({ getS: () => S, replaceS, save, toast, onChange: () => { requestAnimationFrame(resize); MENU && MENU.render(); } });
   SYNC.render(); SYNC.pull(); syncRule();
+  MENU = initMenu({ S, GRADES, save, setGrade, openMap: openIslandMap, openParent: openParentView, sync: SYNC, toast,
+    setSound: on => { S.settings.sound = on; try { AU && AU.setMuted(!on); } catch (e) {} if (on) sfx('tap.pop'); save(); },
+    setVoice: on => { S.settings.voice = on; if (!on && V) V.stop(); save(); },
+    setHaptics: on => { S.settings.haptics = on; if (on) buzz(15); save(); },
+    voiceOn: () => S.settings.voice !== false && (S.settings.voice || YOUNG.includes(S.grade)),
+    beforeOpen: () => { closeDrawer(); if (promptAPI) promptAPI.cancel(); } });
   if (S.toastOnce) { setTimeout(() => toast(S.toastOnce), 600); delete S.toastOnce; save(true); }
   addEventListener('storage', e => { if (e.key === 'dm_kid' || /auth-token/.test(e.key || '')) SYNC.render(); });
   document.addEventListener('visibilitychange', () => { if (replacing) return; if (document.hidden) { clearTimeout(saveT); S.qe = QE.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (x) {} SYNC.push(); } else { SYNC.pull(); SYNC.render(); } });
@@ -618,5 +711,5 @@ $('grade').onchange = e => { S.grade = e.target.value; try { const s = JSON.pars
   requestAnimationFrame(frame);
   if (phone()) { updateCam(1); const n = nextGlow(); const fb = fieldBox(); focus(n.at ? n.at.x : fb.cx, n.at ? n.at.y : fb.cy); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
-  if (TEST) window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; } };   // for automated layout checks
+  if (TEST) window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; }, menu: () => MENU, world: { chick, POND, PALMS: SCN.palms, saq: () => saqPos(performance.now()), COOP }, fx };   // for automated layout checks
 })();

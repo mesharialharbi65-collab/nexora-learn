@@ -1,8 +1,8 @@
 // درس ومرح — guest → parent account: the banner + the cloud sync loop for ديرتي.
-// Banner copy follows what actually happens:
-//   guest with progress     → «ديرتك محفوظة على هذا الجهاز بس…» (+ parent account link)
-//   signed-in, not saved yet → «احفظ ديرتك أونلاين في حساب ريم؟» (both copies exist → choose which to keep)
-//   saved                   → «✓ ديرتك محفوظة أونلاين في حساب ريم…» then hides; a quiet cloud badge stays in the parent view
+// Village-first: nothing sits between the child and the village. The account / cloud status lives in the corner menu
+// (info() → guest · offer · linked), with a small dot on ☰ when an account is signed in but the village isn't saved yet.
+// The banner row appears only for things the family started or must see: the save-online flow, a "which village?" choice,
+// a restored village, or an error.
 import * as Cloud from './cloud.js?v=1';
 const AR = '٠١٢٣٤٥٦٧٨٩', ar = v => String(v).replace(/\d/g, d => AR[d]);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,22 +60,20 @@ export function createSync({ getS, replaceS, save, toast, onChange }) {
   // ---- the banner ----
   async function render() {
     const kid = signedInKid(), st = S(), now = Date.now();
-    if (st.snooze > now) return hide();
     if (kid && linked(kid)) return hide();
     if (kid && !hasProgress(st)) {
       // a fresh device: if the account already has a village, bring it here (nothing to lose on this device)
       try { const c = await Cloud.load(kid.id); if (c.state) { replaceS({ ...c.state, owner: kid.id, ownerName: kid.nickname || '', sync: { on: true, rev: c.rev, at: Date.now(), dirty: false }, toastOnce: `جبنا ديرتك من حساب ${kid.nickname || 'طفلك'}` }); return; } } catch (e) {}
       return hide();
     }
-    if (kid && hasProgress(st)) {
-      show(`<span class="bt">احفظ ديرتك أونلاين في حساب <b>${esc(kid.nickname || 'طفلك')}</b>، وكمّلها من أي جهاز؟</span>
-        <button class="btn ok" id="bnGo">احفظها أونلاين</button><button class="btn" id="bnLater">مو الحين</button>`);
-      B.querySelector('#bnGo').onclick = () => link(kid);
-    } else if (!kid && hasProgress(st)) {
-      show(`<span class="bt">ديرتك محفوظة على هذا الجهاز بس. خلّ ولي أمرك يسوي حساب عشان تنحفظ أونلاين وتكمّلها من أي جهاز.</span>
-        <a class="btn ok" href="/play/account/?next=${encodeURIComponent('/play/slice/')}">حساب ولي الأمر</a><button class="btn" id="bnLater">لاحقًا</button>`);
-    } else return hide();
-    const later = B.querySelector('#bnLater'); if (later) later.onclick = () => { st.snooze = now + 3 * 864e5; save(); hide(); };
+    // guest, or signed in with an unsaved village: the corner menu shows it (and ☰ gets a dot) — no banner, no wall
+    hide(); onChange && onChange();
+  }
+  function info() {
+    const kid = signedInKid(), st = S();
+    if (kid && linked(kid)) return { kind: 'linked', name: st.ownerName || kid.nickname, at: st.sync.at, dirty: st.sync.dirty };
+    if (kid) return { kind: 'offer', name: kid.nickname };
+    return { kind: 'guest', progress: hasProgress(st) };
   }
   async function link(kid) {
     show(`<span class="bt">نحفظ ديرتك أونلاين…</span>`);
@@ -94,5 +92,5 @@ export function createSync({ getS, replaceS, save, toast, onChange }) {
       B.querySelector('#bnLater').onclick = hide;
     }
   }
-  return { schedule, push, pull, render, status: () => { const st = S(), kid = signedInKid(); return linked(kid) ? { on: true, at: st.sync.at, dirty: st.sync.dirty, name: st.ownerName } : { on: false }; } };
+  return { schedule, push, pull, render, info, link: () => { const k = signedInKid(); if (k) link(k); }, status: () => { const st = S(), kid = signedInKid(); return linked(kid) ? { on: true, at: st.sync.at, dirty: st.sync.dirty, name: st.ownerName } : { on: false }; } };
 }

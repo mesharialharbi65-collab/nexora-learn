@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="slice.css?v=3">
+<link rel="stylesheet" href="slice.css?v=4">
 <!-- site counter (Clarity stays off on game pages by site rule) + Clarity only on supervised kid-test devices -->
 <script src="/play/shared/clarity.js" async></script>
 <script src="kidtest.js?v=1"></script>
@@ -19,17 +19,17 @@
 <div id="app">
   <!-- SCREEN-SPACE LAYER 1: top bar (never overlaps the world: it is its own grid row) -->
   <header id="hud">
-    <a class="hb" id="hbMap" href="#map" role="button" aria-label="خريطة الجزر"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></svg><span>الخريطة</span></a>
-    <label class="hb grade"><span class="lbl">الصف</span><select id="grade" aria-label="الصف الدراسي"></select></label>
+    <button class="hb" id="hbMenu" aria-label="القائمة: الصف، الخريطة، ولي الأمر، الحساب، الصوت" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i class="dot" hidden></i></button>
     <div class="title"><b>ديرتي</b><small id="tierName"></small></div>
-    <button class="hb" id="hbSaq" aria-label="صقّور: وش أسوي الحين؟"><img src="/world/a/saqqor_wave-s.webp" alt=""><span>صقّور</span></button>
     <div class="stats" aria-label="عملاتك ونجومك وأيامك">
-      <span id="stCoins" class="st"><svg viewBox="0 0 24 24" class="ic coin"><circle cx="12" cy="12" r="9"/></svg><b>٠</b></span>
-      <span id="stStars" class="st"><svg viewBox="0 0 24 24" class="ic star"><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3L2.9 9.4l6.3-.8z"/></svg><b>٠</b></span>
-      <span id="stStreak" class="st"><svg viewBox="0 0 24 24" class="ic fire"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></svg><b>٠</b></span>
+      <span id="stCoins" class="st" title="عملات"><svg viewBox="0 0 24 24" class="ic coin"><circle cx="12" cy="12" r="9"/></svg><b>٠</b></span>
+      <span id="stStars" class="st" title="نجوم"><svg viewBox="0 0 24 24" class="ic star"><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3L2.9 9.4l6.3-.8z"/></svg><b>٠</b></span>
+      <span id="stStreak" class="st" title="أيام متتالية"><svg viewBox="0 0 24 24" class="ic fire"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></svg><b>٠</b></span>
     </div>
-    <button class="hb" id="hbParent" aria-label="لوحة ولي الأمر"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c.5-4 3-6 5.5-6s5 2 5.5 6M13.5 20c.4-3 2-4.5 3.5-4.5s3.2 1.5 3.6 4.5"/></svg><span>ولي الأمر</span></button>
   </header>
+  <!-- the one corner menu (opens over the world, never pushes it) -->
+  <div id="menuScrim" hidden></div>
+  <nav id="menu" aria-label="القائمة" hidden></nav>
 
   <!-- SCREEN-SPACE LAYER 0: guest → parent account banner (its own grid row, never over the world) -->
   <div id="banner" role="region" aria-label="حفظ التقدم" aria-live="polite" hidden></div>
@@ -38,7 +38,7 @@
   <main id="stage">
     <canvas id="cv" aria-label="ديرتك. اضغط على الأحواض والدجاج وأهل الديرة"></canvas>
     <!-- SCREEN-SPACE LAYER 2: Saqqour's single "Next Glow" callout, docked to a safe corner, never over the world prompt -->
-    <div id="callout" role="status" aria-live="polite"><img src="/world/a/saqqor_point-s.webp" alt=""><p id="calloutText"></p></div>
+    <div id="callout" role="button" tabindex="0" aria-live="polite" aria-label="صقّور: وش أسوي الحين؟"><img src="/world/a/saqqor_point-s.webp" alt=""><p id="calloutText"></p></div>
     <div id="tools">
       <button id="btnDeco" class="tool" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3"/><path d="M12 12v9M12 6a3 3 0 0 1 3-3M12 6a3 3 0 0 0-3-3M9 9H5a3 3 0 0 0 3 3M15 9h4a3 3 0 0 1-3 3"/></svg><span>زيّن</span></button>
       <button id="btnUp" class="tool"><svg viewBox="0 0 24 24"><path d="M12 3l7 7h-4v9H9v-9H5z"/></svg><span>طوّر</span></button>
@@ -69,6 +69,6 @@
   <section id="parent" role="dialog" aria-modal="true" aria-label="لوحة ولي الأمر" hidden></section>
 </div>
 <noscript>ديرتي تحتاج JavaScript.</noscript>
-<script type="module" src="game.js?v=4"></script>
+<script type="module" src="game.js?v=5"></script>
 </body>
 </html>

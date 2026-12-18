@@ -24,3 +24,8 @@ Put a short, trimmed `.mp3`/`.ogg` URL next to a name. Empty names play the curr
 | ميزان صقّور | `scale.add`, `scale.remove`, `scale.level`, `scale.ok` |
 | منشرة صقّور | `saw.cut`, `saw.ok` |
 | shared | `hint`, `wrong.soft`, `whoosh`, `reward.coin`, `reward.iron`, `reward.wood`, `reward.star`, `upgrade`, `chomp` |
+
+## Added with the oasis art pass
+- Art slots now wired too: `barn` (Najdi storehouse), `coop`, `windmill` — same rule: transparent .webp at 2× `SIZES`, bottom-centre anchor.
+- Procedural only (no slot yet): pond, clay pots, palms, lantern, particles.
+- New sound slots in `audio.js` (empty = soft built-in synth): `mine.windup`, `scale.clack`, `saw.slide`, `saw.chime`, `chicken.cluck`, `palm.rustle`, `saq.hello`, `pond.splash`, `tap.pop`, and `streak.1` … `streak.8` (the rising chime for first-try answers in a row).

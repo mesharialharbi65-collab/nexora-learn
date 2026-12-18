@@ -45,35 +45,35 @@ async def main():
         banner = lambda pg: pg.evaluate("()=>document.getElementById('banner').hidden?'(hidden)':document.querySelector('#banner .bt').textContent")
         # 0) guest copy
         g, ge = await device(b, 'Mozilla/5.0 (Windows NT 10.0)', signed=False, seed=base())
-        out.append(('guest banner', await banner(g)))
+        out.append(('guest menu', await g.evaluate("""()=>{document.getElementById('hbMenu').click();const a=document.querySelector('#menu .acct');const t=a?a.innerText.replace(/\s+/g,' '):'';const dot=!document.querySelector('#hbMenu .dot').hidden;document.getElementById('hbMenu').click();return t+(dot?' [dot]':'')}"""), 'banner', await banner(g)))
         # 1) laptop: signed in, has progress → offered to save online → saves rev 1
         lap, le = await device(b, 'Mozilla/5.0 (Windows NT 10.0)', seed=base(xp=40, stars=5))
-        out.append(('laptop banner', await banner(lap)))
-        await lap.click('#bnGo'); await lap.wait_for_timeout(600)
+        out.append(('laptop menu', await lap.evaluate("""()=>{document.getElementById('hbMenu').click();const a=document.querySelector('#menu .acct');const t=a?a.innerText.replace(/\s+/g,' '):'';const dot=!document.querySelector('#hbMenu .dot').hidden;document.getElementById('hbMenu').click();return t+(dot?' [dot]':'')}"""), 'banner', await banner(lap)))
+        await lap.click('#hbMenu'); await lap.click('#mLink'); await lap.wait_for_timeout(600)
         out.append(('laptop after save', await banner(lap), CLOUD['rev'], CLOUD['device']))
         # laptop plays: auto-backup a few seconds after a change
         await lap.evaluate("()=>{const S=window.__slice.S;S.xp+=10;S.stars+=1;return 1}"); await lap.evaluate("()=>{window.__slice.station; return 1}")
-        await lap.evaluate("()=>{document.getElementById('hbSaq').click();return 1}")
+        await lap.evaluate("()=>{document.getElementById('callout').click();return 1}")
         await lap.evaluate("()=>{window.__slice.S.coins+=1; return 1}")
         await lap.evaluate("()=>{const e=new Event('x'); return 1}")
         await lap.evaluate("()=>{window.dispatchEvent(new Event('resize')); return 1}")
         await lap.evaluate("()=>{ const b=document.getElementById('btnDeco'); b.click(); b.click(); return 1}")   # any UI save path
         await lap.evaluate("()=>{ window.__slice.S.xp+=0; return 1}")
         # trigger the game's own save() through a harmless action: toggle exam mode via parent settings path is gated; use grade change
-        await lap.select_option('#grade', 'p4'); await lap.wait_for_timeout(5200)
+        await lap.click('#hbMenu'); await lap.select_option('#grade', 'p4'); await lap.keyboard.press('Escape'); await lap.wait_for_timeout(5200)
         out.append(('laptop autosave', CLOUD['rev'], CLOUD['state'] and CLOUD['state']['xp'], CLOUD['state'] and CLOUD['state']['grade']))
         # 2) iPad: fresh device, same account → farm comes down automatically
         ipad, ie = await device(b, 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)')
         await ipad.wait_for_timeout(1500)
         out.append(('ipad restored', await S(ipad)))
         # iPad plays and backs up (rev +1)
-        await ipad.evaluate("()=>{window.__slice.S.xp+=100;window.__slice.S.stars+=4;return 1}"); await ipad.select_option('#grade','p5'); await ipad.wait_for_timeout(5200)
+        await ipad.evaluate("()=>{window.__slice.S.xp+=100;window.__slice.S.stars+=4;return 1}"); await ipad.click('#hbMenu'); await ipad.select_option('#grade', 'p5'); await ipad.keyboard.press('Escape'); await ipad.wait_for_timeout(5200)
         out.append(('ipad autosave', CLOUD['rev'], CLOUD['state']['xp'], CLOUD['device']))
         # 3) laptop (still on the old revision) plays a little → conflict → iPad copy has more progress → laptop takes it
-        await lap.evaluate("()=>{window.__slice.S.xp+=5;return 1}"); await lap.select_option('#grade','p3'); await lap.wait_for_timeout(6500)
+        await lap.evaluate("()=>{window.__slice.S.xp+=5;return 1}"); await lap.click('#hbMenu'); await lap.select_option('#grade', 'p3'); await lap.keyboard.press('Escape'); await lap.wait_for_timeout(6500)
         out.append(('laptop after conflict', await S(lap), 'cloud rev', CLOUD['rev']))
         # 4) parent view shows the online status
-        await lap.click('#hbParent'); q = await lap.locator('#parent .gate b').text_content()
+        await lap.click('#hbMenu'); await lap.click('#mParent'); q = await lap.locator('#parent .gate b').text_content()
         AR='٠١٢٣٤٥٦٧٨٩'; n=[int(''.join(str(AR.index(c)) for c in x)) for x in q.split(' × ')]
         await lap.fill('#gateIn', str(n[0]*n[1])); await lap.click('#gateGo'); await lap.wait_for_timeout(300)
         out.append(('parent cloud line', await lap.locator('#parent .ready.y, #parent p.ready').first.text_content()))

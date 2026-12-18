@@ -19,7 +19,7 @@ async def run(w,h,tag):
           localStorage.setItem('dm_slice_v1', JSON.stringify({v:1,grade:'p3',coins:60,stars:5,xp:10,inv:{wheat:3,egg:1,iron:0,wood:0},cap:30,tier:1,perch:0,plots:[],coop:{fedAt:null,egg:false},orders:[],seq:1,deco:[],gold:0,quest:{day:'',plant:0,deliver:0,answers:0,done:false},streak:{last:'',n:0,freeze:1},settings:{rush:false,exam:false,voice:null},qe:null,sandbox:false}));
         })()""")
         await pg.goto(URL, wait_until='domcontentloaded'); await pg.wait_for_timeout(1500)
-        out['guest_banner'] = await pg.evaluate("()=>!document.getElementById('banner').hidden && document.querySelector('#banner .bt').textContent")
+        out['guest_menu'] = await pg.evaluate("""()=>{document.getElementById('hbMenu').click();const a=document.querySelector('#menu .acct');const t=a?a.innerText.replace(/\s+/g,' '):'';const dot=!document.querySelector('#hbMenu .dot').hidden;document.getElementById('hbMenu').click();return t+(dot?' [dot]':'')}"""); out['guest_banner_hidden'] = await pg.evaluate("()=>document.getElementById('banner').hidden")
         await pg.screenshot(path=f'/home/claude/tests/m_{tag}_guest.png')
         # seed lesson progress: first math lesson mastered, second in progress
         titles = await pg.evaluate("""async()=>{const P=await import('/play/shared/path.js?v=21');return P.lessons({grade:'p3',subject:'math',unit:-1,sem:0}).map(u=>u.t)}""")
@@ -28,14 +28,14 @@ async def run(w,h,tag):
         # signed-in kid → merge banner
         await pg.evaluate("()=>{localStorage.setItem('dm_kid',JSON.stringify({id:'00000000-0000-0000-0000-000000000001',nickname:'ريم',grade:'p3'}));localStorage.setItem('sb-xhhxjmuipdtxytikyzab-auth-token',JSON.stringify({access_token:'x'}));}")
         await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_timeout(1500)
-        out['kid_banner'] = await pg.evaluate("()=>!document.getElementById('banner').hidden && document.querySelector('#banner .bt').textContent")
+        out['kid_menu'] = await pg.evaluate("""()=>{document.getElementById('hbMenu').click();const a=document.querySelector('#menu .acct');const t=a?a.innerText.replace(/\s+/g,' '):'';const dot=!document.querySelector('#hbMenu .dot').hidden;document.getElementById('hbMenu').click();return t+(dot?' [dot]':'')}""")
         await pg.screenshot(path=f'/home/claude/tests/m_{tag}_merge.png')
-        await pg.click('#bnGo'); await pg.wait_for_timeout(300)
+        await pg.click('#hbMenu'); await pg.wait_for_timeout(200); await pg.screenshot(path=f'/home/claude/tests/m_{tag}_menu.png'); await pg.click('#mLink'); await pg.wait_for_timeout(300)
         out['after_merge'] = await pg.evaluate("()=>[document.querySelector('#banner .bt')&&document.querySelector('#banner .bt').textContent, window.__slice.S.owner]")
         await pg.wait_for_timeout(4600)
         out['banner_gone'] = await pg.evaluate("()=>document.getElementById('banner').hidden")
         # map
-        await pg.click('#hbMap'); await pg.wait_for_timeout(2500)
+        await pg.click('#hbMenu'); await pg.click('#mMap'); await pg.wait_for_timeout(2500)
         out['islands'] = await pg.evaluate("()=>[...document.querySelectorAll('#mapView .isle')].map(i=>i.querySelector('h3').textContent+': '+[...i.querySelectorAll('button.lt')].map(b=>b.classList.contains('ready')?'R':b.classList.contains('lit')?'L':'o').join('')+(i.querySelector('.lt.next')?' next='+i.querySelector('.lt.next .ln').textContent:''))")
         await pg.screenshot(path=f'/home/claude/tests/m_{tag}_map.png')
         await pg.locator('#mapView button.lt.ready').first.click(); await pg.wait_for_timeout(300)
