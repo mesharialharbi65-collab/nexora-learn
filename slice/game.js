@@ -3,8 +3,11 @@
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
 import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=1';
 import { GameShell, REGISTRY } from './shell.js?v=1';
-import * as A from './art.js?v=1';
-import { openParent } from './parent.js?v=1';
+import * as A from './art.js?v=2';
+import { openParent } from './parent.js?v=2';
+import { BOARD_GAMES } from './board.js?v=2';
+import { openMap } from './map.js?v=1';
+import { renderBanner } from './sync.js?v=1';
 
 // ---------- config ----------
 const W = 1200, H = 820;
@@ -15,15 +18,17 @@ const YOUNG = ['k1', 'p1', 'p2'];                          // voice-over narrati
 const GRADES = [['k1', 'روضة'], ['p1', 'أول ابتدائي'], ['p2', 'ثاني ابتدائي'], ['p3', 'ثالث ابتدائي'], ['p4', 'رابع ابتدائي'], ['p5', 'خامس ابتدائي'], ['p6', 'سادس ابتدائي'], ['m1', 'أول متوسط'], ['m2', 'ثاني متوسط'], ['m3', 'ثالث متوسط']];
 const TIERS = [
   { n: 'أرض ترابية', plots: 4 },
-  { n: 'حديقة بسياج', plots: 6, cost: { coins: 30, wheat: 6 } },
-  { n: 'طاحونة حجر', plots: 6, cost: { coins: 70, wheat: 12, egg: 4 }, grow: 0.75 },
-  { n: 'سوق عامر', plots: 8, cost: { coins: 120, wheat: 20, egg: 8 }, bonus: 3 }
+  { n: 'حديقة بسياج', plots: 6, cost: { coins: 30, wheat: 6, wood: 4 } },
+  { n: 'طاحونة حجر', plots: 6, cost: { coins: 70, wheat: 12, egg: 4, iron: 6, wood: 6 }, grow: 0.75 },
+  { n: 'سوق عامر', plots: 8, cost: { coins: 120, wheat: 20, egg: 8, iron: 10, wood: 10 }, bonus: 3 }
 ];
 const PERCH = [{ k: 'barn', x: 950, y: 318 }, { k: 'fence', x: 700, y: 404 }, { k: 'mill', x: 438, y: 352 }, { k: 'stall', x: 300, y: 300 }];
+const MINE = { x: 590, y: 272, s: 0.8 }, SCALEP = { x: 470, y: 668, s: 0.9 }, SAW = { x: 1050, y: 655, s: 0.85 };
+const STATION = { mine: MINE, scale: SCALEP, saw: SAW };
 const BARN = { x: 950, y: 430, s: 0.85 }, COOP = { x: 880, y: 650, s: 0.9 }, WELL = { x: 765, y: 330, s: 0.9 }, STALL = { x: 250, y: 410, s: 0.9 }, MILL = { x: 390, y: 330, s: 0.85 };
 const VILL = [{ x: 170, y: 520, n: 'أم سعد', c: '#2E7D6B' }, { x: 255, y: 545, n: 'أبو فهد', c: '#B5468B' }, { x: 340, y: 520, n: 'نورة', c: '#3B6FB6' }];
 const PRICE = { wheat: 4, egg: 6 };                        // Saqqour's market trade fallback (in-game coins only)
-const NAMES = { wheat: 'قمح', egg: 'بيض', coins: 'عملات' };
+const NAMES = { wheat: 'قمح', egg: 'بيض', coins: 'عملات', iron: 'حديد', wood: 'خشب' };
 const DECO = [{ k: 'flower', n: 'ورد', cost: 3 }, { k: 'palm', n: 'نخلة', cost: 10 }, { k: 'rock', n: 'صخرة', cost: 2 }];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SWAY = RM ? 0 : 1;
@@ -41,7 +46,7 @@ export const Sync = {
 };
 function fresh() {
   let sel = {}; try { sel = JSON.parse(localStorage.getItem('nx_sel')) || {}; } catch (e) {}
-  const S = { v: 1, grade: /^(k1|p[1-6]|m[1-3])$/.test(sel.grade) ? sel.grade : 'p3', coins: 20, stars: 0, xp: 0, inv: { wheat: 2, egg: 0 }, cap: 30, tier: 1, perch: 0,
+  const S = { v: 1, grade: /^(k1|p[1-6]|m[1-3])$/.test(sel.grade) ? sel.grade : 'p3', coins: 20, stars: 0, xp: 0, inv: { wheat: 2, egg: 0, iron: 0, wood: 0 }, cap: 30, tier: 1, perch: 0,
     plots: [], coop: { fedAt: null, egg: false }, orders: [], seq: 1, deco: [], gold: 0,
     quest: { day: dayKey(), plant: 0, deliver: 0, answers: 0, done: false }, streak: { last: '', n: 0, freeze: 1 },
     settings: { rush: false, exam: false, voice: null }, qe: null, sandbox: false };
@@ -49,6 +54,7 @@ function fresh() {
 }
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!S || S.v !== 1) S = fresh();
+S.inv.iron = S.inv.iron || 0; S.inv.wood = S.inv.wood || 0;
 let saveT = 0;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { S.qe = QE.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} Sync.push(S); }, 300); }
 
@@ -62,7 +68,7 @@ const say = segs => { try { V && V.play(segs); } catch (e) {} };
 // ---------- engine ----------
 let QE;
 async function loadGens() {
-  const files = ['gen/math-arrays.json', 'gen/en-plural.json'];
+  const files = ['gen/math-arrays.json', 'gen/en-plural.json', 'gen/math-mine.json', 'gen/math-balance-add.json', 'gen/math-balance-mul.json', 'gen/math-saw.json', 'gen/en-saw.json'];
   const gens = await Promise.all(files.map(f => fetch(f).then(r => r.json())));
   QE = new QuestionEngine(gens, S.qe);
 }
@@ -90,9 +96,9 @@ function tickState(now) {
 }
 // seeded scenery
 const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
-const SCN = { palms: [[120, 545, 0.9], [1085, 525, 1], [610, 262, 0.75], [1010, 300, 0.7], [140, 375, 0.65]], bushes: [], rocks: [], tufts: [] };
+const SCN = { palms: [[120, 545, 0.9], [1085, 525, 1], [700, 248, 0.7], [1010, 300, 0.7], [140, 375, 0.65]], bushes: [], rocks: [], tufts: [] };
 for (let i = 0; i < 70; i++) { const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.92, x = ISL.cx + Math.cos(a) * ISL.rx * r, y = ISL.cy + Math.sin(a) * ISL.ry * r; if (Math.abs(x - 575) < 170 && Math.abs(y - 470) < 90) continue; SCN.tufts.push([x, y]); }
-for (const [x, y] of [[470, 640], [690, 690], [1040, 620], [180, 640], [560, 300], [860, 300]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
+for (const [x, y] of [[300, 690], [690, 690], [1125, 585], [180, 640], [470, 300], [860, 300]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
 for (const [x, y] of [[420, 690], [760, 600], [1100, 470], [100, 460], [650, 330]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
 const chick = { x: COOP.x - 30, y: COOP.y + 34, vx: 18, flip: false };
 
@@ -168,6 +174,7 @@ function frame(now) {
   const mathSk = QE.skill('math.mul.arrays'), enSk = QE.skill('en.plural.s_es');
   A.ring(cx, fb.cx, fb.y1 + 2, (fb.x1 - fb.x0) / 2 + 10, mathSk.ring, t);
   A.ring(cx, STALL.x, STALL.y + 6, 92, enSk.ring, t);
+  for (const [k, p, r] of [['mine', MINE, 80], ['scale', SCALEP, 58], ['saw', SAW, 66]]) A.ring(cx, p.x, p.y + 6, r, QE.skill(stationGen(k)).ring, t);
   if (glow) A.glowTarget(cx, glow.x, glow.y, glow.r, t);
   // Y-sorted drawables
   const D = [];
@@ -178,6 +185,9 @@ function frame(now) {
   D.push({ y: chick.y, d: () => A.chicken(cx, chick.x, chick.y, 1.15, t, S.coop.egg || (S.coop.fedAt && Date.now() - S.coop.fedAt < 3000), chick.flip) });
   if (S.coop.egg) D.push({ y: COOP.y + 1, d: () => A.icon(cx, 'egg', COOP.x + 34, COOP.y - 6, 1.2) });
   D.push({ y: WELL.y, d: () => A.well(cx, WELL.x, WELL.y, WELL.s, t, RM) });
+  D.push({ y: MINE.y, d: () => A.mine(cx, MINE.x, MINE.y, MINE.s, t) });
+  D.push({ y: SCALEP.y, d: () => A.scale(cx, SCALEP.x, SCALEP.y, SCALEP.s, RM ? 0 : Math.sin(t * 1.5) * 0.06) });
+  D.push({ y: SAW.y, d: () => A.sawbench(cx, SAW.x, SAW.y, SAW.s, t, S.inv.wood) });
   D.push({ y: STALL.y, d: () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier) });
   if (S.tier >= 3) D.push({ y: MILL.y, d: () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM) });
   if (S.tier >= 4) D.push({ y: STALL.y - 120, d: () => A.bunting(cx, STALL.x - 80, STALL.y - 112, STALL.x + 230, STALL.y - 160, t) });
@@ -255,8 +265,11 @@ function tap(w) {
     return;
   }
   if (near(w, COOP, 80, 100)) return coopTap();
+  if (near(w, MINE, 80, 110)) return station('mine');
+  if (near(w, SCALEP, 62, 100)) return station('scale');
+  if (near(w, SAW, 72, 84)) return station('saw');
   for (let i = 0; i < VILL.length; i++) if (S.orders[i] && near(w, VILL[i], 34, 110)) return showOrder(i);
-  if (near(w, BARN, 95, 150)) { fx.squash.barn = 1; return toast(`المخزن: ${ar(S.inv.wheat)} قمح · ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})`); }
+  if (near(w, BARN, 95, 150)) { fx.squash.barn = 1; return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب`); }
   if (near(w, WELL, 40, 70)) { puff(WELL.x, WELL.y - 16); sfx('sfxPop'); }
 }
 
@@ -281,7 +294,7 @@ function openPrompt(q, opt, api) {
       } else {
         b.classList.add('soft'); sfx('sfxPop');   // gentle: no buzzer, no "wrong" screen
         api.answer(q, false, tries);
-        if (tries === 1) { api.hint(q); hint(q.hint); cheer('think'); }
+        if (tries === 1) { api.hint(q); hint(q.hint); cheer('point'); }
         else { hint(`شوف معي: الجواب «${q.right}». اضغطه وكمّل — وبيرجع لك سؤال مثله بعدين.`); [...O.children][q.answer].classList.add('show'); }
       }
     };
@@ -435,13 +448,53 @@ function launchFor(kind, toUpgrade) {
     return toast('كل الأحواض مزروعة — انتظر شوي وتنضج');
   }
   if (kind === 'egg') return coopTap();
-  if (kind === 'coins') { const i = S.orders.findIndex(canFill); if (i >= 0) return deliver(i); return toast('جهّز طلب لأهل الديرة عشان تاخذ عملات'); }
+  if (kind === 'iron') return station('mine');
+  if (kind === 'wood') return station('saw');
+  if (kind === 'coins') { const i = S.orders.findIndex(canFill); if (i >= 0) return deliver(i); return station('scale'); }
 }
 function after(what) {
-  if (returnTo === 'upgrade' && ['plant', 'harvest', 'feed', 'collect', 'deliver'].includes(what)) { { const fb = fieldBox(); fly('star', { x: fb.cx, y: fb.cy }, () => elWorld($('btnUp')), 1); }; returnTo = null; }
+  if (returnTo === 'upgrade' && ['plant', 'harvest', 'feed', 'collect', 'deliver', 'mine', 'scale', 'saw'].includes(what)) { { const fb = fieldBox(); fly('star', { x: fb.cx, y: fb.cy }, () => elWorld($('btnUp')), 1); }; returnTo = null; }
   questCheck(); refreshAll(); save();
 }
 function nextPerch() { S.perch = (S.perch + 1) % S.tier; cheer('cheer'); const n = nextGlow(); toast(n.text); save(); }
+
+// ---------- the three board mini-games: same GameShell contract, supply flies back to ديرتي ----------
+const stationGen = k => k === 'mine' ? 'math.mine.array' : k === 'scale' ? (['k1', 'p1', 'p2'].includes(S.grade) ? 'math.balance.add' : 'math.balance.mul') : 'math.saw.steps';
+const SUPPLY_ICON = { iron: ICON_iron(), coin: ICON_coin(), wood: ICON_wood() };
+function ICON_iron() { return '<svg viewBox="0 0 24 24"><path d="M3 17l3-9h12l3 9z" fill="#9AA7B4"/></svg>'; }
+function ICON_coin() { return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#FFC93C"/></svg>'; }
+function ICON_wood() { return '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" fill="#B7773F"/><ellipse cx="19" cy="12" rx="2.5" ry="4" fill="#E0B07A"/></svg>'; }
+let boardOpen = false;
+async function station(key) {
+  if (boardOpen || !$('prompt').hidden) return;
+  boardOpen = true; closeDrawer();
+  const pos = STATION[key];
+  const ctx = { grade: S.grade, QE, RM, young: YOUNG.includes(S.grade) && S.settings.voice !== false,
+    next: gen => { const q = QE.next({ gen, grade: S.grade, exam: S.settings.exam }); if (q.source === 'sandbox' && !S.sandbox) S.sandbox = true; return q; },
+    say, sfx, cheer, icon: k => SUPPLY_ICON[k] || '', flip: () => (S.sawFlip = (S.sawFlip || 0) + 1) };
+  let r;
+  try { r = await new GameShell(BOARD_GAMES[key]).start(ctx); } finally { boardOpen = false; }
+  if (!r || r.cancelled) return;
+  const from = { x: pos.x, y: pos.y - 50 };
+  if (key === 'mine') { const n = 3 + (r.ok ? 1 : 0); S.inv.iron += n; fly('iron', from, BARN_IN, 3, () => pop(BARN.x, BARN.y - 150, '+' + ar(n), 'iron')); }
+  if (key === 'saw') { const n = 3 + (r.ok ? 1 : 0); S.inv.wood += n; fly('wood', from, BARN_IN, 3, () => pop(BARN.x, BARN.y - 150, '+' + ar(n), 'wood')); }
+  if (key === 'scale') { const n = 6 + (r.ok ? 2 : 0); fly('coin', from, () => elWorld($('stCoins').offsetParent ? $('stCoins') : $('stStars')), 4, () => { S.coins += n; bump('stCoins'); refreshAll(); save(); }); pop(pos.x, pos.y - 90, '+' + ar(n), 'coin'); }
+  reward(r, pos.x, pos.y - 60); after(key);
+}
+
+// ---------- island map with lesson lanterns ----------
+const VSKILLS = [['plant', 'الزراعة', 'الضرب بالمصفوفات', 'math.mul.arrays'], ['deliver', 'الصناديق', 'الجمع بـ s / es', 'en.plural.s_es'], ['mine', 'المنجم', 'بناء المصفوفات', 'math.mine.array'], ['scale', 'الميزان', 'العدد المجهول', null], ['saw', 'المنشرة', 'اكتشف الغلط', 'math.saw.steps']];
+function openIslandMap() {
+  closeDrawer();
+  const skills = VSKILLS.map(([key, name, full, gen]) => { const sk = QE.skill(gen || stationGen('scale')); return { key, name, full: name + ' — ' + full, ...sk, s: sk.examReady ? 'ready' : sk.total.a ? 'lit' : 'off' }; });
+  openMap({ grade: S.grade, gradeName: GRADES.find(g => g[0] === S.grade)[1], skills, goVillage });
+}
+function goVillage(key) {
+  if (key === 'plant') { const p = S.plots.find(p => p.state === 'empty'); if (p) return plant(p); const fb = fieldBox(); focus(fb.cx, fb.cy); return toast('الأحواض مزروعة — احصد أول'); }
+  if (key === 'deliver') { const i = S.orders.findIndex(canFill); if (i >= 0) return deliver(i); if (phone()) openDrawer(); return toast('جهّز طلب لأهل الديرة وبتطلع لك أسئلة الصناديق'); }
+  const p = STATION[key]; focus(p.x, p.y); setTimeout(() => station(key), RM ? 0 : 450);
+}
+$('hbMap').onclick = e => { e.preventDefault(); openIslandMap(); };
 
 // ---------- decoration (free placement = ownership) ----------
 $('btnDeco').onclick = () => { decoMode = decoMode ? null : 'flower'; $('btnDeco').setAttribute('aria-pressed', !!decoMode); $('decoTray').hidden = !decoMode; drawTray(); };
@@ -483,18 +536,21 @@ function nextGlow() {
   if (empty) return { text: 'فيه حوض فاضي — اضغطه وازرع', at: { x: empty.x + empty.w / 2, y: empty.y + empty.h / 2, r: 60 } };
   if (!S.coop.fedAt && S.inv.wheat > 0) return { text: 'الدجاجة جوعانة — اضغط على القن وأكّلها قمح', at: { x: COOP.x, y: COOP.y, r: 70 } };
   const T = TIERS[S.tier]; if (T && Object.entries(T.cost).every(([k, n]) => (k === 'coins' ? S.coins : S.inv[k] || 0) >= n)) return { text: 'تقدر تطوّر ديرتك! اضغط «طوّر»', up: true };
+  if (T) { const need = Object.entries(T.cost).find(([k, n]) => ['iron', 'wood', 'coins'].includes(k) && (k === 'coins' ? S.coins : S.inv[k]) < n);
+    if (need) { const k = need[0] === 'iron' ? 'mine' : need[0] === 'wood' ? 'saw' : 'scale', p = STATION[k];
+      return { text: k === 'mine' ? 'التطوير يبي حديد — روح منجم صقّور' : k === 'saw' ? 'التطوير يبي خشب — روح منشرة صقّور' : 'تبي عملات؟ جرّب ميزان صقّور', at: { x: p.x, y: p.y, r: 60 } }; } }
   const g = S.plots.filter(p => p.state === 'growing').sort((a, b) => (a.at + a.dur) - (b.at + b.dur))[0];
   if (g) return { text: 'القمح يكبر… زيّن ديرتك وأنت تنتظر', at: { x: g.x + g.w / 2, y: g.y + g.h / 2, r: 60 } };
   return { text: 'كمّل طلبات أهل الديرة', at: null };
 }
 
 // ---------- DOM: HUD, order board, quest ----------
-const ICON = { wheat: '<svg viewBox="0 0 24 24"><path d="M12 22V8" stroke="#B98B2A"/><ellipse cx="12" cy="6" rx="3" ry="5" fill="#F2C14E"/><ellipse cx="8" cy="10" rx="2.5" ry="4" fill="#F2C14E" transform="rotate(-30 8 10)"/><ellipse cx="16" cy="10" rx="2.5" ry="4" fill="#F2C14E" transform="rotate(30 16 10)"/></svg>', egg: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="6.5" ry="8.5" fill="#FFF6E5"/></svg>', coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#FFC93C"/></svg>' };
+const ICON = { iron: '<svg viewBox="0 0 24 24"><path d="M3 17l3-9h12l3 9z" fill="#9AA7B4"/></svg>', wood: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" fill="#B7773F"/><ellipse cx="19" cy="12" rx="2.5" ry="4" fill="#E0B07A"/></svg>', wheat: '<svg viewBox="0 0 24 24"><path d="M12 22V8" stroke="#B98B2A"/><ellipse cx="12" cy="6" rx="3" ry="5" fill="#F2C14E"/><ellipse cx="8" cy="10" rx="2.5" ry="4" fill="#F2C14E" transform="rotate(-30 8 10)"/><ellipse cx="16" cy="10" rx="2.5" ry="4" fill="#F2C14E" transform="rotate(30 16 10)"/></svg>', egg: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="6.5" ry="8.5" fill="#FFF6E5"/></svg>', coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#FFC93C"/></svg>' };
 function refreshAll() {
   $('stCoins').querySelector('b').textContent = ar(S.coins);
   $('stStars').querySelector('b').textContent = ar(S.stars);
   $('stStreak').querySelector('b').textContent = ar(S.streak.n);
-  $('tierName').textContent = `${TIERS[S.tier - 1].n} · المخزن ${ar(invCount())}/${ar(S.cap)}`;
+  $('tierName').textContent = `${TIERS[S.tier - 1].n}، المخزن ${ar(invCount())}/${ar(S.cap)}`;
   const n = nextGlow(); glow = n.at; $('calloutText').textContent = n.text;
   $('callout').classList.toggle('hide', !$('prompt').hidden);
   $('btnUp').classList.toggle('ready', !!n.up);
@@ -516,7 +572,7 @@ function refreshAll() {
   $('ordList').querySelectorAll('[data-b]').forEach(b => b.onclick = () => buyMissing(+b.dataset.b));
   $('ordList').querySelectorAll('.need.short').forEach(b => b.onclick = () => { closeDrawer(); launchFor(b.dataset.k); });
   const Q = S.quest;
-  $('quest').innerHTML = `مهمة اليوم ${Q.done ? '✓' : '(مكافأة نجوم)'}<div class="q"><span class="${Q.plant >= 3 ? 'done' : ''}">ازرع ${ar(Math.min(Q.plant, 3))}/٣</span><span class="${Q.deliver >= 2 ? 'done' : ''}">سلّم ${ar(Math.min(Q.deliver, 2))}/٢</span><span class="${Q.answers >= 10 ? 'done' : ''}">جاوب ${ar(Math.min(Q.answers, 10))}/١٠</span></div>`;
+  $('quest').innerHTML = `<div class="store" aria-label="المخزن">${['wheat', 'egg', 'iron', 'wood'].map(k => `<span title="${NAMES[k]}">${ICON[k]}${ar(S.inv[k] || 0)}</span>`).join('')}</div>مهمة اليوم ${Q.done ? '✓' : '(مكافأة نجوم)'}<div class="q"><span class="${Q.plant >= 3 ? 'done' : ''}">ازرع ${ar(Math.min(Q.plant, 3))}/٣</span><span class="${Q.deliver >= 2 ? 'done' : ''}">سلّم ${ar(Math.min(Q.deliver, 2))}/٢</span><span class="${Q.answers >= 10 ? 'done' : ''}">جاوب ${ar(Math.min(Q.answers, 10))}/١٠</span></div>`;
 }
 function showOrder(i) { if (phone()) openDrawer(); const el = $('ordList').querySelector(`[data-i="${i}"]`); el && el.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); if (canFill(S.orders[i]) && !phone()) deliver(i); }
 const openDrawer = () => { document.body.classList.add('drawer'); $('orders').classList.add('open'); $('ordTab').setAttribute('aria-expanded', 'true'); };
@@ -536,11 +592,15 @@ $('grade').onchange = e => { S.grade = e.target.value; try { const s = JSON.pars
   await Promise.all([loadGens(), A.loadAssets()]);
   syncPlots();
   for (let i = 0; i < 3; i++) if (S.orders[i] === undefined || S.orders[i] === null) S.orders[i] = newOrder();
-  questCheck(); resize(); refreshAll(); save();
+  questCheck();
+  const banner = () => renderBanner({ S, save, Sync, onChange: () => requestAnimationFrame(resize) });
+  banner(); addEventListener('storage', banner); document.addEventListener('visibilitychange', () => { if (!document.hidden) banner(); });
+  resize(); refreshAll(); save();
+  if (location.hash === '#map') openIslandMap();
   addEventListener('resize', () => { resize(); if (!$('prompt').hidden && promptAPI) placePrompt(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });
   requestAnimationFrame(frame);
   if (phone()) { updateCam(1); const n = nextGlow(); const fb = fieldBox(); focus(n.at ? n.at.x : fb.cx, n.at ? n.at.y : fb.cy); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
-  window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI };   // for automated layout checks
+  window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; } };   // for automated layout checks
 })();

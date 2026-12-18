@@ -10,13 +10,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="slice.css?v=1">
+<link rel="stylesheet" href="slice.css?v=2">
 </head>
 <body>
 <div id="app">
   <!-- SCREEN-SPACE LAYER 1: top bar (never overlaps the world: it is its own grid row) -->
   <header id="hud">
-    <a class="hb" id="hbMap" href="/world/#map" aria-label="الخريطة"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></svg><span>الخريطة</span></a>
+    <a class="hb" id="hbMap" href="#map" role="button" aria-label="خريطة الجزر"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></svg><span>الخريطة</span></a>
     <label class="hb grade"><span class="lbl">الصف</span><select id="grade" aria-label="الصف الدراسي"></select></label>
     <div class="title"><b>ديرتي</b><small id="tierName"></small></div>
     <button class="hb" id="hbSaq" aria-label="صقّور: وش أسوي الحين؟"><img src="/world/a/saqqor_wave-s.webp" alt=""><span>صقّور</span></button>
@@ -28,6 +28,9 @@
     <button class="hb" id="hbParent" aria-label="لوحة ولي الأمر"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c.5-4 3-6 5.5-6s5 2 5.5 6M13.5 20c.4-3 2-4.5 3.5-4.5s3.2 1.5 3.6 4.5"/></svg><span>ولي الأمر</span></button>
   </header>
 
+  <!-- SCREEN-SPACE LAYER 0: guest → parent account banner (its own grid row, never over the world) -->
+  <div id="banner" role="region" aria-label="حفظ التقدم" aria-live="polite" hidden></div>
+
   <!-- WORLD LAYER: camera-transformed canvas. No Arabic text is ever drawn on it (only boxed number popups). -->
   <main id="stage">
     <canvas id="cv" aria-label="ديرتك. اضغط على الأحواض والدجاج وأهل الديرة"></canvas>
@@ -38,6 +41,8 @@
       <button id="btnUp" class="tool"><svg viewBox="0 0 24 24"><path d="M12 3l7 7h-4v9H9v-9H5z"/></svg><span>طوّر</span></button>
     </div>
     <div id="decoTray" hidden></div>
+    <!-- the island map with lesson lanterns (covers the stage only; HUD and board stay) -->
+    <section id="mapView" aria-label="خريطة الجزر" hidden></section>
   </main>
 
   <!-- SCREEN-SPACE LAYER 3: the sticky order board (side column / bottom strip / phone drawer) -->
@@ -52,13 +57,15 @@
     <header><span id="pIcon" aria-hidden="true"></span><h2 id="pTitle"></h2><button id="pSay" aria-label="اسمع السؤال"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13"/></svg></button><button id="pClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <p id="pText"></p>
     <div id="pOpts"></div>
-    <div id="pHint" hidden><img src="/world/a/saqqor_think-s.webp" alt="" onerror="this.src='/world/a/saqqor_point-s.webp'"><p></p></div>
+    <div id="pHint" hidden><img src="/world/a/saqqor_point-s.webp" alt=""><p></p></div>
   </section>
 
+  <!-- SCREEN-SPACE LAYER 5: board mini-games (mine / scale / saw) -->
+  <section id="board" role="dialog" aria-modal="true" aria-labelledby="bTitle" hidden></section>
   <div id="toast" role="status" aria-live="polite"></div>
   <section id="parent" role="dialog" aria-modal="true" aria-label="لوحة ولي الأمر" hidden></section>
 </div>
 <noscript>ديرتي تحتاج JavaScript.</noscript>
-<script type="module" src="game.js?v=1"></script>
+<script type="module" src="game.js?v=2"></script>
 </body>
 </html>

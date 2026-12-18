@@ -5,7 +5,7 @@ export const ASSETS = {
   saqqor_idle: '/world/a/saqqor_idle-s.webp',     // existing mascot art (used now)
   saqqor_cheer: '/world/a/saqqor_cheer-s.webp',
   saqqor_point: '/world/a/saqqor_point-s.webp',
-  saqqor_think: '/world/a/saqqor_think-s.webp',
+  saqqor_jump: '/world/a/saqqor_jump-s.webp',
   barn: null, coop: null, chicken: null, villager1: null, villager2: null, villager3: null,   // ASSET SLOT: final building/character sprites
   wheat_ripe: null, wheat_sprout: null, plot: null, windmill: null, market: null, crate: null, cloud: null
 };
@@ -239,6 +239,8 @@ export function icon(x, kind, px, py, s = 1) {
   else if (kind === 'coin') { x.fillStyle = C.gold; x.beginPath(); x.arc(0, 0, 9, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff6'; x.beginPath(); x.arc(-3, -3, 3, 0, 7); x.fill(); }
   else if (kind === 'seed') { seed(x, 0, 0); seed(x, 7, 3); seed(x, -6, 4); }
   else if (kind === 'crate') { x.fillStyle = C.wood; rr(x, -11, -9, 22, 18, 3); x.fill(); x.stroke(); x.beginPath(); x.moveTo(-11, 0); x.lineTo(11, 0); x.stroke(); x.fillStyle = C.cream; rr(x, -6, -5, 12, 7, 2); x.fill(); }
+  else if (kind === 'iron') { x.fillStyle = '#9AA7B4'; x.beginPath(); x.moveTo(-11, 6); x.lineTo(-7, -6); x.lineTo(7, -6); x.lineTo(11, 6); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#D6E0EA'; x.fillRect(-5, -4, 9, 3); }
+  else if (kind === 'wood') { x.fillStyle = '#B7773F'; rr(x, -12, -6, 24, 12, 6); x.fill(); x.stroke(); x.fillStyle = '#E0B07A'; x.beginPath(); x.ellipse(10, 0, 4, 6, 0, 0, 7); x.fill(); x.stroke(); }
   else if (kind === 'star') { x.fillStyle = C.gold; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 4.5 : 10, a = i * Math.PI / 5 - Math.PI / 2; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke(); }
   x.restore();
 }
@@ -283,3 +285,42 @@ export function popup(x, px, py, txt, k, kind) {
   x.restore();
 }
 function mix(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',')})`; }
+
+// ---------- the three new stations ----------
+export function mine(x, px, py, s, t) {
+  shadow(x, px, py + 4, 80 * s, 16 * s);
+  x.save(); x.translate(px, py); line(x, 3.5);
+  x.fillStyle = '#A9A094'; x.beginPath(); x.moveTo(-80 * s, 0); x.quadraticCurveTo(-70 * s, -70 * s, -20 * s, -88 * s); x.quadraticCurveTo(30 * s, -104 * s, 70 * s, -60 * s); x.quadraticCurveTo(88 * s, -30 * s, 80 * s, 0); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = '#c3bbb0'; x.beginPath(); x.ellipse(-30 * s, -66 * s, 22 * s, 10 * s, -0.3, 0, 7); x.fill();
+  x.fillStyle = '#3a2a1c'; x.beginPath(); x.moveTo(-26 * s, 0); x.lineTo(-26 * s, -34 * s); x.quadraticCurveTo(0, -56 * s, 26 * s, -34 * s); x.lineTo(26 * s, 0); x.closePath(); x.fill(); x.stroke();
+  x.strokeStyle = '#8E5A2C'; x.lineWidth = 6; x.beginPath(); x.moveTo(-28 * s, 0); x.lineTo(-28 * s, -38 * s); x.lineTo(28 * s, -38 * s); x.lineTo(28 * s, 0); x.stroke();
+  const g = 0.5 + 0.5 * Math.sin(t * 3);
+  x.fillStyle = `rgba(214,224,234,${0.6 + 0.4 * g})`; for (const [a, b] of [[44, -40], [-56, -30], [10, -74]]) { x.beginPath(); x.arc(a * s, b * s, 4 * s, 0, 7); x.fill(); }
+  x.strokeStyle = C.ink; x.lineWidth = 2.5; x.fillStyle = '#7b8794'; rr(x, 34 * s, -14 * s, 34 * s, 14 * s, 4); x.fill(); x.stroke();
+  x.restore();
+}
+export function scale(x, px, py, s, tilt) {
+  shadow(x, px, py + 4, 60 * s, 12 * s);
+  x.save(); x.translate(px, py); line(x, 3);
+  x.fillStyle = C.wood2; rr(x, -26 * s, -8 * s, 52 * s, 10 * s, 4); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(0, -8 * s); x.lineTo(0, -66 * s); x.stroke();
+  x.translate(0, -66 * s); x.rotate(tilt || 0);
+  x.strokeStyle = C.ink; x.lineWidth = 4; x.beginPath(); x.moveTo(-56 * s, 0); x.lineTo(56 * s, 0); x.stroke();
+  for (const sx of [-1, 1]) {
+    x.lineWidth = 2; x.beginPath(); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 40 * s, 26 * s); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 64 * s, 26 * s); x.stroke();
+    x.fillStyle = C.gold; x.beginPath(); x.ellipse(sx * 52 * s, 28 * s, 18 * s, 6 * s, 0, 0, 7); x.fill(); x.lineWidth = 2.5; x.stroke();
+  }
+  x.fillStyle = C.gold; x.beginPath(); x.arc(0, 0, 6 * s, 0, 7); x.fill(); x.stroke();
+  x.restore();
+}
+export function sawbench(x, px, py, s, t, wood) {
+  shadow(x, px, py + 4, 64 * s, 12 * s);
+  x.save(); x.translate(px, py); line(x, 3);
+  x.strokeStyle = C.wood2; x.lineWidth = 6; x.beginPath(); x.moveTo(-40 * s, 0); x.lineTo(-30 * s, -30 * s); x.moveTo(-20 * s, 0); x.lineTo(-30 * s, -30 * s); x.moveTo(40 * s, 0); x.lineTo(30 * s, -30 * s); x.moveTo(20 * s, 0); x.lineTo(30 * s, -30 * s); x.stroke();
+  line(x, 3); x.fillStyle = '#E0B07A'; rr(x, -62 * s, -42 * s, 124 * s, 14 * s, 5); x.fill(); x.stroke();
+  x.save(); x.translate(10 * s, -54 * s); x.rotate(-0.25 + Math.sin(t * 2) * 0.03);
+  x.fillStyle = '#D6E0EA'; x.beginPath(); x.moveTo(-34 * s, 0); x.lineTo(30 * s, -6 * s); x.lineTo(30 * s, 8 * s); x.lineTo(-34 * s, 8 * s); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = C.roof; rr(x, 28 * s, -10 * s, 18 * s, 20 * s, 5); x.fill(); x.stroke(); x.restore();
+  for (let i = 0; i < Math.min(4, wood || 0); i++) { x.save(); x.translate(-70 * s + i * 4, -6 * s - i * 9 * s); icon(x, 'wood', 0, 0, 1.1 * s); x.restore(); }
+  x.restore();
+}

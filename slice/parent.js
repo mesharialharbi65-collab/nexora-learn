@@ -3,7 +3,7 @@
 const AR = '٠١٢٣٤٥٦٧٨٩', ar = v => String(v).replace(/\d/g, d => AR[d]);
 const pct = x => ar(Math.round(x * 100)) + '٪';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const SKILLS = [{ id: 'math.mul.arrays', n: 'الرياضيات — الضرب بالمصفوفات' }, { id: 'en.plural.s_es', n: 'الإنجليزي — الجمع بـ s / es' }];
+
 
 export function openParent(ctx) {
   const P = document.getElementById('parent');
@@ -26,6 +26,7 @@ export function openParent(ctx) {
   function dash() {
     const { S, QE, MODE_NAMES } = ctx;
     const st = QE.state();
+    const SKILLS = Object.values(QE.g).map(g => ({ id: g.id, n: (g.subject === 'math' ? 'رياضيات' : 'إنجليزي') + ' — ' + g.skill }));
     const rows = SKILLS.map(sk => {
       const s = QE.skill(sk.id);
       const modes = Object.keys(MODE_NAMES).map(m => { const x = s.modes[m]; return `<td>${x ? `${pct(x.c / x.a)} <small>(${ar(x.a)})</small>${s.passed.includes(m) ? ' ✓' : ''}` : '—'}</td>`; }).join('');
@@ -34,7 +35,7 @@ export function openParent(ctx) {
     const missed = (st.missed || []).slice(0, 6).map(m => `<li>${esc(m.prompt)} <small>— ${MODE_NAMES[m.mode]}</small></li>`).join('') || '<li>ما فيه أخطاء متكررة حتى الحين 👏</li>';
     const grade = ctx.grades.find(g => g[0] === S.grade)[1];
     P.querySelector('.pp').innerHTML = `<button class="x" aria-label="إغلاق">✕</button><h2>لوحة ولي الأمر</h2>
-      <p>الصف: <b>${grade}</b> · نجوم: <b>${ar(S.stars)}</b> · سلسلة الأيام: <b>${ar(S.streak.n)}</b> · مستوى الديرة: <b>${ar(S.tier)}</b> من ٤</p>
+      <p>الصف: <b>${grade}</b>، نجوم: <b>${ar(S.stars)}</b>، سلسلة الأيام: <b>${ar(S.streak.n)}</b>، مستوى الديرة: <b>${ar(S.tier)}</b> من ٤</p>
       <h3>المهارات</h3>
       <div style="overflow-x:auto"><table><thead><tr><th>المهارة</th><th>الدقة</th>${Object.values(MODE_NAMES).map(n => `<th>${n}</th>`).join('')}<th>الحالة</th><th>مراجعات قادمة</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p style="font-size:14px;color:#6B4A2E">«جاهز للاختبار» = نجح في طريقتين على الأقل (مباشر + عكسي أو اكتشاف الخطأ)، ٤ محاولات أو أكثر لكل طريقة بدقة ٨٠٪.</p>
