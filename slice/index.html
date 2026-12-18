@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ديرتي | درس ومرح</title>
+<meta name="description" content="ديرتك: ازرع واحصد وربِّ الدجاج وسلّم طلبات أهل الديرة — وكل خطوة سؤال من منهجك.">
+<meta name="theme-color" content="#0E7C7B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="slice.css?v=1">
+</head>
+<body>
+<div id="app">
+  <!-- SCREEN-SPACE LAYER 1: top bar (never overlaps the world: it is its own grid row) -->
+  <header id="hud">
+    <a class="hb" id="hbMap" href="/world/#map" aria-label="الخريطة"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></svg><span>الخريطة</span></a>
+    <label class="hb grade"><span class="lbl">الصف</span><select id="grade" aria-label="الصف الدراسي"></select></label>
+    <div class="title"><b>ديرتي</b><small id="tierName"></small></div>
+    <button class="hb" id="hbSaq" aria-label="صقّور: وش أسوي الحين؟"><img src="/world/a/saqqor_wave-s.webp" alt=""><span>صقّور</span></button>
+    <div class="stats" aria-label="عملاتك ونجومك وأيامك">
+      <span id="stCoins" class="st"><svg viewBox="0 0 24 24" class="ic coin"><circle cx="12" cy="12" r="9"/></svg><b>٠</b></span>
+      <span id="stStars" class="st"><svg viewBox="0 0 24 24" class="ic star"><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17l-5.7 3.1 1.2-6.3L2.9 9.4l6.3-.8z"/></svg><b>٠</b></span>
+      <span id="stStreak" class="st"><svg viewBox="0 0 24 24" class="ic fire"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></svg><b>٠</b></span>
+    </div>
+    <button class="hb" id="hbParent" aria-label="لوحة ولي الأمر"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c.5-4 3-6 5.5-6s5 2 5.5 6M13.5 20c.4-3 2-4.5 3.5-4.5s3.2 1.5 3.6 4.5"/></svg><span>ولي الأمر</span></button>
+  </header>
+
+  <!-- WORLD LAYER: camera-transformed canvas. No Arabic text is ever drawn on it (only boxed number popups). -->
+  <main id="stage">
+    <canvas id="cv" aria-label="ديرتك. اضغط على الأحواض والدجاج وأهل الديرة"></canvas>
+    <!-- SCREEN-SPACE LAYER 2: Saqqour's single "Next Glow" callout, docked to a safe corner, never over the world prompt -->
+    <div id="callout" role="status" aria-live="polite"><img src="/world/a/saqqor_point-s.webp" alt=""><p id="calloutText"></p></div>
+    <div id="tools">
+      <button id="btnDeco" class="tool" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3"/><path d="M12 12v9M12 6a3 3 0 0 1 3-3M12 6a3 3 0 0 0-3-3M9 9H5a3 3 0 0 0 3 3M15 9h4a3 3 0 0 1-3 3"/></svg><span>زيّن</span></button>
+      <button id="btnUp" class="tool"><svg viewBox="0 0 24 24"><path d="M12 3l7 7h-4v9H9v-9H5z"/></svg><span>طوّر</span></button>
+    </div>
+    <div id="decoTray" hidden></div>
+  </main>
+
+  <!-- SCREEN-SPACE LAYER 3: the sticky order board (side column / bottom strip / phone drawer) -->
+  <aside id="orders" aria-label="لوحة الطلبات">
+    <button id="ordTab" aria-expanded="false"><span class="h">لوحة الطلبات</span><span id="ordGoal" class="goal"></span><svg viewBox="0 0 24 24" class="chev"><path d="M6 15l6-6 6 6"/></svg></button>
+    <div id="quest"></div>
+    <div id="ordList"></div>
+  </aside>
+
+  <!-- SCREEN-SPACE LAYER 4: the diegetic prompt (seed sack / crate label), anchored near its object or a bottom sheet on phones -->
+  <section id="prompt" role="dialog" aria-modal="false" aria-labelledby="pTitle" hidden>
+    <header><span id="pIcon" aria-hidden="true"></span><h2 id="pTitle"></h2><button id="pSay" aria-label="اسمع السؤال"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13"/></svg></button><button id="pClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <p id="pText"></p>
+    <div id="pOpts"></div>
+    <div id="pHint" hidden><img src="/world/a/saqqor_think-s.webp" alt="" onerror="this.src='/world/a/saqqor_point-s.webp'"><p></p></div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <section id="parent" role="dialog" aria-modal="true" aria-label="لوحة ولي الأمر" hidden></section>
+</div>
+<noscript>ديرتي تحتاج JavaScript.</noscript>
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

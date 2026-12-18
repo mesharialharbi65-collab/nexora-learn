@@ -1,0 +1,546 @@
+// درس ومرح — ديرتي (vertical slice)
+// 1 crop (wheat) · 1 animal (chicken) · 3 villager orders · math + English generators · local save · parent view.
+// Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
+import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=1';
+import { GameShell, REGISTRY } from './shell.js?v=1';
+import * as A from './art.js?v=1';
+import { openParent } from './parent.js?v=1';
+
+// ---------- config ----------
+const W = 1200, H = 820;
+const VIEW = { x: 110, y: 215, w: 980, h: 545 };          // the part of the world that must always fit on screen
+const ISL = { cx: 600, cy: 470, rx: 545, ry: 255 };
+const GROW_MS = 25000, EGG_MS = 15000;                     // slice timings (production: minutes)
+const YOUNG = ['k1', 'p1', 'p2'];                          // voice-over narration on by default
+const GRADES = [['k1', 'روضة'], ['p1', 'أول ابتدائي'], ['p2', 'ثاني ابتدائي'], ['p3', 'ثالث ابتدائي'], ['p4', 'رابع ابتدائي'], ['p5', 'خامس ابتدائي'], ['p6', 'سادس ابتدائي'], ['m1', 'أول متوسط'], ['m2', 'ثاني متوسط'], ['m3', 'ثالث متوسط']];
+const TIERS = [
+  { n: 'أرض ترابية', plots: 4 },
+  { n: 'حديقة بسياج', plots: 6, cost: { coins: 30, wheat: 6 } },
+  { n: 'طاحونة حجر', plots: 6, cost: { coins: 70, wheat: 12, egg: 4 }, grow: 0.75 },
+  { n: 'سوق عامر', plots: 8, cost: { coins: 120, wheat: 20, egg: 8 }, bonus: 3 }
+];
+const PERCH = [{ k: 'barn', x: 950, y: 318 }, { k: 'fence', x: 700, y: 404 }, { k: 'mill', x: 438, y: 352 }, { k: 'stall', x: 300, y: 300 }];
+const BARN = { x: 950, y: 430, s: 0.85 }, COOP = { x: 880, y: 650, s: 0.9 }, WELL = { x: 765, y: 330, s: 0.9 }, STALL = { x: 250, y: 410, s: 0.9 }, MILL = { x: 390, y: 330, s: 0.85 };
+const VILL = [{ x: 170, y: 520, n: 'أم سعد', c: '#2E7D6B' }, { x: 255, y: 545, n: 'أبو فهد', c: '#B5468B' }, { x: 340, y: 520, n: 'نورة', c: '#3B6FB6' }];
+const PRICE = { wheat: 4, egg: 6 };                        // Saqqour's market trade fallback (in-game coins only)
+const NAMES = { wheat: 'قمح', egg: 'بيض', coins: 'عملات' };
+const DECO = [{ k: 'flower', n: 'ورد', cost: 3 }, { k: 'palm', n: 'نخلة', cost: 10 }, { k: 'rock', n: 'صخرة', cost: 2 }];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SWAY = RM ? 0 : 1;
+const $ = id => document.getElementById(id);
+const phone = () => matchMedia('(max-width:767px), (max-height:520px) and (max-width:1023px)').matches;
+const dayKey = (d = Date.now()) => new Date(d + 3 * 36e5).toISOString().slice(0, 10);
+
+// ---------- save (localStorage) + backend-ready sync hook ----------
+const KEY = 'dm_slice_v1';
+export const Sync = {
+  // BACKEND HOOK: when a parent account is signed in (localStorage dm_kid + Supabase session),
+  // POST the state to an edge function `village` exactly like /play/farm does (server-validated actions).
+  push(state) { /* phase 2: guest → parent account sync */ },
+  pull() { return null; }
+};
+function fresh() {
+  let sel = {}; try { sel = JSON.parse(localStorage.getItem('nx_sel')) || {}; } catch (e) {}
+  const S = { v: 1, grade: /^(k1|p[1-6]|m[1-3])$/.test(sel.grade) ? sel.grade : 'p3', coins: 20, stars: 0, xp: 0, inv: { wheat: 2, egg: 0 }, cap: 30, tier: 1, perch: 0,
+    plots: [], coop: { fedAt: null, egg: false }, orders: [], seq: 1, deco: [], gold: 0,
+    quest: { day: dayKey(), plant: 0, deliver: 0, answers: 0, done: false }, streak: { last: '', n: 0, freeze: 1 },
+    settings: { rush: false, exam: false, voice: null }, qe: null, sandbox: false };
+  return S;
+}
+let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!S || S.v !== 1) S = fresh();
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { S.qe = QE.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} Sync.push(S); }, 300); }
+
+// ---------- audio (existing site engine; the slice still works silently offline) ----------
+let V = null, AU = null;
+import('/play/shared/voice.js?v=25').then(m => { V = m; V.init('/play/audio'); }).catch(() => {});
+import('/play/shared/nx-audio.js?v=25').then(m => { AU = m; }).catch(() => {});
+const sfx = n => { try { AU && AU[n] && AU[n](); } catch (e) {} };   // AUDIO SLOT: swap for final sound set
+const say = segs => { try { V && V.play(segs); } catch (e) {} };
+
+// ---------- engine ----------
+let QE;
+async function loadGens() {
+  const files = ['gen/math-arrays.json', 'gen/en-plural.json'];
+  const gens = await Promise.all(files.map(f => fetch(f).then(r => r.json())));
+  QE = new QuestionEngine(gens, S.qe);
+}
+
+// ---------- world model ----------
+function plotRects(n) {
+  const cols = n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = 2, w = 108, h = 76, g = 18, tw = cols * w + (cols - 1) * g;
+  const x0 = 575 - tw / 2, y0 = 425, out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: x0 + c * (w + g), y: y0 + r * (h + g), w, h });
+  return out.slice(0, n);
+}
+function syncPlots() {
+  const R = plotRects(TIERS[S.tier - 1].plots);
+  while (S.plots.length < R.length) S.plots.push({ state: 'empty' });
+  S.plots = S.plots.slice(0, R.length);
+  S.plots.forEach((p, i) => Object.assign(p, R[i]));
+}
+const fieldBox = () => { const R = S.plots; const x0 = Math.min(...R.map(p => p.x)) - 26, x1 = Math.max(...R.map(p => p.x + p.w)) + 26, y0 = Math.min(...R.map(p => p.y)) - 20, y1 = Math.max(...R.map(p => p.y + p.h)) + 24; return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; };
+const growDur = () => GROW_MS * (S.tier >= 3 ? TIERS[2].grow : 1);
+function tickState(now) {
+  for (const p of S.plots) {
+    if (p.state === 'growing') { p.g = (now - p.at) / p.dur; if (p.g >= 1) { p.state = 'ripe'; p.g = 1; } }
+  }
+  if (S.coop.fedAt && !S.coop.egg && now - S.coop.fedAt >= EGG_MS) { S.coop.egg = true; save(); }
+}
+// seeded scenery
+const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
+const SCN = { palms: [[120, 545, 0.9], [1085, 525, 1], [610, 262, 0.75], [1010, 300, 0.7], [140, 375, 0.65]], bushes: [], rocks: [], tufts: [] };
+for (let i = 0; i < 70; i++) { const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.92, x = ISL.cx + Math.cos(a) * ISL.rx * r, y = ISL.cy + Math.sin(a) * ISL.ry * r; if (Math.abs(x - 575) < 170 && Math.abs(y - 470) < 90) continue; SCN.tufts.push([x, y]); }
+for (const [x, y] of [[470, 640], [690, 690], [1040, 620], [180, 640], [560, 300], [860, 300]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
+for (const [x, y] of [[420, 690], [760, 600], [1100, 470], [100, 460], [650, 330]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
+const chick = { x: COOP.x - 30, y: COOP.y + 34, vx: 18, flip: false };
+
+// ---------- canvas + camera ----------
+const cv = $('cv'), cx = cv.getContext('2d'), stage = $('stage');
+const cam = { s: 1, ox: 0, oy: 0, px: 0, py: 0, tpx: 0, tpy: 0 };
+let dpr = 1, cssW = 0, cssH = 0;
+function resize() {
+  const r = stage.getBoundingClientRect(); cssW = r.width; cssH = r.height; dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+}
+function availRect() {
+  // the world's scale never changes when a drawer or sheet opens: phones only reserve the drawer tab
+  return { w: cssW, h: Math.max(120, cssH - (phone() ? $('ordTab').getBoundingClientRect().height + 4 : 0)) };
+}
+function visibleH() {
+  // what is actually visible right now (an open prompt sheet or drawer covers the bottom on phones)
+  let b = 0; if (phone()) { b = $('orders').getBoundingClientRect().height; if (!$('prompt').hidden) b = Math.max(b, $('prompt').getBoundingClientRect().height); }
+  return Math.max(80, cssH - b);
+}
+function updateCam(dt) {
+  const a = availRect();
+  cam.s = Math.min(a.w / VIEW.w, a.h / VIEW.h);
+  if (phone()) cam.s = Math.max(cam.s, 0.6);          // phones: plots stay ≥44px; one-finger drag pans, Next Glow focuses
+  const k = RM ? 1 : Math.min(1, dt * 6);
+  // clamp the pan to the island
+  const maxX = Math.max(0, (ISL.rx * 2 + 80) * cam.s / 2 - a.w / 2), maxY = Math.max(0, (VIEW.h + 120) * cam.s / 2 - a.h / 2);
+  cam.tpx = Math.max(-maxX, Math.min(maxX, cam.tpx)); cam.tpy = Math.max(-maxY - cssH * 0.4, Math.min(maxY, cam.tpy));
+  cam.px += (cam.tpx - cam.px) * k; cam.py += (cam.tpy - cam.py) * k;
+  cam.ox = a.w / 2 - (VIEW.x + VIEW.w / 2) * cam.s + cam.px;
+  cam.oy = a.h / 2 - (VIEW.y + VIEW.h / 2) * cam.s + cam.py;
+}
+const toScreen = (x, y) => ({ x: cam.ox + x * cam.s, y: cam.oy + y * cam.s });
+const toWorld = (x, y) => ({ x: (x - cam.ox) / cam.s, y: (y - cam.oy) / cam.s });
+function focus(wx, wy) { const vh = visibleH(); cam.tpx = cam.px + (cssW / 2 - (cam.ox + wx * cam.s)); cam.tpy = cam.py + (vh * 0.55 - (cam.oy + wy * cam.s)); }
+function elWorld(el) { const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return toWorld(r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top); }
+
+// ---------- juice: flights (arcs), puffs, popups, squash ----------
+const fx = { flights: [], puffs: [], pops: [], squash: { barn: 0 }, saqHop: 0, saqPose: 'idle', poseT: 0 };
+function fly(kind, from, to, n = 1, onLand) {
+  for (let i = 0; i < n; i++) fx.flights.push({ kind, from, to, t0: performance.now() + i * 110, dur: RM ? 200 : 650 + Math.random() * 150, onLand: i === n - 1 ? onLand : null, h: 90 + Math.random() * 60 });
+  if (!RM) sfx('sfxWhoosh');
+}
+const puff = (x, y) => fx.puffs.push({ x, y, t0: performance.now() });
+const pop = (x, y, txt, kind) => fx.pops.push({ x, y, txt, kind, t0: performance.now() });
+function cheer(pose = 'cheer') { fx.saqPose = pose; fx.poseT = performance.now(); if (!RM) fx.saqHop = 0.001; }
+
+// ---------- render ----------
+let last = performance.now(), glow = null;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const t = now / 1000;
+  tickState(Date.now()); updateCam(dt);
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // sky + parallax (screen space)
+  const phase = ((Date.now() / 1000) % 360) / 360;
+  A.sky(cx, cssW, cssH, phase);
+  const drift = RM ? 0 : t * 6;
+  A.farIsland(cx, ((cssW * 0.15 + drift * 0.3) % (cssW + 200)) - 100, cssH * 0.22, 0.8);
+  A.farIsland(cx, ((cssW * 0.8 + drift * 0.2) % (cssW + 200)) - 100, cssH * 0.3, 0.6);
+  for (let i = 0; i < 5; i++) A.cloud(cx, ((i * 260 + drift * (0.6 + i * 0.15)) % (cssW + 300)) - 150, 40 + i * 37 % 120, 0.7 + (i % 3) * 0.2, 0.85);
+  // world
+  cx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.ox, dpr * cam.oy);
+  A.island(cx, ISL.cx, ISL.cy, ISL.rx, ISL.ry);
+  for (const [x, y] of SCN.tufts) A.grassTuft(cx, x, y, t, SWAY);
+  // drifting cloud shadows over the ground
+  if (!RM) { cx.save(); cx.globalAlpha = 0.07; cx.fillStyle = '#123'; for (let i = 0; i < 2; i++) { const x = ((t * 14 + i * 600) % 1500) - 150; cx.beginPath(); cx.ellipse(x, 380 + i * 180, 150, 40, 0, 0, 7); cx.fill(); } cx.restore(); }
+  const fb = fieldBox();
+  // ground paths
+  cx.save(); cx.strokeStyle = '#E9CF97'; cx.lineWidth = 26; cx.lineCap = 'round'; cx.globalAlpha = 0.8;
+  cx.beginPath(); cx.moveTo(VILL[1].x, VILL[1].y + 30); cx.quadraticCurveTo(560, 640, BARN.x - 40, BARN.y + 20); cx.moveTo(fb.cx, fb.y1); cx.lineTo(fb.cx + 20, 640); cx.moveTo(BARN.x - 30, BARN.y + 20); cx.lineTo(COOP.x, COOP.y - 10); cx.stroke(); cx.restore();
+  // kid-facing rings (under the objects)
+  const mathSk = QE.skill('math.mul.arrays'), enSk = QE.skill('en.plural.s_es');
+  A.ring(cx, fb.cx, fb.y1 + 2, (fb.x1 - fb.x0) / 2 + 10, mathSk.ring, t);
+  A.ring(cx, STALL.x, STALL.y + 6, 92, enSk.ring, t);
+  if (glow) A.glowTarget(cx, glow.x, glow.y, glow.r, t);
+  // Y-sorted drawables
+  const D = [];
+  S.plots.forEach((p, i) => D.push({ y: p.y + p.h, d: () => A.plot(cx, p, t, SWAY, ghost && ghost.i === i ? ghost : null) }));
+  if (S.tier >= 2) D.push({ y: fb.y0, d: () => { A.fence(cx, fb.x0, fb.y0, fb.x1, fb.y0); } }, { y: fb.y1 + 6, d: () => { A.fence(cx, fb.x0, fb.y1 + 6, fb.cx - 40, fb.y1 + 6); A.fence(cx, fb.cx + 40, fb.y1 + 6, fb.x1, fb.y1 + 6); } });
+  D.push({ y: BARN.y, d: () => A.barn(cx, BARN.x, BARN.y, BARN.s, fx.squash.barn) });
+  D.push({ y: COOP.y, d: () => A.coop(cx, COOP.x, COOP.y, COOP.s) });
+  D.push({ y: chick.y, d: () => A.chicken(cx, chick.x, chick.y, 1.15, t, S.coop.egg || (S.coop.fedAt && Date.now() - S.coop.fedAt < 3000), chick.flip) });
+  if (S.coop.egg) D.push({ y: COOP.y + 1, d: () => A.icon(cx, 'egg', COOP.x + 34, COOP.y - 6, 1.2) });
+  D.push({ y: WELL.y, d: () => A.well(cx, WELL.x, WELL.y, WELL.s, t, RM) });
+  D.push({ y: STALL.y, d: () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier) });
+  if (S.tier >= 3) D.push({ y: MILL.y, d: () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM) });
+  if (S.tier >= 4) D.push({ y: STALL.y - 120, d: () => A.bunting(cx, STALL.x - 80, STALL.y - 112, STALL.x + 230, STALL.y - 160, t) });
+  for (const [x, y, s] of SCN.palms) D.push({ y, d: () => A.palm(cx, x, y, s, t, SWAY) });
+  for (const [x, y, s] of SCN.bushes) D.push({ y, d: () => A.bush(cx, x, y, s) });
+  for (const [x, y, s] of SCN.rocks) D.push({ y, d: () => A.rock(cx, x, y, s) });
+  for (const o of S.deco) D.push({ y: o.y, d: () => o.k === 'palm' ? A.palm(cx, o.x, o.y, 0.6, t, SWAY) : o.k === 'rock' ? A.rock(cx, o.x, o.y, 0.9) : flower(o.x, o.y, t) });
+  S.orders.forEach((o, i) => { const v = VILL[i]; if (!o) return; D.push({ y: v.y, d: () => { A.villager(cx, v.x, v.y, 1.1, i, t, true); A.needBubble(cx, v.x, v.y - 74, Object.keys(o.need), canFill(o)); } }); });
+  // Saqqour: perched, breathing, hops on celebrations
+  const pr = PERCH[S.perch] || PERCH[0];
+  if (fx.saqHop > 0) { fx.saqHop += dt * 1.8; if (fx.saqHop >= 1) fx.saqHop = 0; }
+  if (now - fx.poseT > 2200) fx.saqPose = 'idle';
+  D.push({ y: pr.y + 400, d: () => A.saqqor(cx, pr.x, pr.y, 0.85, fx.saqPose, t, fx.saqHop, RM) });
+  D.sort((a, b) => a.y - b.y).forEach(o => o.d());
+  // flights, puffs, popups (above everything in the world)
+  fx.squash.barn = Math.max(0, fx.squash.barn - dt * 3);
+  const landed = [];
+  fx.flights = fx.flights.filter(f => {
+    const k = (now - f.t0) / f.dur; if (k < 0) return true;
+    const to = typeof f.to === 'function' ? f.to() : f.to;
+    if (k >= 1) { puff(to.x, to.y); if (f.to === BARN_IN) fx.squash.barn = 1; f.onLand && landed.push(f.onLand); return false; }
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const x = f.from.x + (to.x - f.from.x) * e, y = f.from.y + (to.y - f.from.y) * e - Math.sin(Math.PI * k) * f.h;
+    const sq = 1 + Math.sin(Math.PI * k) * 0.25;
+    cx.save(); cx.translate(x, y); cx.scale(1 / sq, sq); A.icon(cx, f.kind, 0, 0, 1.4); cx.restore();
+    return true;
+  });
+  landed.forEach(fn => fn());          // after the filter, so a landing may launch new flights (crate → coins)
+  fx.puffs = fx.puffs.filter(p => { const k = (now - p.t0) / 450; if (k >= 1) return false; A.puff(cx, p.x, p.y, k); return true; });
+  fx.pops = fx.pops.filter(p => { const k = (now - p.t0) / 1200; if (k >= 1) return false; A.popup(cx, p.x, p.y, p.txt, k, p.kind); return true; });
+  // chicken wander
+  if (!RM) { chick.x += chick.vx * dt; if (chick.x > COOP.x + 50 || chick.x < COOP.x - 55) { chick.vx *= -1; chick.flip = chick.vx < 0; } }
+  // golden hour tint on the world
+  const gold = phase > 0.55 && phase < 0.9 ? Math.sin((phase - 0.55) / 0.35 * Math.PI) : 0;
+  if (gold > 0) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = `rgba(255,150,60,${0.1 * gold})`; cx.fillRect(0, 0, cssW, cssH); }
+  if (!document.hidden) requestAnimationFrame(frame);
+}
+const BARN_IN = { x: BARN.x, y: BARN.y - 40 };
+function flower(x, y, t) { cx.save(); cx.translate(x, y); A.shadow(cx, 0, 2, 10, 3, 0.15); cx.strokeStyle = '#3f8f3a'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(Math.sin(t * 2 + x) * 2 * SWAY, -16); cx.stroke(); cx.fillStyle = ['#FF6B9A', '#FFC93C', '#B57BFF'][Math.floor(x) % 3]; for (let i = 0; i < 5; i++) { const a = i * 1.256; cx.beginPath(); cx.arc(Math.cos(a) * 5, -18 + Math.sin(a) * 5, 4, 0, 7); cx.fill(); } cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(0, -18, 3, 0, 7); cx.fill(); cx.restore(); }
+
+// ---------- input: tap, swipe-to-harvest, drag-to-pan ----------
+let ptr = null, ghost = null, decoMode = null;
+cv.addEventListener('pointerdown', e => {
+  try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  const r = stage.getBoundingClientRect(), w = toWorld(e.clientX - r.left, e.clientY - r.top);
+  const p = plotAt(w); ptr = { x: e.clientX, y: e.clientY, moved: false, harvest: !!(p && p.state === 'ripe'), sx: cam.tpx, sy: cam.tpy, got: 0 };
+  if (ptr.harvest) ptr.got += harvest(p);
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptr) return;
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
+  if (Math.hypot(dx, dy) > 8) ptr.moved = true;
+  const r = stage.getBoundingClientRect(), w = toWorld(e.clientX - r.left, e.clientY - r.top);
+  if (ptr.harvest) { const p = plotAt(w); if (p && p.state === 'ripe') ptr.got += harvest(p); }
+  else if (ptr.moved) { cam.tpx = ptr.sx + dx; cam.tpy = ptr.sy + dy; cam.px = cam.tpx; cam.py = cam.tpy; }
+});
+cv.addEventListener('pointerup', e => {
+  if (!ptr) return; const p0 = ptr; ptr = null;
+  if (p0.harvest) { if (p0.got) after('harvest'); return; }
+  if (p0.moved) return;
+  const r = stage.getBoundingClientRect(); tap(toWorld(e.clientX - r.left, e.clientY - r.top));
+});
+cv.addEventListener('pointercancel', () => { ptr = null; });
+const plotAt = w => S.plots.find(p => w.x >= p.x - 6 && w.x <= p.x + p.w + 6 && w.y >= p.y - 30 && w.y <= p.y + p.h + 6);
+const near = (w, o, rx, ry) => Math.abs(w.x - o.x) < rx && w.y < o.y + 20 && w.y > o.y - ry;
+function tap(w) {
+  if (!$('prompt').hidden) return;
+  if (decoMode) return placeDeco(w);
+  const pr = PERCH[S.perch];
+  if (near(w, pr, 40, 90)) { nextPerch(); return; }
+  const p = plotAt(w);
+  if (p) {
+    if (p.state === 'empty') return plant(p);
+    if (p.state === 'growing') return toast(`القمح قاعد يكبر… باقي ${ar(Math.ceil((p.dur - (Date.now() - p.at)) / 1000))} ثانية`);
+    return;
+  }
+  if (near(w, COOP, 80, 100)) return coopTap();
+  for (let i = 0; i < VILL.length; i++) if (S.orders[i] && near(w, VILL[i], 34, 110)) return showOrder(i);
+  if (near(w, BARN, 95, 150)) { fx.squash.barn = 1; return toast(`المخزن: ${ar(S.inv.wheat)} قمح · ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})`); }
+  if (near(w, WELL, 40, 70)) { puff(WELL.x, WELL.y - 16); sfx('sfxPop'); }
+}
+
+// ---------- the prompt: one card that every inline mini-game uses ----------
+let promptAPI = null;
+function openPrompt(q, opt, api) {
+  const P = $('prompt');
+  $('pTitle').textContent = opt.title; $('pIcon').innerHTML = opt.icon || '';
+  $('pText').textContent = q.prompt; $('pText').dir = 'auto';
+  $('pHint').hidden = true;
+  let tries = 0, done = false;
+  const O = $('pOpts'); O.innerHTML = '';
+  q.options.forEach((o, i) => {
+    const b = document.createElement('button'); b.textContent = o; b.dir = 'auto';
+    b.onclick = () => {
+      if (done || b.classList.contains('soft')) return;
+      tries++;
+      if (i === q.answer) {
+        done = true; b.classList.add('ok'); sfx('sfxSuccess');
+        api.answer(q, true, tries); QE.record(q, true, tries); countAnswer(tries === 1);
+        setTimeout(() => { closePrompt(); api.complete({ ok: tries === 1, tries, q }); }, RM ? 150 : 550);
+      } else {
+        b.classList.add('soft'); sfx('sfxPop');   // gentle: no buzzer, no "wrong" screen
+        api.answer(q, false, tries);
+        if (tries === 1) { api.hint(q); hint(q.hint); cheer('think'); }
+        else { hint(`شوف معي: الجواب «${q.right}». اضغطه وكمّل — وبيرجع لك سؤال مثله بعدين.`); [...O.children][q.answer].classList.add('show'); }
+      }
+    };
+    O.appendChild(b);
+  });
+  document.body.classList.add('prompting'); $('callout').classList.add('hide');
+  P.hidden = false; promptAPI = { q, cancel: () => { closePrompt(); api.complete({ ok: false, cancelled: true, tries }); } };
+  placePrompt(opt.anchor);
+  if (YOUNG.includes(S.grade) && S.settings.voice !== false) say(q.say);
+  P.querySelector('#pOpts button').focus({ preventScroll: true });
+}
+function hint(text) { const h = $('pHint'); h.hidden = false; h.querySelector('p').textContent = text; if (phone()) placePrompt(); }
+function placePrompt(anchor) {
+  const P = $('prompt'); anchor = anchor || P._a; P._a = anchor;
+  if (phone()) { P.style.left = P.style.top = ''; P.style.position = ''; if (anchor) setTimeout(() => focus(anchor.x + (anchor.w || 0) / 2, anchor.y + (anchor.h || 0) / 2), 40); return; }
+  // beside its object (seed sack next to the field, crate label next to the villager), inside the stage,
+  // trying left / right / above / below and keeping the object — and its diegetic seed array — uncovered
+  const st = stage.getBoundingClientRect(), m = 12, pw = P.offsetWidth, ph = P.offsetHeight;
+  const o = anchor ? (() => { const a = toScreen(anchor.x, anchor.y), b = toScreen(anchor.x + (anchor.w || 0), anchor.y + (anchor.h || 0)); return { l: a.x, t: a.y, r: b.x, b: b.y }; })() : { l: st.width / 2, t: st.height / 2, r: st.width / 2, b: st.height / 2 };
+  const cy = Math.max(m, Math.min(st.height - ph - m, (o.t + o.b) / 2 - ph / 2)), cxm = Math.max(m, Math.min(st.width - pw - m, (o.l + o.r) / 2 - pw / 2));
+  const cand = [{ x: o.l - pw - 24, y: cy }, { x: o.r + 24, y: cy }, { x: cxm, y: o.t - ph - 24 }, { x: cxm, y: o.b + 24 }]
+    .map(c => ({ x: Math.max(m, Math.min(st.width - pw - m, c.x)), y: Math.max(m, Math.min(st.height - ph - m, c.y)) }))
+    .map(c => ({ ...c, cover: Math.max(0, Math.min(c.x + pw, o.r) - Math.max(c.x, o.l)) * Math.max(0, Math.min(c.y + ph, o.b) - Math.max(c.y, o.t)) }));
+  const best = cand.sort((p, q) => p.cover - q.cover)[0];
+  P.style.position = 'fixed'; P.style.left = st.left + best.x + 'px'; P.style.top = st.top + best.y + 'px';
+}
+function closePrompt() { document.body.classList.remove('prompting'); $('prompt').hidden = true; ghost = null; promptAPI = null; if (V) V.stop(); refreshAll(); }
+$('pClose').onclick = () => promptAPI && promptAPI.cancel();
+$('pSay').onclick = () => { if (promptAPI) { $('pSay').classList.add('on'); say(promptAPI.q.say); setTimeout(() => $('pSay').classList.remove('on'), 1600); } };
+addEventListener('keydown', e => { if (e.key === 'Escape' && promptAPI) promptAPI.cancel(); });
+
+// an inline mini-game = GameShell + the prompt
+function play({ id, gen, rush, title, icon, anchor, onQ }) {
+  const shell = new GameShell({
+    id,
+    onStart(ctx, api) {
+      const q = QE.next({ gen, grade: S.grade, exam: S.settings.exam, rush });
+      if (q.source === 'sandbox' && !S.sandbox) { S.sandbox = true; toast('خلّصت أسئلة هالمرحلة! زيّن ديرتك، وولي أمرك يقدر يفتح حزم جديدة'); }
+      onQ && onQ(q);
+      openPrompt(q, { title, icon, anchor }, api);
+    }
+  });
+  return shell.start({ grade: S.grade });
+}
+
+// ---------- actions ----------
+const SV = { seed: '<svg viewBox="0 0 24 24"><path d="M6 20c0-8 4-14 12-16-1 8-6 14-12 16z" fill="#9BD27A"/><path d="M6 20c3-5 6-8 10-11"/></svg>', crate: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2" fill="#E0A458"/><path d="M3 12h18M8 15h8"/></svg>' };
+async function plant(p) {
+  const i = S.plots.indexOf(p);
+  const r = await play({ id: 'patchwork', gen: 'math.mul.arrays', title: 'كيس البذور', icon: SV.seed, anchor: (() => { const fb = fieldBox(); return { x: fb.x0, y: fb.y0 - 30, w: fb.x1 - fb.x0, h: fb.y1 - fb.y0 + 30 }; })(),
+    onQ: q => { const rr = Math.max(1, Math.min(4, q.render.rows)), cc = Math.max(1, Math.min(6, q.render.cols)); ghost = q.mode === 'inverse' ? { i, rows: rr, pile: Math.min(30, q.render.rows * q.render.cols) } : { i, rows: rr, cols: cc }; p._next = { rows: rr, cols: cc }; } });
+  if (r.cancelled) return;
+  p.state = 'growing'; p.at = Date.now(); p.dur = S.gold > 0 ? 1000 : growDur(); p.g = 0; Object.assign(p, p._next); delete p._next;
+  if (S.gold > 0) { S.gold--; pop(p.x + p.w / 2, p.y, 'بذرة ذهبية!', 'star'); }
+  fly('seed', BARN_IN, { x: p.x + p.w / 2, y: p.y + p.h / 2 }, 3, () => puff(p.x + p.w / 2, p.y + p.h));
+  reward(r, p.x + p.w / 2, p.y); S.quest.plant++; after('plant');
+}
+function harvest(p) {
+  const y = 3;
+  if (invCount() + y > S.cap) { fx.squash.barn = 1; toast('المخزن ممتلئ — سلّم طلبات أو طوّر ديرتك'); return 0; }
+  p.state = 'empty'; p.g = 0; S.inv.wheat += y; S.xp += 2;
+  puff(p.x + p.w / 2, p.y + p.h);
+  fly('wheat', { x: p.x + p.w / 2, y: p.y + p.h / 2 }, BARN_IN, y, () => pop(BARN.x, BARN.y - 150, '+' + ar(y), 'wheat'));
+  sfx('sfxCoin'); save(); return y;
+}
+function coopTap() {
+  if (S.coop.egg) {
+    if (invCount() + 1 > S.cap) return toast('المخزن ممتلئ — سلّم طلبات أو طوّر ديرتك');
+    S.coop.egg = false; S.coop.fedAt = null; S.inv.egg++; S.xp += 3;
+    fly('egg', { x: COOP.x + 34, y: COOP.y - 6 }, BARN_IN, 1, () => pop(BARN.x, BARN.y - 150, '+' + ar(1), 'egg'));
+    return after('collect');
+  }
+  if (S.coop.fedAt) return toast(`الدجاجة شبعانة، البيضة بعد ${ar(Math.ceil((EGG_MS - (Date.now() - S.coop.fedAt)) / 1000))} ثانية`);
+  if (S.inv.wheat < 1) { toast('الدجاجة تبي قمح — احصد أو ازرع أول'); return launchFor('wheat'); }
+  S.inv.wheat--; S.coop.fedAt = Date.now();
+  fly('wheat', BARN_IN, { x: COOP.x, y: COOP.y - 20 }, 1, () => sfx('sfxChomp'));
+  after('feed');
+}
+const invCount = () => S.inv.wheat + S.inv.egg;
+const canFill = o => o && Object.entries(o.need).every(([k, n]) => (S.inv[k] || 0) >= n);
+async function deliver(i) {
+  const o = S.orders[i]; if (!o || !canFill(o)) return;
+  const v = VILL[i];
+  const r = await play({ id: 'pack', gen: 'en.plural.s_es', rush: o.rush, title: o.rush ? 'طلب مستعجل: ملصق الصندوق' : 'ملصق الصندوق', icon: SV.crate, anchor: { x: v.x - 40, y: v.y - 110, w: 80, h: 120 } });
+  if (r.cancelled) return;
+  for (const [k, n] of Object.entries(o.need)) S.inv[k] -= n;
+  const coins = o.coins + (S.tier >= 4 ? TIERS[3].bonus : 0);
+  fly('crate', BARN_IN, { x: v.x, y: v.y - 40 }, 1, () => {
+    fly('coin', { x: v.x, y: v.y - 60 }, () => elWorld($('stCoins').offsetParent ? $('stCoins') : $('stStars')), Math.min(6, Math.ceil(coins / 4)), () => { S.coins += coins; bump('stCoins'); refreshAll(); });
+    pop(v.x, v.y - 100, '+' + ar(coins), 'coin');
+  });
+  if (o.rush) { S.gold++; toast('شكرًا! أخذت بذرة ذهبية تكبر بسرعة'); }
+  reward(r, v.x, v.y - 80); S.quest.deliver++;
+  S.orders[i] = null; setTimeout(() => { S.orders[i] = newOrder(); refreshAll(); save(); }, RM ? 300 : 2500);
+  after('deliver');
+}
+function buyMissing(i) {
+  const o = S.orders[i]; if (!o) return;
+  const miss = Object.entries(o.need).map(([k, n]) => [k, Math.max(0, n - (S.inv[k] || 0))]).filter(([, n]) => n);
+  const cost = miss.reduce((s, [k, n]) => s + n * PRICE[k], 0);
+  if (S.coins < cost) return toast('عملاتك ما تكفي — جرّب تزرع أو تسلّم طلب ثاني');
+  S.coins -= cost; for (const [k, n] of miss) S.inv[k] += n;
+  const pr = PERCH[S.perch]; fly(miss[0][0], { x: pr.x, y: pr.y - 40 }, BARN_IN, 2); cheer('point');
+  toast(`صقّور جاب لك الناقص بـ ${ar(cost)} عملة`); refreshAll(); save();
+}
+function reward(r, x, y) {
+  S.xp += r.ok ? 6 : 3;
+  if (r.ok) { S.stars++; bump('stStars'); pop(x, y - 20, '+' + ar(1), 'star'); cheer('cheer'); }
+}
+function countAnswer(first) { S.quest.answers++; }
+function newOrder() {
+  const n = S.seq++;
+  const pool = S.tier >= 1 ? ['wheat', 'egg'] : ['wheat'];
+  const need = { wheat: 2 + (n % 3) };
+  if (n % 2 === 0) need.egg = 1 + (n % 4 === 0 ? 1 : 0);
+  const coins = need.wheat * 4 + (need.egg || 0) * 7 + 3;
+  const rush = S.settings.rush && !S.orders.some(o => o && o.rush) && n % 3 === 0;
+  return { id: 'o' + n, need, coins: rush ? coins * 2 : coins, rush };
+}
+async function upgrade() {
+  const T = TIERS[S.tier];
+  if (!T) return toast('ديرتك وصلت أعلى مستوى في هذي النسخة');
+  const miss = Object.entries(T.cost).filter(([k, n]) => (k === 'coins' ? S.coins : S.inv[k] || 0) < n);
+  if (miss.length) { showUpgrade(T, miss); return; }
+  for (const [k, n] of Object.entries(T.cost)) { if (k === 'coins') S.coins -= n; else S.inv[k] -= n; }
+  S.tier++; syncPlots(); S.perch = S.tier - 1; S.cap += 10;
+  sfx('sfxFanfare'); cheer('cheer'); const fb = fieldBox();
+  for (let k = 0; k < 6; k++) setTimeout(() => puff(fb.x0 + Math.random() * (fb.x1 - fb.x0), fb.y0 + Math.random() * (fb.y1 - fb.y0)), k * 90);
+  toast(`ديرتك صارت «${TIERS[S.tier - 1].n}»!`); after('upgrade');
+}
+function showUpgrade(T, miss) {
+  // missing ingredients: each chip launches the mini-game that makes it, then a flight arc returns to «طوّر»
+  const P = $('prompt'); $('pTitle').textContent = 'طوّر إلى «' + T.n + '»'; $('pIcon').innerHTML = '';
+  $('pText').textContent = 'تحتاج:'; $('pHint').hidden = true;
+  const O = $('pOpts'); O.innerHTML = '';
+  for (const [k, n] of Object.entries(T.cost)) {
+    const have = k === 'coins' ? S.coins : S.inv[k] || 0, b = document.createElement('button');
+    b.textContent = `${NAMES[k]}: ${ar(Math.min(have, n))} / ${ar(n)}`; if (have >= n) b.classList.add('ok');
+    else b.onclick = () => { closePrompt(); launchFor(k, true); };
+    O.appendChild(b);
+  }
+  document.body.classList.add('prompting'); $('callout').classList.add('hide');
+  P.hidden = false; promptAPI = { cancel: closePrompt, q: { say: [] } }; { const fb = fieldBox(); placePrompt({ x: fb.x0, y: fb.y0, w: fb.x1 - fb.x0, h: fb.y1 - fb.y0 }); }
+}
+let returnTo = null;
+function launchFor(kind, toUpgrade) {
+  returnTo = toUpgrade ? 'upgrade' : null;
+  if (kind === 'wheat') {
+    const ripe = S.plots.find(p => p.state === 'ripe'); if (ripe) { focus(ripe.x, ripe.y); return toast('اسحب على القمح الذهبي عشان تحصده'); }
+    const empty = S.plots.find(p => p.state === 'empty'); if (empty) return plant(empty);
+    return toast('كل الأحواض مزروعة — انتظر شوي وتنضج');
+  }
+  if (kind === 'egg') return coopTap();
+  if (kind === 'coins') { const i = S.orders.findIndex(canFill); if (i >= 0) return deliver(i); return toast('جهّز طلب لأهل الديرة عشان تاخذ عملات'); }
+}
+function after(what) {
+  if (returnTo === 'upgrade' && ['plant', 'harvest', 'feed', 'collect', 'deliver'].includes(what)) { { const fb = fieldBox(); fly('star', { x: fb.cx, y: fb.cy }, () => elWorld($('btnUp')), 1); }; returnTo = null; }
+  questCheck(); refreshAll(); save();
+}
+function nextPerch() { S.perch = (S.perch + 1) % S.tier; cheer('cheer'); const n = nextGlow(); toast(n.text); save(); }
+
+// ---------- decoration (free placement = ownership) ----------
+$('btnDeco').onclick = () => { decoMode = decoMode ? null : 'flower'; $('btnDeco').setAttribute('aria-pressed', !!decoMode); $('decoTray').hidden = !decoMode; drawTray(); };
+function drawTray() { $('decoTray').innerHTML = DECO.map(d => `<button data-k="${d.k}" class="${decoMode === d.k ? 'on' : ''}">${d.n}<br><small>${ar(d.cost)} عملة</small></button>`).join(''); $('decoTray').querySelectorAll('button').forEach(b => b.onclick = () => { decoMode = b.dataset.k; drawTray(); }); }
+function placeDeco(w) {
+  const hit = S.deco.findIndex(o => Math.hypot(o.x - w.x, o.y - w.y) < 22);
+  if (hit >= 0) { const o = S.deco.splice(hit, 1)[0]; S.coins += DECO.find(d => d.k === o.k).cost; puff(o.x, o.y); refreshAll(); return save(); }
+  const d = DECO.find(x => x.k === decoMode);
+  const inIsland = ((w.x - ISL.cx) / ISL.rx) ** 2 + ((w.y - ISL.cy) / ISL.ry) ** 2 < 0.85;
+  if (!inIsland || plotAt(w)) return toast('حطها على العشب');
+  if (S.coins < d.cost) return toast('عملاتك ما تكفي');
+  S.coins -= d.cost; S.deco.push({ k: d.k, x: w.x, y: w.y }); puff(w.x, w.y); sfx('sfxPop'); refreshAll(); save();
+}
+$('btnUp').onclick = upgrade;
+
+// ---------- daily quest + streak (bonus only — play is never locked) ----------
+function questCheck() {
+  const Q = S.quest;
+  if (Q.day !== dayKey()) Object.assign(Q, { day: dayKey(), plant: 0, deliver: 0, answers: 0, done: false });
+  if (!Q.done && Q.plant >= 3 && Q.deliver >= 2 && Q.answers >= 10) {
+    Q.done = true; S.stars += 3; bump('stStars');
+    const yest = dayKey(Date.now() - 864e5), two = dayKey(Date.now() - 2 * 864e5);
+    if (S.streak.last === yest) S.streak.n++;
+    else if (S.streak.last === two && S.streak.freeze > 0) { S.streak.freeze--; S.streak.n++; toast('صقّور حفظ لك سلسلتك (حماية يوم)'); }
+    else if (S.streak.last !== dayKey()) S.streak.n = 1;
+    S.streak.last = dayKey(); if (S.streak.n % 7 === 0) S.streak.freeze = 1;
+    sfx('sfxFanfare'); cheer('cheer'); toast(`خلّصت مهمة اليوم! +٣ نجوم — سلسلتك ${ar(S.streak.n)} يوم`); bump('stStreak');
+  }
+}
+
+// ---------- Saqqour's single "Next Glow" ----------
+function nextGlow() {
+  const ripe = S.plots.find(p => p.state === 'ripe');
+  if (ripe) return { text: 'القمح نضج! اسحب عليه بإصبعك عشان تحصده', at: { x: ripe.x + ripe.w / 2, y: ripe.y + ripe.h / 2, r: 60 } };
+  if (S.coop.egg) return { text: 'فيه بيضة جاهزة — اضغط على القن', at: { x: COOP.x, y: COOP.y, r: 70 } };
+  const oi = S.orders.findIndex(canFill);
+  if (oi >= 0) return { text: `طلب ${VILL[oi].n} جاهز — اضغط عليها وسلّمه`, at: { x: VILL[oi].x, y: VILL[oi].y, r: 36 }, order: oi };
+  const empty = S.plots.find(p => p.state === 'empty');
+  if (empty) return { text: 'فيه حوض فاضي — اضغطه وازرع', at: { x: empty.x + empty.w / 2, y: empty.y + empty.h / 2, r: 60 } };
+  if (!S.coop.fedAt && S.inv.wheat > 0) return { text: 'الدجاجة جوعانة — اضغط على القن وأكّلها قمح', at: { x: COOP.x, y: COOP.y, r: 70 } };
+  const T = TIERS[S.tier]; if (T && Object.entries(T.cost).every(([k, n]) => (k === 'coins' ? S.coins : S.inv[k] || 0) >= n)) return { text: 'تقدر تطوّر ديرتك! اضغط «طوّر»', up: true };
+  const g = S.plots.filter(p => p.state === 'growing').sort((a, b) => (a.at + a.dur) - (b.at + b.dur))[0];
+  if (g) return { text: 'القمح يكبر… زيّن ديرتك وأنت تنتظر', at: { x: g.x + g.w / 2, y: g.y + g.h / 2, r: 60 } };
+  return { text: 'كمّل طلبات أهل الديرة', at: null };
+}
+
+// ---------- DOM: HUD, order board, quest ----------
+const ICON = { wheat: '<svg viewBox="0 0 24 24"><path d="M12 22V8" stroke="#B98B2A"/><ellipse cx="12" cy="6" rx="3" ry="5" fill="#F2C14E"/><ellipse cx="8" cy="10" rx="2.5" ry="4" fill="#F2C14E" transform="rotate(-30 8 10)"/><ellipse cx="16" cy="10" rx="2.5" ry="4" fill="#F2C14E" transform="rotate(30 16 10)"/></svg>', egg: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="6.5" ry="8.5" fill="#FFF6E5"/></svg>', coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#FFC93C"/></svg>' };
+function refreshAll() {
+  $('stCoins').querySelector('b').textContent = ar(S.coins);
+  $('stStars').querySelector('b').textContent = ar(S.stars);
+  $('stStreak').querySelector('b').textContent = ar(S.streak.n);
+  $('tierName').textContent = `${TIERS[S.tier - 1].n} · المخزن ${ar(invCount())}/${ar(S.cap)}`;
+  const n = nextGlow(); glow = n.at; $('calloutText').textContent = n.text;
+  $('callout').classList.toggle('hide', !$('prompt').hidden);
+  $('btnUp').classList.toggle('ready', !!n.up);
+  const goal = n.order >= 0 ? n.order : S.orders.findIndex(o => o);
+  $('ordGoal').textContent = S.orders[goal] ? `الهدف: طلب ${VILL[goal].n}` : '';
+  $('ordList').innerHTML = S.orders.map((o, i) => {
+    if (!o) return `<div class="ord"><div class="who"><span class="av" style="background:${VILL[i].c}"></span>${VILL[i].n}<span class="tag">في الطريق…</span></div></div>`;
+    const ok = canFill(o);
+    const needs = Object.entries(o.need).map(([k, c]) => { const h = S.inv[k] || 0; return `<button class="need ${h < c ? 'short' : ''}" data-k="${k}" aria-label="${NAMES[k]} ${ar(Math.min(h, c))} من ${ar(c)}">${ICON[k]}${ar(Math.min(h, c))}/${ar(c)}</button>`; }).join('');
+    const miss = Object.entries(o.need).reduce((s, [k, c]) => s + Math.max(0, c - (S.inv[k] || 0)) * PRICE[k], 0);
+    return `<div class="ord ${i === goal ? 'goal' : ''} ${o.rush ? 'rush' : ''}" data-i="${i}">
+      <div class="who"><span class="av" style="background:${VILL[i].c}"></span>${VILL[i].n}${o.rush ? '<span class="tag">مستعجل ×٢</span>' : ''}</div>
+      <div class="needs">${needs}</div>
+      <div class="row"><button class="btn ok" data-d="${i}" ${ok ? '' : 'disabled'}>سلّم</button>
+      ${ok ? '' : `<button class="btn" data-b="${i}">صقّور يجيبه (${ar(miss)} ${ICON.coin.replace('<svg', '<svg style="width:18px;height:18px;vertical-align:-4px"')})</button>`}
+      <span class="reward">${ICON.coin.replace('<svg', '<svg style="width:20px;height:20px"')}${ar(o.coins)}</span></div></div>`;
+  }).join('');
+  $('ordList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { closeDrawer(); deliver(+b.dataset.d); });
+  $('ordList').querySelectorAll('[data-b]').forEach(b => b.onclick = () => buyMissing(+b.dataset.b));
+  $('ordList').querySelectorAll('.need.short').forEach(b => b.onclick = () => { closeDrawer(); launchFor(b.dataset.k); });
+  const Q = S.quest;
+  $('quest').innerHTML = `مهمة اليوم ${Q.done ? '✓' : '(مكافأة نجوم)'}<div class="q"><span class="${Q.plant >= 3 ? 'done' : ''}">ازرع ${ar(Math.min(Q.plant, 3))}/٣</span><span class="${Q.deliver >= 2 ? 'done' : ''}">سلّم ${ar(Math.min(Q.deliver, 2))}/٢</span><span class="${Q.answers >= 10 ? 'done' : ''}">جاوب ${ar(Math.min(Q.answers, 10))}/١٠</span></div>`;
+}
+function showOrder(i) { if (phone()) openDrawer(); const el = $('ordList').querySelector(`[data-i="${i}"]`); el && el.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); if (canFill(S.orders[i]) && !phone()) deliver(i); }
+const openDrawer = () => { document.body.classList.add('drawer'); $('orders').classList.add('open'); $('ordTab').setAttribute('aria-expanded', 'true'); };
+const closeDrawer = () => { document.body.classList.remove('drawer'); $('orders').classList.remove('open'); $('ordTab').setAttribute('aria-expanded', 'false'); };
+$('ordTab').onclick = () => { if (!phone()) return; $('orders').classList.contains('open') ? closeDrawer() : openDrawer(); };
+function bump(id) { const e = $(id); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
+let toastT = 0; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+$('hbSaq').onclick = () => { const n = nextGlow(); toast(n.text); if (n.at) focus(n.at.x, n.at.y); cheer('point'); say([{ t: n.text }]); };
+$('hbParent').onclick = () => openParent({ S, QE, MODE_NAMES, save, refresh: refreshAll, grades: GRADES, REGISTRY, reset: () => { localStorage.removeItem(KEY); location.reload(); } });
+
+// grade selector
+$('grade').innerHTML = GRADES.map(([k, n]) => `<option value="${k}" ${k === S.grade ? 'selected' : ''}>${n}</option>`).join('');
+$('grade').onchange = e => { S.grade = e.target.value; try { const s = JSON.parse(localStorage.getItem('nx_sel')) || {}; s.grade = S.grade; localStorage.setItem('nx_sel', JSON.stringify(s)); } catch (x) {} toast('غيّرت الصف — الأسئلة الجاية من منهج ' + GRADES.find(g => g[0] === S.grade)[1]); save(); };
+
+// ---------- boot ----------
+(async function boot() {
+  await Promise.all([loadGens(), A.loadAssets()]);
+  syncPlots();
+  for (let i = 0; i < 3; i++) if (S.orders[i] === undefined || S.orders[i] === null) S.orders[i] = newOrder();
+  questCheck(); resize(); refreshAll(); save();
+  addEventListener('resize', () => { resize(); if (!$('prompt').hidden && promptAPI) placePrompt(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });
+  requestAnimationFrame(frame);
+  if (phone()) { updateCam(1); const n = nextGlow(); const fb = fieldBox(); focus(n.at ? n.at.x : fb.cx, n.at ? n.at.y : fb.cy); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+  window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI };   // for automated layout checks
+})();
