@@ -1,0 +1,138 @@
+/* درس ومرح — ثيم «عالم الجزر» (يتحمّل من theme.js على كل الألعاب والصفحات) */
+html.dmt{
+  --w-sand:#FFF4E2;--w-card:#FFFBF3;--w-card2:#FFF1DA;--w-line:#EEDDC2;--w-line2:#E0C9A6;
+  --w-ink:#2A1708;--w-ink2:#5A3F26;--w-ink3:#8A6C4D;
+  --w-sun:#FFC93C;--w-sun2:#FFB020;--w-sunD:#C98A12;--w-clay:#C8632F;--w-clayD:#8E3F17;
+  --w-teal:#0E8C8C;--w-tealD:#076262;--w-ok:#22B573;--w-okD:#14804F;--w-err:#E5484D;--w-errD:#A3262A;
+  --w-night:#2E1A0C;--w-sh:0 6px 0 #D9B88C,0 14px 28px -10px rgba(60,32,10,.45);
+  --w-disp:'Lalezar','Baloo Bhaijaan 2',Tajawal,sans-serif;--w-font:'Tajawal','Baloo Bhaijaan 2',system-ui,sans-serif;
+}
+
+/* ============ الألعاب ============ */
+html.dmt-game body{
+  background-color:#3A2210!important;
+  background-image:linear-gradient(180deg,rgba(40,20,6,.30),rgba(40,20,6,.62)),var(--dmt-bg)!important;
+  background-size:cover!important;background-position:center!important;background-attachment:fixed!important;
+}
+/* العناوين بخط العالم */
+html.dmt-game :is(h1,h2,.logo,.title,.ttl,.big-title,.gtitle){font-family:var(--w-disp)!important;font-weight:400!important;letter-spacing:0!important}
+html.dmt-game .logo{color:var(--w-clay)!important;text-shadow:0 3px 0 #FFE2A8,0 6px 0 rgba(142,63,23,.35)!important;-webkit-text-stroke:0!important}
+
+/* اللوحات والشاشات */
+html.dmt-game :is(.panel,.modal,.dialog,.sheet,.box.start,.start-card,.end-card){
+  background:linear-gradient(180deg,var(--w-card),var(--w-card2))!important;color:var(--w-ink)!important;
+  border:3px solid var(--w-line2)!important;box-shadow:var(--w-sh)!important;border-radius:28px!important;box-sizing:border-box!important;max-width:100%
+}
+html.dmt-game .screen{background:radial-gradient(ellipse at 50% 40%,rgba(255,201,60,.18),transparent 60%),linear-gradient(180deg,rgba(46,26,12,.35),rgba(46,26,12,.6))!important;backdrop-filter:blur(2px)}
+html.dmt-game :is(.sub,.help,.hint){color:var(--w-ink2)!important}
+
+/* الأزرار */
+html.dmt-game :is(.go,.btn-go,.start-btn,#goBtn,#startBtn,#againBtn,#resumeBtn,.primary){
+  background:linear-gradient(180deg,#FFD866,var(--w-sun2))!important;color:#4A2300!important;
+  box-shadow:0 6px 0 var(--w-sunD),0 12px 22px -8px rgba(150,90,0,.6)!important;border:0!important;
+  font-family:var(--w-disp)!important;font-weight:400!important;text-shadow:0 1px 0 rgba(255,255,255,.5)
+}
+html.dmt-game :is(.go,.btn-go,.start-btn,#goBtn,#startBtn,#againBtn,#resumeBtn,.primary):active{transform:translateY(4px);box-shadow:0 2px 0 var(--w-sunD)!important}
+html.dmt-game :is(.ghost,.secondary,#menuBtn,#homeBtn){background:#F4E3C7!important;color:var(--w-ink)!important;box-shadow:0 4px 0 var(--w-line2)!important;border:0!important}
+html.dmt-game .chip{background:#F6E8CF;color:var(--w-ink);box-shadow:0 4px 0 var(--w-line2)}
+html.dmt-game .chip.on{background:var(--w-sun)!important;box-shadow:0 4px 0 var(--w-sunD)!important}
+html.dmt-game .switch.on{background:var(--w-teal)!important}
+
+/* مختار الصف (picker.js) */
+html.dmt-game #picker :is(button,select){font-family:var(--w-font)}
+
+/* ============ صقّور المرافق ============ */
+.dmt-saq{position:fixed;left:max(6px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));width:clamp(62px,9vw,112px);z-index:2147483000;border:0;background:none;padding:0;margin:0;cursor:pointer;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45));transform-origin:50% 100%;animation:dmtB 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+.dmt-saq img{width:100%;display:block;pointer-events:none}
+.dmt-saq.j{animation:dmtJ .75s cubic-bezier(.34,1.56,.64,1)}
+.dmt-saq.d{animation:dmtD .9s ease}
+.dmt-saq.hide{display:none}
+@keyframes dmtB{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px) scale(1.01,.99)}}
+@keyframes dmtJ{0%{transform:none}25%{transform:translateY(6px) scale(1.08,.9)}60%{transform:translateY(-50px) scale(.95,1.06) rotate(-4deg)}100%{transform:none}}
+@keyframes dmtD{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg) translateY(4px)}60%{transform:rotate(6deg) translateY(4px)}}
+.dmt-bub{box-sizing:border-box;position:fixed;left:calc(max(6px,env(safe-area-inset-left)) + clamp(62px,9vw,112px) + 6px);bottom:calc(max(6px,env(safe-area-inset-bottom)) + clamp(48px,7.5vw,92px));z-index:2147483001;background:#FFFBF3;color:#2A1708;font:800 15px/1.45 Tajawal,system-ui,sans-serif;padding:8px 13px;border-radius:16px 16px 16px 4px;border:2px solid #E0C9A6;box-shadow:0 6px 16px rgba(0,0,0,.35);opacity:0;transform:translateY(6px) scale(.96);transform-origin:0 100%;transition:opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1);pointer-events:none;direction:rtl;text-align:right;max-width:min(calc(100vw - 96px),280px)}
+.dmt-bub.on{opacity:1;transform:none;pointer-events:auto}
+.dmt-bub a,.dmt-bub button{display:inline-block;margin:6px 0 0 6px;padding:6px 10px;border-radius:10px;border:0;background:#FFC93C;color:#4A2300;font:800 14px Tajawal,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.dmt-bub button{background:#EBD9BD}
+.dmt-spark{position:fixed;width:9px;height:9px;border-radius:3px;z-index:2147483002;pointer-events:none;animation:dmtS .85s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes dmtS{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.4);opacity:0}}
+@media (max-width:560px){.dmt-saq{width:58px}.dmt-bub{left:70px;bottom:52px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.dmt-saq,.dmt-saq.j,.dmt-saq.d{animation:none!important}}
+
+/* ============ صفحات الموقع (الرئيسية، الألعاب، المسار) ============ */
+html.dmt-page body{background:var(--w-sand)}
+html.dmt-page :is(h1,h2,.disp){font-family:var(--w-disp)}
+html.dmt-page .nav{background:rgba(255,244,226,.9)!important;border-color:var(--w-line)!important}
+html.dmt-page .nav.dark{background:rgba(46,26,12,.74)!important;border-color:rgba(255,220,160,.14)!important}
+html.dmt-page .nav nav a:hover{background:rgba(255,201,60,.22)!important}
+html.dmt-page .foot{background:linear-gradient(180deg,#3A2210,#2E1A0C)!important}
+html.dmt-page .gcard{background:var(--w-card)!important;border:2px solid var(--w-line)!important;box-shadow:0 6px 0 #E6CFA8,0 18px 30px -18px rgba(60,32,10,.5)!important}
+html.dmt-page .gcard h3{font-family:var(--w-disp)!important}
+html.dmt-page .gart::after{background:linear-gradient(transparent,rgba(60,32,10,.28))!important}
+html.dmt-page .eyebrow{background:#FCE7C2!important;color:var(--w-clayD)!important}
+html.dmt-page .chip{background:#F6E6CB!important;color:var(--w-ink2)!important}
+
+/* الرئيسية */
+html.dmt-home .hero{background:linear-gradient(90deg,rgba(46,26,12,.10) 0%,rgba(46,26,12,.55) 55%,rgba(46,26,12,.78) 100%),var(--dmt-hero,url(/world/a/portal.webp)) center/cover no-repeat!important}
+html.dmt-home .hero::before{display:none}
+html.dmt-home .hero .eyebrow{background:rgba(255,201,60,.2)!important;color:#FFE08A!important}
+html.dmt-home .hero h1{text-shadow:0 4px 0 rgba(46,26,12,.55),0 10px 30px rgba(0,0,0,.4)}
+html.dmt-home .hero .hl{color:var(--w-sun)!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+html.dmt-home .hero .lead{text-shadow:0 2px 10px rgba(0,0,0,.6)}
+html.dmt-home .step-n{background:linear-gradient(135deg,var(--w-clay),#E58A3C)!important}
+html.dmt-home .stage.on{box-shadow:0 0 0 4px #FCE3B2!important}
+html.dmt-home .comp{background:linear-gradient(90deg,rgba(46,26,12,.92),rgba(46,26,12,.7)),url(/world/a/home-s.webp) center/cover!important}
+html.dmt-home .comp::after{background:radial-gradient(rgba(255,201,60,.35),transparent 70%)!important}
+html.dmt-home .nav nav#mainNav{background:rgba(46,26,12,.97)}
+html.dmt-home .mock .bars i{background:var(--w-teal)!important}
+/* ============ شريط الألعاب السفلي (nx-audio) ============ */
+html.dmt #nxBar{background:linear-gradient(180deg,rgba(255,248,236,.96),rgba(250,232,204,.96))!important;border-top:3px solid #E0C9A6!important;box-shadow:0 -8px 20px -10px rgba(60,32,10,.45)!important}
+html.dmt #nxBar #nxBuddy{display:none!important}
+html.dmt #nxBar :is(#nxMusicBtn,#nxReplay){background:#FFFBF3!important;color:#5A3F26!important;border:2px solid #E0C9A6!important;box-shadow:0 3px 0 #D9B88C!important}
+html.dmt body:has(#nxBar) .dmt-saq{bottom:calc(var(--nxbar,64px) + 4px + env(safe-area-inset-bottom,0px))}
+html.dmt body:has(#nxBar) .dmt-bub{bottom:calc(var(--nxbar,64px) + clamp(48px,7.5vw,92px) + env(safe-area-inset-bottom,0px))}
+@media (max-width:560px){html.dmt body:has(#nxBar) .dmt-bub{bottom:calc(var(--nxbar,64px) + 52px)}}
+
+html.dmt-game [data-dmt-f="f"]{color:#FFF6E4!important;text-shadow:0 2px 0 rgba(46,26,12,.85),0 0 14px rgba(20,10,2,.75)!important}
+html.dmt-game :is(h1,.logo,.title)[data-dmt-f="f"]{color:#FFC93C!important;text-shadow:0 3px 0 #8E3F17,0 6px 0 rgba(60,25,5,.5),0 0 22px rgba(20,10,2,.6)!important}
+
+/* رؤوس الصفحات (المسار، الألعاب، ولي الأمر) بصورة الديرة */
+html.dmt :is(.ph,.hello),html.dmt-games .top{background:linear-gradient(270deg,rgba(46,26,12,.82) 0%,rgba(46,26,12,.5) 55%,rgba(46,26,12,.15) 100%),url(/world/a/home-s.webp) center 40%/cover no-repeat!important;color:#FFF6E4!important}
+html.dmt :is(.ph,.hello) :is(h1,h2){color:#FFC93C!important;text-shadow:0 3px 0 rgba(46,26,12,.6)}
+html.dmt-games .top :is(h1,h2){color:#FFC93C!important;text-shadow:0 3px 0 rgba(46,26,12,.6)}
+html.dmt .step-n{background:linear-gradient(135deg,#C8632F,#E58A3C)!important}
+html.dmt-account body{background:linear-gradient(180deg,rgba(255,244,226,.55),#FFF4E2 420px),url(/world/a/portal-s.webp) top center/100% auto no-repeat,#FFF4E2!important}
+html.dmt-town body{background:linear-gradient(180deg,rgba(255,244,226,.6),rgba(255,244,226,.92) 380px),url(/world/a/home-s.webp) top center/cover fixed,#FFF4E2!important}
+
+img.dmt-cover{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.9,.3,1.2)}
+@media (hover:hover){.gcard:hover img.dmt-cover{transform:scale(1.06)}}
+
+/* ============ لمسات لكل لعبة ============ */
+html.dmt-quiz :is(#start,.start,#home) :is(p,.sub,small){color:#FFF1D6!important;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+html.dmt-quiz :is(h1,.title){color:#FFC93C!important;text-shadow:0 4px 0 #8E3F17,0 8px 20px rgba(0,0,0,.5)!important}
+html.dmt-runner .dmt-saq,html.dmt-runner .dmt-bub{display:none!important}
+/* مغامرة الصقر: ساحة المعركة في الواحة، وصقّور هو البطل */
+html:is(.dmt-falcon,.dmt-falcon-en) #arena{background:linear-gradient(180deg,rgba(255,236,200,.05),rgba(60,30,8,.12)),url(/world/a/oasis.webp) center 68%/cover no-repeat!important}
+html:is(.dmt-falcon,.dmt-falcon-en) #arena .ground{background:linear-gradient(180deg,rgba(233,184,110,.0),rgba(200,134,47,.35))!important;box-shadow:none!important}
+html:is(.dmt-falcon,.dmt-falcon-en) body:has(#battle.on) :is(.dmt-saq,.dmt-bub){display:none!important}
+/* مكينة الجمل: مستويات بألوان العالم */
+html.dmt-puzzle .lv.lock{background:#7A5232!important;box-shadow:0 7px 0 #4A2F18!important;color:#F6E3C4!important}
+html.dmt-puzzle .lv:not(.lock):not(.c){background:linear-gradient(#FFD866,#F5A524)!important;box-shadow:0 7px 0 #C98A12!important;color:#4A2300!important}
+html.dmt-game{background:#3A2210!important}
+html.dmt-game body{min-height:100vh;min-height:100dvh}
+/* المختبر */
+html.dmt-lab body > header{background:linear-gradient(270deg,rgba(46,26,12,.85),rgba(46,26,12,.45)),url(/world/a/cover_lab.webp) center 35%/cover!important;border-bottom:3px solid #E0C9A6}
+/* البرج: سماء الجزر الطايرة */
+html.dmt-tower #scene{background:url(/world/a/sky-s.webp) center 30%/cover no-repeat!important;border:3px solid #E0C9A6!important}
+html.dmt-tower #scene > :is(.sun,.cloud,.city){display:none!important}
+html.dmt-tower #scene .ground{background:linear-gradient(180deg,#E9B86E,#C8862F)!important}
+/* الكنز: بحر فيروزي */
+html.dmt-treasure :is(.sea,.map,#map){border:3px solid #E0C9A6}
+/* جمّول: واحة عالم الجزر بدل الرسمة المسطّحة */
+html.dmt-camel body{background-image:linear-gradient(180deg,rgba(40,20,6,.15),rgba(40,20,6,.35)),url(/world/a/oasis.webp)!important}
+html.dmt-camel .scene{background:url(/world/a/oasis.webp) center 62%/cover no-repeat!important}
+html.dmt-camel .scene > *{display:none!important}
+@media (max-width:760px){html.dmt-camel .scene{background-image:url(/world/a/oasis-s.webp)!important}}
+
+.dmt-world-cta{display:inline-flex!important;align-items:center;gap:10px}
+.dmt-world-cta img{width:40px;height:40px;margin:-8px 0 -8px -4px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}

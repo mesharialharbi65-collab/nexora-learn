@@ -2,10 +2,19 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#5ec2ff">
-<title>فقّع البالونات | Nexora Learn</title>
-<meta name="claude:search" content="Arabic kids math game: balloons with numbers float up over a Saudi desert town, and the child pops the balloon holding the right answer before time runs out. Streaks make the Gulf-style drum music more exciting. Similar to classic balloon-pop learning games.">
+<title>فقّع البالونات | درس ومرح</title>
+<meta name="description" content="فقّع البالونة اللي فيها الجواب قبل لا يخلص الوقت.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="فقّع البالونات | درس ومرح">
+<meta property="og:description" content="فقّع البالونة اللي فيها الجواب قبل لا يخلص الوقت.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
   :root{--ink:#1d2340;--card:#fff;--green:#2fbf71;--red:#ff5d5d;--gold:#ffc83d;--blue:#3a86ff;--shadow:0 6px 0 rgba(0,0,0,.16)}
@@ -21,7 +30,7 @@
   .q.show{transform:scale(1)}
   .q small{display:block;font-size:14px;opacity:.55;margin-bottom:-6px;text-align:center}
   .streak{font-size:18px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);height:24px}
-  .toast{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(0);z-index:7;background:var(--card);border-radius:22px;padding:10px 24px;font-size:clamp(24px,7vw,36px);font-weight:800;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none;white-space:nowrap}
+  .toast{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(0);z-index:7;background:var(--card);border-radius:22px;padding:10px 24px;font-size:clamp(24px,7vw,36px);font-weight:800;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.6,.5,1);pointer-events:none;white-space:normal;max-width:92vw;text-align:center}
   .toast.show{transform:translate(-50%,-50%) scale(1)} .toast.good{color:var(--green)} .toast.bad{color:var(--red)}
   .btn-round{position:fixed;z-index:6;top:calc(env(safe-area-inset-top) + 54px);width:42px;height:42px;border-radius:12px;border:0;background:var(--card);box-shadow:var(--shadow);font-size:18px;font-weight:800;display:none;cursor:pointer}
   #pauseBtn{left:12px} #muteBtn{right:12px}
@@ -42,6 +51,8 @@
   .stars{font-size:46px;letter-spacing:4px}
   .big{font-size:22px;font-weight:800}
 </style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -89,10 +100,10 @@
 </div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=9';
-import { playQuestion, fmt } from '../shared/curriculum.js?v=9';
-import { mountPicker } from '../shared/picker.js?v=9';
-import * as V from '../shared/voice.js?v=9';
+import * as A from '../shared/nx-audio.js?v=25';
+import { playQuestion, fmt } from '../shared/curriculum.js?v=21';
+import { mountPicker } from '../shared/picker.js?v=25';
+import * as V from '../shared/voice.js?v=25';
 const vq = q => q.vq;
 // text answers (any subject): split into lines that fit a width
 function fitLines(ctx, text, maxW, size, weight, maxLines = 3){
@@ -151,52 +162,58 @@ function buildScenery(){
   for (let i=0;i<=W;i+=20) x.lineTo(i, base - Math.sin(i/140+1)*12); x.lineTo(W,H); x.lineTo(0,H); x.fill();
   scenery = c;
 }
-const clouds = Array.from({length:5}, (_,i) => ({x:Math.random(), y:.08+Math.random()*.25, s:.6+Math.random()*.6, v:.004+Math.random()*.006}));
+// سماء عالم الجزر بدل الرسمة القديمة
+const SKY = new Image(); SKY.src = '/world/a/' + (innerWidth < 760 ? 'sky-s' : 'sky') + '.webp';
+const clouds = Array.from({length:3}, (_,i) => ({x:Math.random(), y:.08+Math.random()*.25, s:.6+Math.random()*.6, v:.004+Math.random()*.006}));
 
 // ---------------- Balloons ----------------
-const COLORS = ['#ff5d8f','#3a86ff','#2fbf71','#ffb703','#9b5de5','#ff7b54','#00bbf9'];
+const COLORS = ['#E8505B','#0E8C8C','#22B573','#F5A524','#7A4FD0','#E0702E','#1FA5C9'];
 let balloons = [], parts = [];
 function laneCount(){ return W < 430 ? 4 : Math.max(4, Math.min(6, Math.floor(W/120))); }
 function radius(){ return Math.max(34, Math.min(W/laneCount()*0.45, H*0.08)); }
 function spawn(value, opts={}){
   const n = laneCount(), lw = W/n, r = radius() * (opts.gold ? 0.9 : 1);
-  // pick the lane whose newest balloon is highest up (most room below)
-  let best = 0, bestY = -Infinity;
-  for (let i=0;i<n;i++){
-    const inLane = balloons.filter(b => !b.dead && b.lane === i);
-    const lowest = inLane.length ? Math.max(...inLane.map(b => b.y)) : -Infinity;
-    const room = -lowest + Math.random()*20;
-    if (room > bestY){ bestY = room; best = i; }
-  }
-  const inLane = balloons.filter(b => !b.dead && b.lane === best);
-  const lowest = inLane.length ? Math.max(...inLane.map(b => b.y)) : -Infinity;
-  const y = Math.max(H + r*1.2, lowest + r*3.2);
-  const speedBase = [26, 33, 40][S.lv-1] * (H/800);
+  // lanes with the most room below; ties broken at random so the answer moves around
+  const lowestIn = i => { const L = balloons.filter(b => !b.dead && b.lane === i); return L.length ? Math.max(...L.map(b => b.y)) : -1e9; };
+  const lows = Array.from({length:n}, (_, i) => lowestIn(i));
+  const minLow = Math.min(...lows);
+  const free = lows.map((v, i) => [v, i]).filter(([v]) => v <= minLow + r*1.5).map(([, i]) => i);
+  const best = free[rnd(0, free.length-1)];
+  const y = Math.max(H + r*1.2, lows[best] + r*3.2) + Math.random()*r*1.2;
+  const speedBase = [20, 25, 30][S.lv-1] * (H/800);
   balloons.push({ x: lw*(best+0.5) + (Math.random()-0.5)*lw*0.15, y, r, lane: best, value,
     color: opts.gold ? '#ffd23f' : COLORS[rnd(0,COLORS.length-1)],
-    gold: !!opts.gold, vy: speedBase*(0.9+Math.random()*0.25)*(1+Math.min(S.streak,8)*0.03), sway: Math.random()*6, wobble:0, shrink:1, dead:false });
+    gold: !!opts.gold, vy: speedBase*(0.9+Math.random()*0.25)*(1+Math.min(S.streak,8)*0.02), sway: Math.random()*6, wobble:0, shrink:1, dead:false });
 }
 function fillBalloons(){
   if (!S.q) return;
   const want = laneCount();
   const live = balloons.filter(b => !b.dead && !b.fading);
   const hasCorrect = live.some(b => b.value === S.q.ans && !b.gold && b.y > H*0.3);
-  if (!hasCorrect) spawn(S.q.ans);
-  while (balloons.filter(b=>!b.dead && !b.fading && b.y > H*0.25).length < want){
+  const need = Math.max(0, want - balloons.filter(b=>!b.dead && !b.fading && b.y > H*0.25).length);
+  const batch = [], onField = new Set(live.map(b => String(b.value)));
+  for (let k = 0; k < need; k++){
     const pool = S.q.options.filter(v => v !== S.q.ans);
     let v = pool.length ? pool[rnd(0,pool.length-1)] : S.q.ans + rnd(1,5);
     if (typeof S.q.ans === 'number'){
       if (Math.random() < 0.25) v = S.q.ans + [ -3,-2,2,3,10 ][rnd(0,4)];
       if (v < 0 || v === S.q.ans) v = S.q.ans + rnd(1,4);
     }
-    spawn(v, {gold: Math.random() < 0.06 && S.t < ROUND-5});
+    // ما نكرر نفس الرقم على الساحة، ولا نحط رقم الجواب الصح كمشتّت
+    let guard = 0; while ((onField.has(String(v)) || String(v) === String(S.q.ans)) && guard++ < 20){ v = pool.length ? pool[rnd(0,pool.length-1)] : S.q.ans + rnd(1,9); if (typeof S.q.ans === 'number' && (v < 0 || v === S.q.ans)) v = S.q.ans + rnd(1, 9); }
+    if (onField.has(String(v)) || String(v) === String(S.q.ans)) continue;
+    onField.add(String(v));
+    batch.push({v, gold: Math.random() < 0.06 && S.t < ROUND-5});
   }
+  // the right answer goes in at a random place in the batch (not always first, not always the same lane)
+  if (!hasCorrect){ if (batch.length) batch.splice(rnd(0, batch.length), 0, {v:S.q.ans}); else batch.push({v:S.q.ans}); }
+  for (const b of batch) spawn(b.v, {gold: b.gold});
 }
 function drawBalloon(b, time){
   const r = b.r * b.shrink, sw = Math.sin(time*1.6 + b.sway) * 6 + (b.wobble ? Math.sin(time*40)*b.wobble : 0);
   const x = b.x + sw, y = b.y;
   // string
-  g.strokeStyle = 'rgba(40,40,60,.55)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + r*1.12);
+  g.strokeStyle = 'rgba(90,50,20,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + r*1.12);
   g.bezierCurveTo(x - 8, y + r*1.5, x + 8, y + r*1.9, x - 2, y + r*2.3); g.stroke();
   // body
   const gr = g.createRadialGradient(x - r*.35, y - r*.4, r*.1, x, y, r*1.15);
@@ -229,7 +246,7 @@ function nextQuestion(){
   $('qtext').textContent = S.q.text; $('qtext').style.fontSize = S.q.text.length > 34 ? 'clamp(15px,4vw,20px)' : S.q.text.length > 12 ? 'clamp(18px,5vw,28px)' : '';
   $('qlbl').textContent = S.q.op === 'count' ? 'دوّر على الرقم وفقّعه' : S.q.op === 'text' ? 'فقّع البالونة اللي فيها الجواب' : 'فقّع الجواب الصح';
   $('q').classList.add('show');
-  balloons.forEach(b => { if (!b.dead){ b.vy *= 2.2; b.fading = true; } });  // old balloons fly away fast
+  balloons.forEach(b => { if (!b.dead && !b.gold){ b.dead = true; burst(b.x, b.y, b.color, 8); } });  // نفرّغ الساحة: ما تبقى أرقام السؤال اللي قبل
   fillBalloons();
   balloons.forEach(b => { if (!b.fading && b.y > H) b.y = H*0.62 + (b.y - H)*0.5; });
   V.readQ(vq(S.q));
@@ -259,7 +276,7 @@ function hit(b){
     A.sfxFail(); S.streak = 0; S.wrongTries++; A.setIntensity(1);
     toast('جرّب مرة ثانية 💪', 'bad', 800);
     if (S.wrongTries === 1) A.speak(['tryagain'], 'جرّب مرة ثانية');
-    if (S.wrongTries >= 2) balloons.forEach(x => { if (x.value === S.q.ans) x.hint = true; });
+    if (S.wrongTries >= 2){ balloons.forEach(x => { if (x.value === S.q.ans) x.hint = true; }); const ex = S.q.ex || S.q.e; if (ex) setTimeout(() => toast('💡 ' + ex, 'bad', 3200), 820); }
   }
   hud();
 }
@@ -271,7 +288,7 @@ function toast(t, cls, ms){ const e = $('toast'); e.className = 'toast '+cls; e.
 
 function start(){
   A.unlock();
-  Object.assign(S, {running:true, paused:false, t:ROUND, score:0, correct:0, total:0, streak:0, best:0});
+  Object.assign(S, {running:true, paused:false, t:ROUND, score:0, correct:0, total:0, streak:0, best:0, dmT0:Date.now()});
   balloons = []; parts = [];
   ['start','end','pause'].forEach(id => $(id).classList.add('hidden'));
   $('pauseBtn').style.display = $('muteBtn').style.display = 'block';
@@ -282,6 +299,7 @@ function start(){
 function end(){
   S.running = false; A.stopMusic(); A.stopVoice();
   $('pauseBtn').style.display = $('muteBtn').style.display = 'none'; $('q').classList.remove('show');
+  if (S.total) window.dmReport && window.dmReport({game:'balloons', total:S.total, correct:S.correct, startedAt:S.dmT0});
   const acc = S.total ? S.correct / S.total : 0;
   const s = S.correct >= 12 && acc > .7 ? 3 : S.correct >= 7 ? 2 : S.correct >= 3 ? 1 : 0;
   $('endTitle').textContent = s >= 2 ? 'خرافي! 🎉' : 'خلص الوقت! ⏰';
@@ -319,7 +337,7 @@ $('muteBtn').onclick = () => { A.setMuted(!A.isMuted()); $('muteBtn').textConten
 let last = performance.now(), lastTick = 0;
 function loop(now){
   const dt = Math.min((now - last)/1000, .05); last = now; const time = now/1000;
-  g.drawImage(scenery, 0, 0, W, H);
+  if (SKY.complete && SKY.naturalWidth){ const k = Math.max(W / SKY.naturalWidth, H / SKY.naturalHeight), sw = SKY.naturalWidth * k, sh = SKY.naturalHeight * k; g.drawImage(SKY, (W - sw) / 2, (H - sh) / 2, sw, sh); g.fillStyle = 'rgba(255,214,150,.10)'; g.fillRect(0, 0, W, H); } else g.drawImage(scenery, 0, 0, W, H);
   for (const c of clouds){
     c.x += c.v*dt; if (c.x > 1.2) c.x = -.2;
     g.fillStyle = 'rgba(255,255,255,.85)'; const cx = c.x*W, cy = c.y*H, s = c.s*40;

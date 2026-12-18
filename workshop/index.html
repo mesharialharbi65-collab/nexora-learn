@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ورشة صقّور | درس ومرح</title>
+<meta name="description" content="ورشة رياضيات بالأدوات: قطّع الكسور وظلّلها، حط الأعداد على خط الأعداد، وابنِ الأعداد بالمكعبات.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="ورشة صقّور | درس ومرح">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/ds.css?v=21">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:linear-gradient(180deg,#F3EEFF,#FFF6E5);font-family:var(--dm-font);color:var(--dm-ink)}
+.view{display:none;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 12px) 14px 20px}
+.view.on{display:flex;flex-direction:column;align-items:center}
+.top{width:100%;max-width:760px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.top a{color:var(--dm-brand);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.menu{max-width:560px;width:100%;text-align:center}
+.menu h1{font:400 clamp(36px,9vw,54px)/1.1 var(--dm-display);color:var(--dm-brand);margin:6px 0}
+.lead{font-size:17px;line-height:1.7;color:var(--dm-ink-2);margin:0 0 14px}
+.panel{background:#fff;border-radius:26px;box-shadow:var(--dm-sh-2);padding:16px;display:flex;flex-direction:column;gap:14px;text-align:right}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tools button{border:2px solid var(--dm-line);background:#fff;border-radius:18px;padding:10px 6px;font:800 15px var(--dm-font);color:var(--dm-ink);cursor:pointer;min-height:84px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tools button.on{border-color:var(--dm-brand);background:var(--dm-brand-50);color:var(--dm-brand)}
+.tools button svg{width:46px;height:30px}
+.lbl{font-weight:800;margin-bottom:6px}
+.hud{width:100%;max-width:760px;display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.pill{background:#fff;border-radius:999px;padding:6px 14px;font-weight:800;box-shadow:var(--dm-sh-1)}
+.prog{width:100%;max-width:760px;margin-bottom:10px}
+.guide{width:100%;max-width:760px;display:flex;align-items:flex-end;gap:8px;margin-bottom:8px}
+.guide .m{width:84px;flex:none}
+.bubble{flex:1;background:#fff;border-radius:22px 22px 22px 6px;padding:12px 16px;box-shadow:var(--dm-sh-1);font-size:clamp(18px,4.6vw,24px);font-weight:800;line-height:1.5}
+.bubble small{display:block;font-size:14px;color:var(--dm-ink-3);font-weight:700}
+.bubble .num{color:var(--dm-brand);font-size:1.15em}
+.stage{width:100%;max-width:760px;background:#fff;border-radius:26px;box-shadow:var(--dm-sh-2);padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:14px;touch-action:manipulation}
+.ctrl{display:flex;align-items:center;gap:10px;font-weight:800;flex-wrap:wrap;justify-content:center}
+.step{width:52px;height:52px;border-radius:16px;border:0;background:var(--dm-brand);color:#fff;font:800 26px var(--dm-font);cursor:pointer;box-shadow:0 4px 0 var(--dm-brand-800)}
+.step:active{transform:translateY(3px);box-shadow:0 1px 0 var(--dm-brand-800)}
+.step:disabled{opacity:.35}
+.cnt{min-width:46px;text-align:center;font:800 28px var(--dm-font)}
+/* شريط الكسور */
+.fbar{display:flex;width:100%;max-width:620px;height:86px;border:4px solid #3A2418;border-radius:16px;overflow:hidden;direction:ltr}
+.fbar button{flex:1;border:0;border-inline-end:3px solid #3A2418;background:#FFF7EA;cursor:pointer;min-width:0;transition:background .12s}
+.fbar button:last-child{border-inline-end:0}
+.fbar button.on{background:linear-gradient(180deg,#14A3A1,#0E7C7B)}
+.fbar.show button.ans{background:repeating-linear-gradient(45deg,#3DD68C 0 10px,#2FBF71 10px 20px)}
+.fread{font:800 22px var(--dm-font);direction:ltr}
+/* خط الأعداد */
+.nl{width:100%;max-width:680px;touch-action:none;user-select:none}
+.nl svg{width:100%;height:auto;display:block;overflow:visible}
+/* المكعبات */
+.pv{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:10px;width:100%;max-width:680px;direction:rtl}
+.col{background:var(--dm-bg);border-radius:18px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.col h4{margin:0;font-size:16px}
+.col .blocks{flex:1;min-height:110px;width:100%;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:flex-end;direction:ltr}
+.cube{width:16px;height:16px;background:#FFC93C;border:2px solid #3A2418;border-radius:4px}
+.rod{width:14px;height:70px;background:repeating-linear-gradient(180deg,#3DD68C 0 8px,#2FBF71 8px 10px);border:2px solid #3A2418;border-radius:4px}
+.flat{width:30px;height:30px;background:repeating-linear-gradient(0deg,#4F7CCF 0 4px,#3A64B8 4px 5.6px),#4F7CCF;border:2px solid #3A2418;border-radius:6px}
+.regroup{font:800 14px var(--dm-font);border:2px dashed var(--dm-brand);background:#fff;color:var(--dm-brand);border-radius:12px;padding:6px 8px;cursor:pointer;min-height:44px}
+.check{width:100%;max-width:420px;min-height:58px;font-size:20px}
+.fb{min-height:1.6em;font-weight:800;font-size:18px;text-align:center}
+.fb.ok{color:var(--dm-ok)}.fb.bad{color:#C2410C}
+.end{max-width:520px;width:100%;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#m1{height:141px}#picker{min-height:298px}
+</style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
+</head>
+<body>
+<section class="view on" id="menu">
+  <div class="top"><a href="../games/">↩ كل الألعاب</a><span></span></div>
+  <div class="menu">
+    <div id="m1" style="width:130px;margin:0 auto"></div>
+    <h1>ورشة صقّور</h1>
+    <p class="lead">هنا ما نختار جواب جاهز — نبنيه بأيدينا! قطّع الكسور، وحط الأعداد على الخط، وابنِ الأعداد بالمكعبات.</p>
+    <div class="panel">
+      <div id="picker"></div>
+      <div><div class="lbl">الأداة</div>
+        <div class="tools" id="tools" role="radiogroup" aria-label="الأداة">
+          <button data-t="auto" class="on" role="radio" aria-checked="true"><svg viewBox="0 0 46 30"><circle cx="23" cy="15" r="12" fill="#FFC93C" stroke="#3A2418" stroke-width="2.5"/><path d="M17 15l4 4 8-8" stroke="#3A2418" stroke-width="3" fill="none" stroke-linecap="round"/></svg>حسب الدرس</button>
+          <button data-t="frac" role="radio" aria-checked="false"><svg viewBox="0 0 46 30"><rect x="2" y="7" width="42" height="16" rx="4" fill="#FFF7EA" stroke="#3A2418" stroke-width="2.5"/><rect x="2" y="7" width="31.5" height="16" rx="4" fill="#0E7C7B"/><path d="M12.5 7v16M23 7v16M33.5 7v16" stroke="#3A2418" stroke-width="2.5"/></svg>الكسور</button>
+          <button data-t="line" role="radio" aria-checked="false"><svg viewBox="0 0 46 30"><path d="M3 20h40" stroke="#3A2418" stroke-width="3"/><path d="M3 15v10M13 17v6M23 15v10M33 17v6M43 15v10" stroke="#3A2418" stroke-width="2.5"/><path d="M28 4l5 9 5-9z" fill="#E5484D"/></svg>خط الأعداد</button>
+          <button data-t="place" role="radio" aria-checked="false"><svg viewBox="0 0 46 30"><rect x="3" y="4" width="16" height="16" fill="#4F7CCF" stroke="#3A2418" stroke-width="2"/><rect x="24" y="4" width="5" height="22" fill="#3DD68C" stroke="#3A2418" stroke-width="2"/><rect x="34" y="20" width="6" height="6" fill="#FFC93C" stroke="#3A2418" stroke-width="2"/></svg>المكعبات</button>
+          <button data-t="mix" role="radio" aria-checked="false" style="grid-column:span 2"><svg viewBox="0 0 46 30"><path d="M6 22l10-14 10 14 10-14" stroke="#0E7C7B" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>خليط من الثلاث</button>
+        </div></div>
+      <button class="dm-btn ok lg" id="start" style="width:100%">افتح الورشة ▶</button>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="play">
+  <div class="hud"><span class="pill" id="count"></span><span class="pill" id="score">⭐ ٠</span></div>
+  <div class="prog dm-bar"><i id="bar" style="width:0%;--c:var(--dm-ok)"></i></div>
+  <div class="guide"><div class="m" id="gm"></div><div class="bubble" id="task" aria-live="polite"></div></div>
+  <div class="stage" id="stage"></div>
+</section>
+
+<section class="view" id="end">
+  <div class="end"><div id="em" style="width:160px;margin:20px auto 0"></div><h1 style="font:400 40px var(--dm-display);color:var(--dm-brand)">خلّصت الورشة!</h1><p class="lead" id="endTxt"></p>
+  <button class="dm-btn ok lg" id="again" style="width:100%">ورشة جديدة 🔁</button></div>
+</section>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js?v=25';
+import { getSel, unitTitles } from '../shared/curriculum.js?v=21';
+import { mountPicker } from '../shared/picker.js?v=25';
+import { falcon } from '../shared/mascot.js?v=21';
+const $ = id => document.getElementById(id), ar = A.ar;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const frac = (a, b) => `<span dir="ltr" style="unicode-bidi:isolate">${ar(a)}/${ar(b)}</span>`;
+const guide = p => $('gm').innerHTML = falcon({ pose: p, size: 84, static: reduce });
+$('m1').innerHTML = falcon({ pose: 'wave', size: 130, static: reduce });
+const PK = mountPicker($('picker'), { subjects: ['math'] });
+let TOOL = 'auto';
+$('tools').onclick = e => { const b = e.target.closest('button'); if (!b) return; TOOL = b.dataset.t; $('tools').querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); };
+const show = id => document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+
+// ---------- توليد المهام حسب الصف والدرس ----------
+const G = { tasks: [], i: 0, score: 0, correct: 0, tries: 0, t0: 0, items: [], mis: [], ms0: 0 };
+function gradeN(g){ return g === 'k1' ? 0 : g[0] === 'p' ? +g[1] : 6 + +g[1]; }
+function kinds(sel){
+  if (TOOL !== 'auto') return TOOL === 'mix' ? ['frac', 'line', 'place'] : [TOOL];
+  const n = gradeN(sel.grade); let t = '';
+  try{ if (sel.unit >= 0) t = unitTitles(sel.grade, 'math')[sel.unit] || ''; }catch(e){}
+  if (/كسر|كسور/.test(t)) return ['frac', 'line'];
+  if (/عشري/.test(t)) return ['line'];
+  if (/منزل|الأعداد|العدد/.test(t)) return ['place', 'line'];
+  if (n <= 2) return ['place', 'line'];
+  if (n <= 6) return ['frac', 'line', 'place'];
+  return ['frac', 'line'];
+}
+function makeTask(kind, g){
+  const n = gradeN(g);
+  if (kind === 'place'){
+    const max = n <= 1 ? 20 : n <= 2 ? 99 : 999, N = R(n <= 1 ? 5 : 11, max);
+    return { kind, N, cols: N >= 100 || max > 99 ? 3 : 2, q: `ابنِ العدد ${N}` };
+  }
+  if (kind === 'frac'){
+    const b = pick(n <= 3 ? [2, 3, 4] : n <= 4 ? [2, 3, 4, 5, 6, 8] : [3, 4, 5, 6, 8, 10, 12]), a = R(1, b - 1);
+    return { kind, a, b, q: `ظلّل ${a}/${b} من الشريط` };
+  }
+  // خط الأعداد
+  if (n <= 2){ const max = n <= 1 ? 10 : 20, v = R(1, max - 1); return { kind:'line', type:'int', min:0, max, step:1, v, q:`حط ${v} على خط الأعداد` }; }
+  if (n === 3 && Math.random() < .5){ const v = R(1, 9) * 10; return { kind:'line', type:'int', min:0, max:100, step:10, v, q:`حط ${v} على خط الأعداد` }; }
+  if (n >= 4 && Math.random() < .45){ const v = R(1, 9) / 10; return { kind:'line', type:'dec', min:0, max:1, step:.1, v, q:`حط ${v} على خط الأعداد` }; }
+  const b = pick(n <= 3 ? [2, 4] : [2, 3, 4, 5, 6, 8]), a = R(1, b - 1);
+  return { kind:'line', type:'frac', min:0, max:1, step:1 / b, b, a, v:a / b, q:`حط ${a}/${b} على خط الأعداد` };
+}
+function start(){
+  A.unlock(); const sel = PK.get(), ks = kinds(sel);
+  G.tasks = Array.from({ length: 8 }, (_, i) => makeTask(ks[i % ks.length], sel.grade));
+  Object.assign(G, { i: 0, score: 0, correct: 0, t0: Date.now(), items: [], mis: [] });
+  show('play'); A.startMusic({ calm: true }); next();
+}
+function hud(){ $('count').textContent = `المهمة ${ar(G.i + 1)} من ${ar(G.tasks.length)}`; $('score').textContent = `⭐ ${ar(G.score)}`; $('bar').style.width = (G.i / G.tasks.length * 100) + '%'; }
+function next(){
+  if (G.i >= G.tasks.length) return finish();
+  const t = G.tasks[G.i]; G.tries = 0; G.ms0 = Date.now(); hud(); guide('think');
+  ({ frac: drawFrac, line: drawLine, place: drawPlace })[t.kind](t);
+}
+const fb = (txt, ok) => { const e = $('fb'); e.textContent = txt; e.className = 'fb ' + (ok ? 'ok' : 'bad'); };
+function done(ok, explain){
+  const t = G.tasks[G.i];
+  if (ok){
+    const first = G.tries === 0; if (first) G.correct++; G.score += first ? 10 : 5;
+    G.items.push({ q: 'ورشة:' + t.q, ok: first, ms: Date.now() - G.ms0 });
+    if (!first) G.mis.push({ q: t.q, a: explain || '', e: explain || '' });
+    A.sfxSuccess(); guide('celebrate'); $('check').disabled = true;
+    setTimeout(() => { G.i++; next(); }, 1300);
+  } else {
+    G.tries++; A.sfxFail(); guide('sad');
+    if (G.tries >= 2){ G.items.push({ q: 'ورشة:' + t.q, ok: false, ms: Date.now() - G.ms0 }); G.mis.push({ q: t.q, a: explain, e: explain }); $('check').disabled = true; setTimeout(() => { G.i++; next(); }, 3200); }
+  }
+}
+const checkBtn = `<div class="fb" id="fb" aria-live="polite"></div><button class="dm-btn ok lg check" id="check">تحقّق ✓</button>`;
+
+// ---------- ١) شريط الكسور: قطّع ثم ظلّل ----------
+function drawFrac(t){
+  $('task').innerHTML = `<small>قطّع الشريط لأجزاء متساوية، وبعدين اضغط على الأجزاء عشان تظلّلها</small>ظلّل <span class="num">${frac(t.a, t.b)}</span> من الشريط`;
+  let parts = 2; const on = new Set();
+  $('stage').innerHTML = `<div class="ctrl"><span>قطّع إلى:</span><button class="step" id="minus" aria-label="أجزاء أقل">−</button><span class="cnt" id="pc"></span><button class="step" id="plus" aria-label="أجزاء أكثر">+</button><span>أجزاء</span></div>
+    <div class="fbar" id="fbar" role="group" aria-label="شريط الكسر"></div><div class="fread" id="fread"></div>${checkBtn}`;
+  const draw = () => {
+    $('pc').textContent = ar(parts); $('minus').disabled = parts <= 1; $('plus').disabled = parts >= 12;
+    $('fbar').innerHTML = Array.from({ length: parts }, (_, i) => `<button class="${on.has(i) ? 'on' : ''}" data-i="${i}" aria-pressed="${on.has(i)}" aria-label="الجزء ${ar(i + 1)}"></button>`).join('');
+    $('fbar').querySelectorAll('button').forEach(b => b.onclick = () => { const i = +b.dataset.i; on.has(i) ? on.delete(i) : on.add(i); A.sfxPop(); draw(); });
+    $('fread').innerHTML = `المظلّل: ${frac(on.size, parts)}`;
+  };
+  $('minus').onclick = () => { parts--; on.clear(); draw(); };
+  $('plus').onclick = () => { parts++; on.clear(); draw(); };
+  draw();
+  $('check').onclick = () => {
+    const ok = on.size * t.b === t.a * parts && on.size > 0;
+    if (ok){ fb(parts === t.b ? 'صح! 👏' : `صح! ${ar(on.size)}/${ar(parts)} كسر مكافئ لـ ${ar(t.a)}/${ar(t.b)} 🌟`, true); return done(true); }
+    const why = parts !== t.b && on.size * t.b !== t.a * parts
+      ? `المقام ${ar(t.b)} يعني نقطّع الشريط ${ar(t.b)} أجزاء متساوية، والبسط ${ar(t.a)} يعني نظلّل ${ar(t.a)} منها.`
+      : `عندك ${ar(parts)} أجزاء، نحتاج نظلّل ${ar(t.a)} بس.`;
+    fb(G.tries === 0 ? '🤔 ' + why : 'شوف الحل: ' + why, false);
+    if (G.tries >= 1){ parts = t.b; on.clear(); draw(); $('fbar').classList.add('show'); $('fbar').querySelectorAll('button').forEach((b, i) => { if (i < t.a) b.classList.add('ans'); }); }
+    done(false, why);
+  };
+}
+
+// ---------- ٢) خط الأعداد: اسحب المؤشر ----------
+function label(t, v){
+  if (t.type === 'frac'){ const k = Math.round(v * t.b); if (k === 0) return '٠'; if (k === t.b) return '١'; return ''; }
+  if (t.type === 'dec') return v === 0 ? '٠' : v === 1 ? '١' : '';
+  return ar(Math.round(v));
+}
+function drawLine(t){
+  const valTxt = t.type === 'frac' ? frac(t.a, t.b) : `<span dir="ltr">${ar(String(t.v).replace('.', '٫'))}</span>`;
+  $('task').innerHTML = `<small>اسحب العلامة الحمراء (أو اضغط على الخط) لين توصل للمكان الصح</small>حط <span class="num">${valTxt}</span> على خط الأعداد`;
+  const n = Math.round((t.max - t.min) / t.step), W = Math.max(320, Math.min(620, innerWidth - 56)), X0 = 30, X1 = W - 30, x = k => X0 + (X1 - X0) * k / n;
+  let k = 0; const every = n > 10 ? (t.max === 100 ? 1 : 5) : 1;
+  const ticks = Array.from({ length: n + 1 }, (_, i) => { const v = t.min + i * t.step, big = i === 0 || i === n || i % every === 0;
+    return `<line x1="${x(i)}" x2="${x(i)}" y1="${big ? 70 : 76}" y2="${big ? 102 : 96}" stroke="#3A2418" stroke-width="${big ? 4 : 3}" stroke-linecap="round"/>${big || t.type === 'int' ? `<text x="${x(i)}" y="130" text-anchor="middle" font-size="22" font-weight="800" fill="#3A2418" font-family="Tajawal">${label(t, v)}</text>` : ''}`; }).join('');
+  $('stage').innerHTML = `<div class="nl" id="nl"><svg viewBox="0 0 ${W} 150" role="slider" aria-label="خط الأعداد" tabindex="0" id="nls">
+    <line x1="${X0 - 10}" x2="${X1 + 10}" y1="86" y2="86" stroke="#3A2418" stroke-width="5" stroke-linecap="round"/>${ticks}
+    <g id="ans" style="display:none"><circle cx="0" cy="86" r="12" fill="#3DD68C" stroke="#3A2418" stroke-width="3"/></g>
+    <g id="mk" style="cursor:grab"><path d="M-16 20 h32 v22 l-16 20 l-16 -20z" fill="#E5484D" stroke="#3A2418" stroke-width="3" stroke-linejoin="round"/><circle cx="0" cy="86" r="9" fill="#E5484D" stroke="#3A2418" stroke-width="3"/></g>
+  </svg></div><div class="fread" id="fread"></div>${checkBtn}`;
+  const svg = $('nls'), mk = $('mk');
+  const readout = () => { const v = t.min + k * t.step; $('fread').innerHTML = 'العلامة عند: ' + (t.type === 'frac' ? frac(k, t.b) : `<span dir="ltr">${ar(String(Math.round(v * 100) / 100).replace('.', '٫'))}</span>`); };
+  const place = kk => { k = Math.max(0, Math.min(n, kk)); mk.setAttribute('transform', `translate(${x(k)} 0)`); svg.setAttribute('aria-valuenow', k); readout(); };
+  const toK = ev => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W; return Math.round((px - X0) / (X1 - X0) * n); };
+  let drag = false;
+  svg.addEventListener('pointerdown', e => { drag = true; svg.setPointerCapture(e.pointerId); place(toK(e)); A.sfxPop(); });
+  svg.addEventListener('pointermove', e => { if (drag) place(toK(e)); });
+  svg.addEventListener('pointerup', () => drag = false);
+  svg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') place(k - 1); if (e.key === 'ArrowRight') place(k + 1); });
+  place(0);
+  const target = Math.round((t.v - t.min) / t.step);
+  $('check').onclick = () => {
+    if (k === target){ fb('بالضبط! 🎯', true); return done(true); }
+    const why = t.type === 'frac' ? `الخط من ٠ إلى ١ مقسوم ${ar(t.b)} أجزاء متساوية، و${ar(t.a)}/${ar(t.b)} تعني نعدّ ${ar(t.a)} أجزاء من الصفر.`
+      : t.type === 'dec' ? `كل علامة = ٠٫١، و${ar(String(t.v).replace('.', '٫'))} يعني نعدّ ${ar(Math.round(t.v * 10))} علامات من الصفر.`
+      : `${k > target ? 'رجّع شوي' : 'كمّل شوي'} — عدّ العلامات من الصفر${t.step > 1 ? ` (كل علامة = ${ar(t.step)})` : ''}.`;
+    fb((G.tries === 0 ? '🤔 ' : 'شوف المكان الصح: ') + why, false);
+    if (G.tries >= 1){ const a = $('ans'); a.style.display = ''; a.setAttribute('transform', `translate(${x(target)} 0)`); }
+    done(false, why);
+  };
+}
+
+// ---------- ٣) المكعبات: ابنِ العدد ----------
+function drawPlace(t){
+  $('task').innerHTML = `<small>زِد وأنقص المكعبات في كل منزلة لين يصير المجموع هو العدد</small>ابنِ العدد <span class="num">${ar(t.N)}</span>`;
+  const C = t.cols === 3 ? [['h', 'مئات', 100], ['t', 'عشرات', 10], ['o', 'آحاد', 1]] : [['t', 'عشرات', 10], ['o', 'آحاد', 1]];
+  const v = { h: 0, t: 0, o: 0 };
+  $('stage').innerHTML = `<div class="pv" style="--cols:${C.length}">${C.map(([id, name]) => `<div class="col"><h4>${name}</h4><div class="blocks" id="b${id}"></div><div class="ctrl"><button class="step" data-c="${id}" data-d="-1" aria-label="أنقص ${name}">−</button><span class="cnt" id="c${id}">٠</span><button class="step" data-c="${id}" data-d="1" aria-label="زد ${name}">+</button></div><div id="rg${id}"></div></div>`).join('')}</div>${checkBtn}`;
+  const shape = { h: '<i class="flat"></i>', t: '<i class="rod"></i>', o: '<i class="cube"></i>' };
+  const draw = () => C.forEach(([id]) => {
+    $('b' + id).innerHTML = shape[id].repeat(v[id]); $('c' + id).textContent = ar(v[id]);
+    const up = id === 'o' ? 't' : id === 't' ? 'h' : null;
+    $('rg' + id).innerHTML = v[id] >= 10 && up && C.some(c => c[0] === up) ? `<button class="regroup" data-rg="${id}">بدّل ١٠ ${id === 'o' ? 'آحاد بعشرة' : 'عشرات بمئة'}</button>` : '';
+    const rb = $('rg' + id).querySelector('button'); if (rb) rb.onclick = () => { v[id] -= 10; v[up] += 1; A.sfxCoin && A.sfxCoin(); draw(); };
+  });
+  $('stage').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const id = b.dataset.c; v[id] = Math.max(0, Math.min(19, v[id] + +b.dataset.d)); A.sfxPop(); draw(); });
+  draw();
+  $('check').onclick = () => {
+    const total = v.h * 100 + v.t * 10 + v.o;
+    const h = Math.floor(t.N / 100), tt = Math.floor(t.N / 10) % 10, o = t.N % 10;
+    const std = `${t.cols === 3 ? `${ar(h)} مئات و` : ''}${ar(t.cols === 3 ? tt : Math.floor(t.N / 10))} عشرات و${ar(o)} آحاد`;
+    if (total === t.N){ fb(v.o > 9 || v.t > 9 ? `صح! ${ar(t.N)} = ${std} — وتقدر تبدّل العشرة 😉` : `صح! ${ar(t.N)} = ${std} 👏`, true); return done(true); }
+    const why = `${ar(t.N)} = ${std}. اللي بنيته = ${ar(total)}.`;
+    fb((G.tries === 0 ? '🤔 ' : 'الحل: ') + why, false);
+    done(false, why);
+  };
+}
+
+function finish(){
+  A.stopMusic(); A.sfxFanfare && A.sfxFanfare(); show('end');
+  $('em').innerHTML = falcon({ pose: 'celebrate', size: 160, static: reduce });
+  $('endTxt').textContent = `حلّيت ${ar(G.correct)} من ${ar(G.tasks.length)} من أول محاولة. ⭐ ${ar(G.score)}`;
+  window.dmReport && window.dmReport({ game: 'workshop', subject: 'math', total: G.tasks.length, correct: G.correct, startedAt: G.t0, mistakes: G.mis, items: G.items, resultsDelay: 700 });
+}
+$('start').onclick = start;
+$('again').onclick = () => show('menu');
+</script>
+</body>
+</html>

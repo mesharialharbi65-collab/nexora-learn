@@ -2,10 +2,19 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffb36b">
-<title>جمّول الجوعان | Nexora Learn</title>
-<meta name="claude:search" content="Calm Arabic kids learning game: a cute hungry camel in the Saudi desert asks a math or number question, and the child feeds it the date fruit that shows the right answer until its belly is full. No timer, gentle hints, Gulf-style music. Similar to feed-the-monster style learning games.">
+<title>جمّول الجوعان | درس ومرح</title>
+<meta name="description" content="أكّل جمّول التمرة اللي فيها الجواب الصح. بدون وقت، على راحتك.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="جمّول الجوعان | درس ومرح">
+<meta property="og:description" content="أكّل جمّول التمرة اللي فيها الجواب الصح. بدون وقت، على راحتك.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
   :root{--ink:#3b2412;--card:#fffaf0;--green:#2fbf71;--red:#e85d4f;--gold:#ffc83d;--shadow:0 6px 0 rgba(80,40,0,.18)}
@@ -32,13 +41,13 @@
   .bubble small{display:block;font-size:14px;opacity:.55;margin-bottom:-6px;text-align:center}
   svg.camel{width:100%;display:block;overflow:visible}
   .camel .body{animation:breathe 3s ease-in-out infinite;transform-origin:50% 80%}
-  .camel .head{transform-origin:310px 120px;transition:transform .3s}
-  .camel .jaw{transform-origin:356px 100px}
+  .camel .head{transform-origin:300px 150px;transition:transform .3s}
+  .camel .jaw{transform-origin:354px 96px}
   .camel.chew .jaw{animation:chew .22s ease-in-out 6}
   .camel.no .head{animation:no .5s ease-in-out}
   .camel.happy .head{animation:nod .4s ease-in-out 2}
   .camel.dance{animation:dance .45s ease-in-out infinite}
-  .camel .eyeLid{animation:blink 4.5s infinite;transform-origin:368px 64px}
+  .camel .eyeLid{animation:blink 4.5s infinite;transform-origin:360px 58px}
   .camel.open .jaw{transform:rotate(18deg)}
   @keyframes breathe{50%{transform:scaleY(1.02)}}
   @keyframes chew{50%{transform:rotate(14deg)}}
@@ -82,6 +91,8 @@
   .big{font-size:22px;font-weight:800}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
 </head>
 <body>
 <div class="scene" aria-hidden="true">
@@ -106,41 +117,71 @@
   <div class="camelWrap" id="camelWrap">
     <div class="bubble" id="bubble"><small id="blbl">أبي التمرة اللي فيها</small><span id="qtext"></span></div>
     <svg class="camel" id="camel" viewBox="0 0 420 300" aria-label="جمّول">
-      <!-- legs -->
-      <g fill="#c98a4b" stroke="#9b6431" stroke-width="3">
-        <rect x="110" y="190" width="22" height="95" rx="10"/><rect x="150" y="195" width="22" height="90" rx="10"/>
-        <rect x="235" y="190" width="22" height="95" rx="10"/><rect x="272" y="195" width="22" height="90" rx="10"/>
+      <defs>
+        <linearGradient id="cmB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7B26E"/><stop offset="1" stop-color="#C98E4F"/></linearGradient>
+        <linearGradient id="cmL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D49B5A"/><stop offset="1" stop-color="#B57A3E"/></linearGradient>
+      </defs>
+      <ellipse cx="205" cy="288" rx="130" ry="9" fill="#2A1708" opacity=".12"/>
+      <!-- far legs -->
+      <g fill="url(#cmL)" stroke="#3A2418" stroke-width="4" stroke-linejoin="round">
+        <path d="M150 196 C148 222 152 240 150 256 C149 266 150 274 152 280 L172 280 C172 270 170 262 170 254 C170 236 174 218 174 198Z"/>
+        <path d="M272 196 C270 222 274 240 272 256 C271 266 272 274 274 280 L294 280 C294 270 292 262 292 254 C292 236 296 218 296 198Z"/>
       </g>
-      <g fill="#7a4b22"><ellipse cx="121" cy="287" rx="16" ry="7"/><ellipse cx="161" cy="287" rx="16" ry="7"/><ellipse cx="246" cy="287" rx="16" ry="7"/><ellipse cx="283" cy="287" rx="16" ry="7"/></g>
+      <g fill="#8A5A2E" stroke="#3A2418" stroke-width="3.5"><ellipse cx="162" cy="282" rx="16" ry="6"/><ellipse cx="284" cy="282" rx="16" ry="6"/></g>
       <g class="body">
         <!-- tail -->
-        <path d="M70 150 Q48 175 58 205" stroke="#9b6431" stroke-width="7" fill="none" stroke-linecap="round"/>
-        <!-- body + hump -->
-        <path d="M80 160 Q75 110 120 105 Q150 40 200 45 Q245 50 255 105 Q300 110 305 160 Q300 215 195 215 Q90 215 80 160 Z" fill="#dda15e" stroke="#9b6431" stroke-width="4"/>
-        <ellipse cx="185" cy="80" rx="40" ry="18" fill="#e9b877" opacity=".7"/>
+        <path d="M82 158 C66 170 62 190 66 208" stroke="#3A2418" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M82 158 C66 170 62 190 66 208" stroke="#C98E4F" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M60 204 C58 216 64 226 70 228 C72 220 74 212 72 204Z" fill="#6E4422" stroke="#3A2418" stroke-width="3" stroke-linejoin="round"/>
+        <!-- body + single hump -->
+        <path d="M80 170 C72 124 104 106 132 106 C146 62 176 42 204 44 C234 46 252 74 258 106 C292 108 314 134 312 168 C308 206 264 220 198 220 C128 220 86 208 80 170Z" fill="url(#cmB)" stroke="#3A2418" stroke-width="4"/>
+        <path d="M150 92 C164 64 184 54 204 56 C222 58 236 70 242 86 C224 70 194 68 168 84Z" fill="#F4CC93" opacity=".8"/>
+        <path d="M110 196 C140 210 250 212 292 194 C280 210 250 216 198 216 C150 216 122 208 110 196Z" fill="#F4CC93" opacity=".55"/>
         <!-- Sadu saddle blanket -->
-        <g transform="translate(130 112)">
-          <rect width="120" height="62" rx="10" fill="#b3261e" stroke="#6e1712" stroke-width="3"/>
-          <rect y="22" width="120" height="18" fill="#1f1a17"/>
-          <g fill="#f3e6d0"><path d="M0 22 l10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9z"/><path d="M0 40 l10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9z"/></g>
-          <g fill="#ffc83d"><circle cx="15" cy="62" r="5"/><circle cx="45" cy="62" r="5"/><circle cx="75" cy="62" r="5"/><circle cx="105" cy="62" r="5"/></g>
+        <g transform="translate(138 108)" stroke-linejoin="round">
+          <path d="M0 8 C0 2 4 0 10 0 L110 0 C116 0 120 2 120 8 L120 58 C120 64 116 66 110 66 L10 66 C4 66 0 64 0 58Z" fill="#B3261E" stroke="#3A2418" stroke-width="3.5"/>
+          <rect y="24" width="120" height="18" fill="#2A1E1A"/>
+          <g fill="#F6E8D2"><path d="M0 24 l10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9z"/><path d="M0 42 l10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9 10-9 10 9z"/></g>
+          <path d="M6 10 L114 10" stroke="#FFC93C" stroke-width="3" stroke-dasharray="6 6"/>
+          <g fill="#FFC93C" stroke="#3A2418" stroke-width="2"><circle cx="15" cy="68" r="5"/><circle cx="45" cy="68" r="5"/><circle cx="75" cy="68" r="5"/><circle cx="105" cy="68" r="5"/></g>
         </g>
       </g>
+      <!-- near legs -->
+      <g fill="url(#cmB)" stroke="#3A2418" stroke-width="4" stroke-linejoin="round">
+        <path d="M110 192 C108 220 114 238 112 254 C111 264 112 274 114 280 L136 280 C136 270 134 262 134 254 C134 236 138 216 138 194Z"/>
+        <path d="M234 196 C232 222 236 240 234 256 C233 266 234 274 236 280 L258 280 C258 270 256 262 256 254 C256 236 260 218 260 198Z"/>
+      </g>
+      <g fill="#F4CC93" opacity=".7"><ellipse cx="123" cy="246" rx="6" ry="4"/><ellipse cx="246" cy="248" rx="6" ry="4"/></g>
+      <g fill="#8A5A2E" stroke="#3A2418" stroke-width="3.5"><ellipse cx="125" cy="283" rx="17" ry="6.5"/><ellipse cx="247" cy="283" rx="17" ry="6.5"/></g>
       <!-- neck + head -->
       <g class="head">
-        <path d="M285 140 Q300 95 320 70 L348 78 Q330 110 318 160 Z" fill="#dda15e" stroke="#9b6431" stroke-width="4"/>
-        <ellipse cx="350" cy="72" rx="44" ry="30" fill="#dda15e" stroke="#9b6431" stroke-width="4"/>
-        <ellipse cx="332" cy="44" rx="9" ry="13" fill="#c98a4b" stroke="#9b6431" stroke-width="3" transform="rotate(-20 332 44)"/>
-        <g class="jaw"><path d="M356 86 Q380 104 398 92 Q394 108 370 110 Q352 106 350 92Z" fill="#c98a4b" stroke="#9b6431" stroke-width="3"/></g>
-        <ellipse cx="388" cy="80" rx="10" ry="8" fill="#e9b877"/><circle cx="392" cy="78" r="2.6" fill="#5a3517"/>
-        <circle cx="368" cy="62" r="9" fill="#fff"/><circle cx="371" cy="63" r="5.5" fill="#2b1a0e"/><circle cx="373" cy="61" r="1.8" fill="#fff"/>
-        <ellipse class="eyeLid" cx="368" cy="62" rx="10" ry="10" fill="#dda15e"/>
-        <path d="M358 50 Q368 45 378 50" stroke="#5a3517" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <ellipse cx="380" cy="94" rx="7" ry="4" fill="#ff9a8b" opacity=".6"/>
-        <!-- little ghutra-style tassel -->
-        <path d="M318 46 q6 -18 26 -14" stroke="#b3261e" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M256 136 C278 114 296 90 304 66 L346 80 C334 104 322 134 312 172 C296 176 276 164 256 136Z" fill="url(#cmB)"/>
+        <path d="M258 126 C280 110 296 90 304 66 M346 80 C334 104 322 134 312 172" stroke="#3A2418" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M306 84 C304 104 298 122 288 138" stroke="#F4CC93" stroke-width="6" fill="none" stroke-linecap="round" opacity=".6"/>
+        <!-- ear -->
+        <path d="M326 44 C318 34 318 24 324 18 C332 22 338 32 336 42Z" fill="#C98E4F" stroke="#3A2418" stroke-width="3.5" stroke-linejoin="round"/>
+        <!-- head + muzzle -->
+        <path d="M316 62 C316 40 336 28 358 30 C380 32 394 46 402 62 C410 78 408 96 394 102 C378 108 358 100 344 96 C326 90 316 80 316 62Z" fill="url(#cmB)" stroke="#3A2418" stroke-width="4"/>
+        <path d="M370 74 C384 72 398 76 404 84 C404 94 398 100 390 102 C378 104 366 96 362 88 C362 80 364 76 370 74Z" fill="#F4CC93" opacity=".85"/>
+        <!-- hair tuft -->
+        <path d="M334 34 C330 24 336 16 346 16 C344 22 348 26 354 26 C350 30 350 34 352 36Z" fill="#8A5A2E" stroke="#3A2418" stroke-width="3" stroke-linejoin="round"/>
+        <g class="jaw"><path d="M354 94 C368 104 386 108 400 100 C398 110 386 118 370 116 C358 114 350 104 354 94Z" fill="#C98E4F" stroke="#3A2418" stroke-width="3.5" stroke-linejoin="round"/></g>
+        <path d="M372 100 C380 102 390 102 398 98" stroke="#3A2418" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M394 74 C398 72 402 74 403 78" stroke="#3A2418" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- eye with lashes -->
+        <ellipse cx="360" cy="58" rx="10.5" ry="12" fill="#fff" stroke="#3A2418" stroke-width="3"/>
+        <circle cx="363" cy="60" r="7" fill="#2B1A0E"/><circle cx="365.5" cy="56.5" r="2.6" fill="#fff"/><circle cx="360.5" cy="63" r="1.2" fill="#fff" opacity=".8"/>
+        <ellipse class="eyeLid" cx="360" cy="58" rx="12" ry="13.5" fill="#D9A462"/>
+        <path d="M348 50 C354 44 366 44 372 50" stroke="#3A2418" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M352 46 l-3 -6 M359 44 l-1 -7 M366 45 l2 -6" stroke="#3A2418" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse cx="378" cy="88" rx="7" ry="4" fill="#FF8FA3" opacity=".5"/>
+        <!-- Sadu halter -->
+        <path d="M334 46 C338 66 348 84 362 98" stroke="#B3261E" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M362 98 C374 88 390 82 404 82" stroke="#B3261E" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <g stroke="#3A2418" stroke-width="2"><circle cx="362" cy="98" r="4.5" fill="#FFC93C"/></g>
+        <path d="M362 102 C360 112 362 120 366 126 M362 102 C366 110 370 116 374 120" stroke="#B3261E" stroke-width="3" fill="none" stroke-linecap="round"/>
       </g>
-      <circle id="mouthPt" cx="384" cy="96" r="2" fill="none"/>
+      <circle id="mouthPt" cx="392" cy="104" r="2" fill="none"/>
     </svg>
   </div>
 
@@ -185,10 +226,10 @@
 </template>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=9';
-import { playQuestion, fmt } from '../shared/curriculum.js?v=9';
-import { mountPicker } from '../shared/picker.js?v=9';
-import * as V from '../shared/voice.js?v=9';
+import * as A from '../shared/nx-audio.js?v=25';
+import { playQuestion, fmt } from '../shared/curriculum.js?v=21';
+import { mountPicker } from '../shared/picker.js?v=25';
+import * as V from '../shared/voice.js?v=25';
 const vq = q => q.vq;
 
 const {ar, rnd} = A;
@@ -280,6 +321,7 @@ function attachDrag(btn){
 }
 
 function start(){
+  S.dmT0 = Date.now();
   A.unlock();
   Object.assign(S, {running:true, paused:false, fed:0, firstTry:0, busy:false});
   ['start','end','pause'].forEach(id => $(id).classList.add('hidden'));
@@ -290,6 +332,7 @@ function start(){
 }
 function finish(){
   S.running = false; $('bubble').classList.remove('show'); $('tray').innerHTML = '';
+  window.dmReport && window.dmReport({game:'camel', total:FULL, correct:S.firstTry, startedAt:S.dmT0});
   camel.classList.add('dance'); setMsg('شبعت! شكراً لك يا بطل 💛');
   A.sfxFanfare();
   setTimeout(() => A.speak(['full'], 'شبعت! شكراً لك يا بطل'), 1600);

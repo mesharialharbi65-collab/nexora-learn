@@ -2,13 +2,22 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b1d5c">
-<title>تهجئة الكلمات | Nexora Learn</title>
-<meta name="claude:search" content="English spelling game for Saudi students: an American voice says a word from the child's English unit (We Can, Top Goal, SuperGoal), and the child arranges the scrambled letter tiles to spell it. Picture and Arabic meaning hints, slow replay, letter hints, stars and confetti.">
+<title>تهجئة الكلمات | درس ومرح</title>
+<meta name="description" content="رتّب الحروف (أو الأرقام) المبعثرة واكتب الجواب صح.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="تهجئة الكلمات | درس ومرح">
+<meta property="og:description" content="رتّب الحروف (أو الأرقام) المبعثرة واكتب الجواب صح.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#1E1B4B;--gold:#FFC93C;--coral:#FF6B5B;--mint:#3DD68C;--sky:#2EC4F1}
+:root{--ink:#4A2A12;--gold:#FFC93C;--coral:#FF6B5B;--mint:#3DD68C;--sky:#2EC4F1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 html,body{margin:0;height:100dvh;overflow:hidden;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:#fff;
   background:radial-gradient(ellipse at 50% -10%,#6d4bd8 0,#3a2585 45%,#20154f 100%)}
@@ -76,6 +85,8 @@ button{font-family:inherit;cursor:pointer}
 @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}to{transform:scale(1)}}
 .pop{animation:pop .4s}
 </style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
 </head>
 <body>
 <section class="view on" id="home">
@@ -83,7 +94,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="title"><div class="abc">A B C</div><h1>تهجئة الكلمات</h1></div>
   <p class="lead">اسمع الكلمة بصوت أمريكي، ورتّب الحروف المبعثرة عشان تكتبها صح. كل جولة ١٠ كلمات من منهج صفك.</p>
   <div class="units" id="units"></div>
-  <div class="foot">Nexora Learn · نسخة تجريبية</div>
+  <div class="foot">درس ومرح · نسخة تجريبية</div>
 </section>
 
 <section class="view" id="play">
@@ -110,12 +121,12 @@ button{font-family:inherit;cursor:pointer}
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=9';
-import * as EN from '../shared/en-voice.js?v=9';
-import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC } from '../shared/en-course.js?v=9';
-import * as V from '../shared/voice.js?v=9';
-import { mountCourseButton } from '../shared/picker.js?v=9';
-import { pic, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=9';
+import * as A from '../shared/nx-audio.js?v=25';
+import * as EN from '../shared/en-voice.js?v=21';
+import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC } from '../shared/en-course.js?v=21';
+import * as V from '../shared/voice.js?v=25';
+import { mountCourseButton } from '../shared/picker.js?v=25';
+import { pic, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=21';
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 
 const $ = id => document.getElementById(id);
@@ -154,7 +165,7 @@ function pickWords(u){
   const seen = new Set(); return list.filter(w => { const k = w[0].toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
 }
 function start(u){
-  A.unlock(); G.u = u; G.list = pickWords(u); G.i = 0; G.stars = 0; G.results = [];
+  A.unlock(); G.u = u; G.list = pickWords(u); G.i = 0; G.stars = 0; G.results = []; G.dmT0 = Date.now();
   show('play'); A.startMusic({calm:true, level:1}); next();
 }
 function next(){
@@ -235,6 +246,7 @@ function reveal(){
 }
 function finish(){
   A.stopMusic(); $('bar').style.width = '100%';
+  window.dmReport && window.dmReport({game:'spell', subject: GENERIC ? undefined : 'english', total:G.list.length, correct:G.results.filter(r => r.ok).length, startedAt:G.dmT0, mistakes:G.results.filter(r => !r.ok).map(r => ({q:'تهجئة كلمة', a:r.w}))});
   const max = G.list.length * 3, pct = G.stars / max, s = pct >= .85 ? 3 : pct >= .6 ? 2 : 1;
   const key = G.u >= 0 ? UNITS[G.u].n : 'all'; best[key] = Math.max(best[key] || 0, s); saveBest();
   $('endT').textContent = s === 3 ? 'بطل التهجئة! 🏆' : s === 2 ? 'شغل حلو! 👏' : 'كمّل وبتتحسن 💪';

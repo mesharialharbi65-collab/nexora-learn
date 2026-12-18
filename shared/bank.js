@@ -1,4 +1,4 @@
-// Nexora Learn — curriculum question bank.
+// درس ومرح — curriculum question bank.
 // Format: {q, o:[4 options], a: index of the right option, e: short explanation shown after answering}
 // Subjects: math, science, arabic, english · Stages: p (ابتدائي), m (متوسط), s (ثانوي)
 // Every item was written to be unambiguous with exactly one correct option.

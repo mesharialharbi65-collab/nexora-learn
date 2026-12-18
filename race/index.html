@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سباق الهجن | درس ومرح</title>
+<meta name="description" content="سباق جماعي برمز غرفة: كل جواب صح يقدّم ذلولك. للفصل أو العائلة، حتى ٣٠ لاعب، بأسماء مستعارة فقط.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="سباق الهجن | درس ومرح">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/ds.css?v=21">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:var(--dm-font);color:var(--dm-ink);background:linear-gradient(180deg,#FFD9A0 0%,#FFE9C6 45%,#F3D3A0 100%)}
+.view{display:none;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 12px) 14px 24px;flex-direction:column;align-items:center}
+.view.on{display:flex}
+.top{width:100%;max-width:980px;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.top a{color:var(--dm-brand-800);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+h1.t{font:400 clamp(38px,9vw,60px)/1.1 var(--dm-display);color:#7A3E10;margin:6px 0 4px;text-align:center}
+.lead{font-size:17px;line-height:1.7;color:#5B3A1A;text-align:center;max-width:560px;margin:0 0 14px}
+.card{background:#fff;border-radius:26px;box-shadow:var(--dm-sh-2);padding:18px;width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px}
+.roles button{border:0;border-radius:24px;padding:18px 12px;background:#fff;box-shadow:var(--dm-sh-2);cursor:pointer;font:800 20px var(--dm-font);color:var(--dm-ink);display:flex;flex-direction:column;align-items:center;gap:6px;min-height:150px}
+.roles button small{font-size:14px;color:var(--dm-ink-3);font-weight:700;line-height:1.5}
+.roles .ic{font-size:44px}
+label.l{font-weight:800}
+input.in{width:100%;font:800 22px var(--dm-font);border:3px solid var(--dm-line);border-radius:16px;padding:12px 14px;text-align:center}
+input.in:focus{outline:none;border-color:var(--dm-brand)}
+input.code{letter-spacing:8px;direction:ltr;font-size:30px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-height:48px;border:2px solid var(--dm-line);background:#fff;border-radius:14px;font:800 16px var(--dm-font);cursor:pointer}
+.seg button.on{border-color:var(--dm-brand);background:var(--dm-brand-50);color:var(--dm-brand)}
+.avs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.avs button{width:60px;height:60px;border-radius:16px;border:3px solid transparent;background:#FFF6E5;cursor:pointer;padding:4px}
+.avs button.on{border-color:var(--dm-brand)}
+.err{color:#C2410C;font-weight:800;min-height:1.4em;text-align:center}
+/* لوبي */
+.codebox{text-align:center}
+.codebox .c{font:400 clamp(60px,16vw,120px)/1 var(--dm-display);letter-spacing:6px;color:var(--dm-brand);direction:ltr}
+.codebox .u{font-weight:800;color:var(--dm-ink-2);direction:ltr}
+.plist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%;max-width:980px;margin:12px 0}
+.chip{background:#fff;border-radius:999px;padding:6px 14px 6px 6px;font-weight:800;display:inline-flex;align-items:center;gap:6px;box-shadow:var(--dm-sh-1);animation:pop .25s}
+.chip i{width:30px;height:30px;border-radius:50%;display:inline-block}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+/* المضمار */
+.hud{width:100%;max-width:980px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.pill{background:#fff;border-radius:999px;padding:6px 14px;font-weight:800;box-shadow:var(--dm-sh-1)}
+.timer{font:800 22px var(--dm-font);min-width:64px;text-align:center}
+.qbig{width:100%;max-width:980px;background:#fff;border-radius:24px;box-shadow:var(--dm-sh-2);padding:14px 18px;text-align:center}
+.qbig .q{font:800 clamp(22px,4.4vw,36px)/1.4 var(--dm-font);unicode-bidi:plaintext}
+.qbig .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.qbig .opts div{border-radius:16px;padding:10px;font:800 clamp(18px,3vw,26px) var(--dm-font);background:var(--dm-bg);unicode-bidi:plaintext}
+.qbig .opts div.ok{background:#DDF8E8;outline:3px solid #2FBF71}
+.qbig .ex{margin-top:8px;font-weight:700;color:var(--dm-ink-2)}
+.track{width:100%;max-width:980px;margin-top:12px;background:linear-gradient(180deg,#E8B877,#D9A066);border-radius:24px;padding:10px 12px;position:relative;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+.lane{position:relative;height:44px;border-bottom:2px dashed rgba(122,62,16,.25);direction:ltr}
+.lane:last-child{border-bottom:0}
+.lane .rider{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:4px;transition:left .6s cubic-bezier(.3,1.3,.5,1);transform:translateX(-100%)}
+.lane .rider svg{width:52px;height:40px;flex:none}
+.lane .nm{font:800 13px var(--dm-font);background:rgba(255,255,255,.85);border-radius:999px;padding:2px 8px;white-space:nowrap;direction:rtl}
+.lane .done{color:#16A34A}
+.finish{position:absolute;top:6px;bottom:6px;right:14px;width:10px;background:repeating-linear-gradient(0deg,#2A1708 0 8px,#fff 8px 16px);border-radius:3px;opacity:.8}
+.hostbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+/* اللاعب */
+.pq{font:800 clamp(22px,6vw,30px)/1.45 var(--dm-font);text-align:center;unicode-bidi:plaintext}
+.pops{display:grid;grid-template-columns:1fr;gap:10px;width:100%}
+.pops button{min-height:64px;border:0;border-radius:18px;font:800 clamp(20px,5.4vw,26px) var(--dm-font);color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.2);unicode-bidi:plaintext}
+.pops button:nth-child(1){background:#0E7C7B}.pops button:nth-child(2){background:#EA6A2A}.pops button:nth-child(3){background:#2F6FEB}.pops button:nth-child(4){background:#16A34A}
+.pops button:disabled{opacity:.45}
+.pops button.picked{outline:4px solid #2A1708;opacity:1}
+.big{font:400 clamp(30px,8vw,46px)/1.2 var(--dm-display);text-align:center;color:#7A3E10}
+.me{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:800}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:18px 0}
+.podium div{background:#fff;border-radius:18px 18px 0 0;width:min(28vw,150px);text-align:center;padding:8px;box-shadow:var(--dm-sh-2);font-weight:800}
+.podium b{display:block;font-size:30px}
+.rank{width:100%;max-width:560px;display:flex;flex-direction:column;gap:6px}
+.rank div{background:#fff;border-radius:14px;padding:8px 12px;display:flex;justify-content:space-between;font-weight:800}
+.note{font-size:14px;color:#6B4A2A;text-align:center;font-weight:700;max-width:560px}
+@media (min-width:760px){.pops{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.lane .rider{transition:none}.chip{animation:none}}
+#hm{height:163px}
+</style>
+<script src="/play/shared/clarity.js" async></script>
+</head>
+<body>
+<!-- اختيار الدور -->
+<section class="view on" id="home">
+  <div class="top"><a href="../games/">↩ كل الألعاب</a><span></span></div>
+  <div id="hm" style="width:150px"></div>
+  <h1 class="t">سباق الهجن</h1>
+  <p class="lead">سباق جماعي على درس واحد: كل جواب صح يقدّم ذلولك، وأول ٣ يجاوبون صح ياخذون دفعة زيادة. للفصل أو للعائلة — حتى ٣٠ لاعب.</p>
+  <div class="roles">
+    <button id="asHost"><span class="ic">🖥️</span>أنا المنظّم<small>على شاشة كبيرة أو جهاز المعلم: يختار الدرس ويعرض المضمار</small></button>
+    <button id="asPlayer"><span class="ic">📱</span>أنا لاعب<small>أدخل رمز الغرفة واسمي المستعار من جوالي</small></button>
+  </div>
+  <p class="note" style="margin-top:14px">بدون حسابات للاعبين: اسم مستعار بس، وما فيه محادثة. الغرفة تنحذف تلقائياً بعد ٦ ساعات.</p>
+</section>
+
+<!-- إعداد المنظّم -->
+<section class="view" id="setup">
+  <div class="top"><a href="#" data-back>↩ رجوع</a><span></span></div>
+  <h1 class="t" style="font-size:40px">جهّز السباق</h1>
+  <div class="card">
+    <div id="picker"></div>
+    <div><label class="l">عدد الأسئلة</label><div class="seg" id="nq"><button data-v="8" class="on">٨</button><button data-v="12">١٢</button><button data-v="16">١٦</button></div></div>
+    <div><label class="l">وقت كل سؤال</label><div class="seg" id="secs"><button data-v="15">١٥ ث</button><button data-v="20" class="on">٢٠ ث</button><button data-v="30">٣٠ ث</button></div></div>
+    <div class="err" id="sErr"></div>
+    <button class="dm-btn ok lg" id="create">افتح الغرفة ▶</button>
+  </div>
+</section>
+
+<!-- لوبي المنظّم -->
+<section class="view" id="lobby">
+  <div class="top"><a href="#" id="endLobby">✕ إلغاء الغرفة</a><span class="pill" id="lCount">٠ لاعب</span></div>
+  <div class="codebox"><div style="font-weight:800">رمز الغرفة</div><div class="c" id="code">------</div><div class="u" id="url"></div></div>
+  <p class="note">اللاعبين يفتحون <b>darsmarah.com/play/race</b> ويضغطون «أنا لاعب» ويكتبون الرمز.</p>
+  <div class="plist" id="plist"></div>
+  <button class="dm-btn ok lg" id="start" disabled style="min-width:260px">ابدأ السباق 🏁</button>
+</section>
+
+<!-- مضمار المنظّم -->
+<section class="view" id="race">
+  <div class="hud"><span class="pill" id="qn"></span><span class="pill timer" id="timer"></span><span class="pill" id="answered"></span></div>
+  <div class="qbig" id="qbig"></div>
+  <div class="track" id="track"><div class="finish" aria-hidden="true"></div></div>
+  <div class="hostbar"><button class="dm-btn soft" id="nextNow">التالي ⏭</button><button class="dm-btn ghost" id="endNow">إنهاء السباق</button></div>
+</section>
+
+<!-- النتيجة -->
+<section class="view" id="final">
+  <h1 class="t">🏆 النتيجة</h1>
+  <div class="podium" id="podium"></div>
+  <div class="rank" id="rank"></div>
+  <button class="dm-btn ok lg" id="again" style="margin-top:14px;min-width:240px">سباق جديد 🔁</button>
+</section>
+
+<!-- انضمام اللاعب -->
+<section class="view" id="join">
+  <div class="top"><a href="#" data-back>↩ رجوع</a><span></span></div>
+  <h1 class="t" style="font-size:40px">ادخل السباق</h1>
+  <div class="card">
+    <label class="l" for="jCode">رمز الغرفة</label><input class="in code" id="jCode" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+    <label class="l" for="jNick">اسمك المستعار</label><input class="in" id="jNick" maxlength="16" autocomplete="off" placeholder="مثلاً: البطل">
+    <p class="note" style="margin:0">لا تكتب اسمك الحقيقي الكامل.</p>
+    <label class="l">ذلولك</label><div class="avs" id="avs"></div>
+    <div class="err" id="jErr"></div>
+    <button class="dm-btn ok lg" id="joinBtn">ادخل ▶</button>
+  </div>
+</section>
+
+<!-- شاشة اللاعب -->
+<section class="view" id="play">
+  <div class="top"><span class="me" id="meTag"></span><span class="pill" id="pPos"></span></div>
+  <div class="card" id="pCard" style="margin-top:10px"></div>
+</section>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js?v=25';
+import { questions, gradeName } from '../shared/curriculum.js?v=21';
+import { mountPicker } from '../shared/picker.js?v=25';
+import { falcon } from '../shared/mascot.js?v=21';
+const { sb } = await import('/play/shared/dm.js?v=27');
+const $ = id => document.getElementById(id), ar = A.ar;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLORS = ['#E7B26E', '#C98E4F', '#F2D29B', '#9C6B3F', '#FFFFFF', '#E8604C', '#0E7C7B', '#2F6FEB'];
+// ذلول صغيرة بنفس أسلوب جمّول
+const camel = (c, flip) => `<svg viewBox="0 0 64 48" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}>
+  <g stroke="#3A2418" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M16 34 l-2 12 M24 35 l1 11 M38 35 l-1 11 M46 34 l2 12" fill="none"/>
+  <path d="M8 30 C6 20 14 16 20 17 C23 8 32 6 36 12 C38 16 40 18 46 18 C52 18 54 26 52 32 C50 38 40 38 30 38 C18 38 10 36 8 30Z" fill="${c}"/>
+  <path d="M46 20 C50 14 52 8 54 4 L62 7 C59 12 56 18 52 26" fill="${c}"/>
+  <path d="M54 4 C56 1 62 2 63 6 C63 9 60 10 58 9" fill="${c}"/>
+  <path d="M22 22 h16 v8 h-16z" fill="#B3261E"/></g>
+  <circle cx="58" cy="5" r="1.4" fill="#3A2418"/></svg>`;
+$('hm').innerHTML = falcon({ pose: 'wave', size: 150, static: reduce });
+const show = id => document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+document.querySelectorAll('[data-back]').forEach(a => a.onclick = e => { e.preventDefault(); show('home'); });
+const segVal = id => +$(id).querySelector('.on').dataset.v;
+['nq', 'secs'].forEach(id => $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+const rpc = async (fn, args) => { if (!sb) throw new Error('offline'); const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; };
+const ERR = { 'room not found':'ما لقينا غرفة بهالرمز', 'room full':'الغرفة مليانة (٣٠ لاعب)', 'race finished':'السباق خلص', 'nickname too short':'الاسم قصير مرّة', 'too many rooms':'فتحت غرف كثيرة، انتظر شوي', 'no players':'لازم يدخل لاعب واحد على الأقل' };
+const errMsg = e => ERR[(e && e.message) || ''] || 'صار خطأ، جرّب مرة ثانية';
+
+// ---------- الاتصال اللحظي: السيرفر يبث الحالة بعد كل تغيير، ومعه تحديث احتياطي كل ٣ ثواني ----------
+let CH = null, POLL = 0, ST = null, OFFSET = 0, onState = () => {};
+function connect(code){
+  if (CH) sb.removeChannel(CH);
+  CH = sb.channel('race:' + code, { config: { broadcast: { self: false } } }).on('broadcast', { event: 'state' }, ({ payload }) => apply(payload)).subscribe();
+  clearInterval(POLL); POLL = setInterval(async () => { try{ apply(await rpc('race_state', { p_code: code })); }catch(e){} }, 3000);
+}
+let KEY = '';
+function apply(s){ if (!s) return; OFFSET = Date.parse(s.now) - Date.now(); const k = s.status + ':' + s.i; const changed = k !== KEY; KEY = k; ST = s; onState(s, changed); }
+const left = s => s.started_at ? Math.max(0, s.secs - (Date.now() + OFFSET - Date.parse(s.started_at)) / 1000) : 0;
+
+// ================= المنظّم =================
+let HOST = null, PK = null, autoT = 0, tick = 0, lastAction = '';
+$('asHost').onclick = () => { A.unlock(); if (!PK) PK = mountPicker($('picker'), { subjects: ['math', 'english'] }); show('setup'); };
+$('create').onclick = async () => {
+  const sel = PK.get(), n = segVal('nq');
+  const qs = questions(sel, n).filter(q => q.o.length >= 2).slice(0, n).map(q => ({ q: q.q, o: q.o.slice(0, 4).map(String), a: q.a < 4 ? q.a : 0, e: q.e || '', en: !!q.en }));
+  if (qs.length < 3){ $('sErr').textContent = 'ما فيه أسئلة كافية لهالدرس'; return; }
+  let lesson = ''; try{ const { unitTitles } = await import('../shared/curriculum.js?v=21'); if (sel.unit >= 0) lesson = unitTitles(sel.grade, sel.subject)[sel.unit] || ''; }catch(e){}
+  $('create').disabled = true; $('sErr').textContent = '';
+  try{
+    const r = await rpc('race_create', { p_grade: sel.grade, p_subject: sel.subject, p_lesson: lesson, p_questions: qs, p_seconds: segVal('secs') });
+    HOST = { code: r.code, token: r.host }; sessionStorage.setItem('race_host', JSON.stringify(HOST));
+    $('code').textContent = r.code; $('url').textContent = location.origin + '/play/race/?c=' + r.code;
+    onState = hostRender; apply(r.state); connect(r.code); show('lobby');
+  }catch(e){ $('sErr').textContent = errMsg(e); }
+  $('create').disabled = false;
+};
+const host = async act => { if (lastAction === act + ST.i) return; lastAction = act + ST.i; try{ apply(await rpc('race_host', { p_code: HOST.code, p_host: HOST.token, p_action: act })); }catch(e){ lastAction = ''; } };
+$('start').onclick = () => { A.unlock(); A.startMusic({ level: 2 }); host('start'); };
+$('nextNow').onclick = () => { if (ST.status === 'question') host('reveal'); else if (ST.status === 'reveal') host('next'); };
+$('endNow').onclick = () => host('end');
+$('endLobby').onclick = e => { e.preventDefault(); host('end'); show('home'); };
+function lanes(s, mine){
+  const fin = s.finish || 1;
+  return s.players.map(p => `<div class="lane"><div class="rider" style="left:${Math.max(9, Math.min(97, 9 + p.pos / fin * 88))}%">${camel(COLORS[p.av] || COLORS[0])}<span class="nm ${p.ans && s.status === 'question' ? 'done' : ''}">${p.id === mine ? '⭐ ' : ''}${esc(p.nick)}${p.ans && s.status === 'question' ? ' ✓' : ''}${s.status === 'reveal' && p.ok === true ? ' ✅' : s.status === 'reveal' && p.ok === false ? ' ❌' : ''}</span></div></div>`).join('');
+}
+function hostRender(s, changed){
+  if (s.status === 'lobby'){
+    $('lCount').textContent = `${ar(s.players.length)} لاعب`; $('start').disabled = !s.players.length;
+    $('plist').innerHTML = s.players.map(p => `<span class="chip"><i style="background:${COLORS[p.av]}"></i>${esc(p.nick)}</span>`).join('') || '<p class="note">بانتظار اللاعبين…</p>';
+    return;
+  }
+  if (s.status === 'done'){ if (changed){ A.stopMusic(); A.sfxFanfare(); } return finalRender(s); }
+  show('race');
+  const q = s.q || { t: '', o: [] };
+  $('qn').textContent = `سؤال ${ar(s.i + 1)} من ${ar(s.n)}`;
+  const answered = s.players.filter(p => p.ans).length; $('answered').textContent = `جاوب ${ar(answered)} من ${ar(s.players.length)}`;
+  $('qbig').innerHTML = `<div class="q" ${q.en ? 'dir="ltr"' : ''}>${esc(q.t)}</div><div class="opts">${q.o.map((o, k) => `<div class="${s.status === 'reveal' && k === s.a ? 'ok' : ''}" ${q.en ? 'dir="ltr"' : ''}>${esc(o)}</div>`).join('')}</div>${s.status === 'reveal' && s.e ? `<div class="ex">💡 ${esc(s.e)}</div>` : ''}`;
+  $('track').innerHTML = '<div class="finish" aria-hidden="true"></div>' + lanes(s);
+  $('nextNow').textContent = s.status === 'question' ? 'اكشف الجواب ⏭' : (s.i + 1 >= s.n ? 'النتيجة 🏆' : 'السؤال التالي ⏭');
+  if (s.status === 'question') clearTimeout(autoT);
+  if (s.status === 'question'){
+    if (answered >= s.players.length && s.players.length) autoT = setTimeout(() => host('reveal'), 900);
+    else autoT = setTimeout(() => host('reveal'), left(s) * 1000 + 600);
+  } else if (s.status === 'reveal'){ if (changed){ A.sfxSuccess(); autoT = setTimeout(() => host('next'), 5000); } }
+}
+setInterval(() => { if (ST && ST.status === 'question' && $('race').classList.contains('on')) { const l = Math.ceil(left(ST)); $('timer').textContent = `⏱ ${ar(l)}`; if (l <= 3 && l > 0) A.sfxTick && A.sfxTick(); } else if (ST && ST.status === 'reveal') $('timer').textContent = '✔'; }, 1000);
+function finalRender(s){
+  clearTimeout(autoT); clearInterval(POLL); show('final');
+  const P = s.players, top = [P[1], P[0], P[2]];
+  $('podium').innerHTML = top.map((p, k) => p ? `<div style="height:${[110, 150, 90][k]}px">${camel(COLORS[p.av])}<b>${['🥈', '🥇', '🥉'][k]}</b>${esc(p.nick)}</div>` : '<div style="visibility:hidden"></div>').join('');
+  $('rank').innerHTML = P.map((p, k) => `<div><span>${ar(k + 1)}. ${esc(p.nick)}${ME && p.id === ME.player ? ' (أنت)' : ''}</span><span>${ar(p.c)} صح</span></div>`).join('');
+}
+$('again').onclick = () => location.href = '/play/race/';
+
+// ================= اللاعب =================
+let ME = null, AV = 0, picked = -1, lastQ = -1;
+$('avs').innerHTML = COLORS.map((c, i) => `<button data-a="${i}" class="${i === 0 ? 'on' : ''}" aria-label="لون ${ar(i + 1)}">${camel(c)}</button>`).join('');
+$('avs').onclick = e => { const b = e.target.closest('button'); if (!b) return; AV = +b.dataset.a; $('avs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+$('asPlayer').onclick = () => { A.unlock(); show('join'); setTimeout(() => $('jCode').focus(), 50); };
+$('joinBtn').onclick = async () => {
+  const code = $('jCode').value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), nick = $('jNick').value.trim();
+  if (code.length !== 6){ $('jErr').textContent = 'الرمز ٦ أرقام'; return; }
+  if (nick.length < 2){ $('jErr').textContent = 'اكتب اسم مستعار (حرفين على الأقل)'; return; }
+  $('joinBtn').disabled = true; $('jErr').textContent = '';
+  try{
+    const r = await rpc('race_join', { p_code: code, p_nick: nick, p_avatar: AV });
+    ME = { code, player: r.player, token: r.token, nick: r.nick, av: AV }; sessionStorage.setItem('race_me', JSON.stringify(ME));
+    startPlayer(r.state);
+  }catch(e){ $('jErr').textContent = errMsg(e); }
+  $('joinBtn').disabled = false;
+};
+function startPlayer(state){ $('meTag').innerHTML = camel(COLORS[ME.av]).replace('<svg', '<svg style="width:46px;height:34px"') + esc(ME.nick); onState = playerRender; apply(state); connect(ME.code); show('play'); }
+function playerRender(s, changed){
+  if (s.status === 'done'){ if (changed) A.sfxFanfare(); return finalRender(s); }
+  const me = s.players.find(p => p.id === ME.player), rank = s.players.findIndex(p => p.id === ME.player) + 1;
+  $('pPos').textContent = rank ? `المركز ${ar(rank)} من ${ar(s.players.length)}` : '';
+  if (s.status === 'lobby'){ $('pCard').innerHTML = `<div style="width:120px;margin:0 auto">${falcon({ pose: 'idle', size: 120, static: reduce })}</div><div class="big">جاهز!</div><p class="note">بانتظار المنظّم يبدأ السباق… (${ar(s.players.length)} لاعب)</p>`; return; }
+  const q = s.q || { t: '', o: [] };
+  if (s.i !== lastQ){ lastQ = s.i; picked = -1; }
+  if (s.status === 'question'){
+    const done = me && me.ans;
+    $('pCard').innerHTML = `<div class="note">سؤال ${ar(s.i + 1)} من ${ar(s.n)} · ⏱ <span id="pt">${ar(Math.ceil(left(s)))}</span></div><div class="pq" ${q.en ? 'dir="ltr"' : ''}>${esc(q.t)}</div>
+      <div class="pops">${q.o.map((o, k) => `<button data-k="${k}" ${done ? 'disabled' : ''} class="${picked === k ? 'picked' : ''}" ${q.en ? 'dir="ltr"' : ''}>${esc(o)}</button>`).join('')}</div>${done ? '<p class="note">وصل جوابك ✓ انتظر الباقين…</p>' : ''}`;
+    $('pCard').querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
+      if (picked >= 0) return; picked = +b.dataset.k; A.sfxPop();
+      $('pCard').querySelectorAll('[data-k]').forEach(x => { x.disabled = true; x.classList.toggle('picked', +x.dataset.k === picked); });
+      try{ await rpc('race_answer', { p_code: ME.code, p_token: ME.token, p_q: s.i, p_choice: picked }); }catch(e){}
+    });
+  } else if (s.status === 'reveal'){
+    const ok = me && me.ok;
+    if (changed){ if (ok === true) A.sfxSuccess(); else if (ok === false) A.sfxFail(); }
+    $('pCard').innerHTML = `<div style="width:110px;margin:0 auto">${falcon({ pose: ok ? 'celebrate' : 'sad', size: 110, static: reduce })}</div>
+      <div class="big">${ok === true ? 'صح! ذلولك تقدّمت 🐪💨' : ok === false ? 'مو هالمرة' : 'ما لحقت تجاوب'}</div>
+      <p class="note">الجواب الصح: <b ${q.en ? 'dir="ltr"' : ''}>${esc(q.o[s.a])}</b>${s.e ? `<br>💡 ${esc(s.e)}` : ''}</p>`;
+  }
+}
+setInterval(() => { const e = document.getElementById('pt'); if (e && ST) e.textContent = ar(Math.ceil(left(ST))); }, 500);
+
+// رابط مباشر بالرمز، أو رجوع لنفس الغرفة بعد تحديث الصفحة
+const qp = new URLSearchParams(location.search).get('c');
+try{
+  const me = JSON.parse(sessionStorage.getItem('race_me') || 'null');
+  if (me && (!qp || qp === me.code)){ const s = await rpc('race_state', { p_code: me.code }); if (s && s.status !== 'done'){ ME = me; startPlayer(s); } }
+  else if (qp){ show('join'); $('jCode').value = qp; }
+}catch(e){}
+if (!sb){ document.querySelector('#home .lead').insertAdjacentHTML('afterend', '<p class="err">ما قدرنا نتصل بالخادم. تأكد من الإنترنت وحدّث الصفحة.</p>'); }
+</script>
+</body>
+</html>

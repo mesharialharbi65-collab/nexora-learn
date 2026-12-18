@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E1A0C">
+<title>لغز البرمجة | درس ومرح</title>
+<meta name="description" content="رتّب الأسهم وأوامر «كرّر» ووصّل صقّور للنخلة. ٨ مراحل.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="لغز البرمجة | درس ومرح">
+<meta property="og:description" content="رتّب الأسهم وأوامر «كرّر» ووصّل صقّور للنخلة. ٨ مراحل.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@600;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/ds.css?v=21">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:var(--dm-font);color:var(--dm-ink)}
+body{background:radial-gradient(800px 480px at 90% -10%,#3DD68C44,transparent 60%),#EEF8F2;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.top a{font-weight:800;color:var(--dm-brand-800);text-decoration:none}
+h1{font:400 clamp(32px,6vw,48px)/1.1 var(--dm-display);margin:0;color:#0E6B30}
+.levels{display:flex;gap:6px;flex-wrap:wrap}
+.lv{width:44px;height:44px;border-radius:12px;border:2px solid var(--dm-line);background:#fff;font:800 16px var(--dm-num);color:var(--dm-ink-3)}
+.lv.on{border-color:var(--dm-ok);color:#0E6B30;box-shadow:0 0 0 3px #CBEFD8}
+.lv.done{background:var(--dm-ok);color:#fff;border-color:var(--dm-ok)}
+.lv:disabled{opacity:.4;cursor:default}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.boardw{background:#fff;border-radius:26px;padding:14px;box-shadow:var(--dm-sh-2)}
+.task{font-weight:800;margin:0 0 10px;display:flex;gap:10px;align-items:center}
+.task .n{background:var(--dm-ok-50);color:#0E6B30;border-radius:10px;padding:2px 10px;font:800 14px var(--dm-num)}
+.board{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;aspect-ratio:1;direction:ltr;background:#F2C278;border-radius:18px;padding:6px}
+.cell{border-radius:10px;background:#FBE3B4;position:relative}
+.cell.rock{background:#B08050}
+.cell.rock::after{content:'';position:absolute;inset:18%;border-radius:40% 50% 30% 45%;background:#8A5F38;box-shadow:inset -4px -4px 0 #6E4B2C}
+.cell.goal::after{content:'🌴';position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(20px,5vw,34px)}
+.cell.star::after{content:'⭐';position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(16px,4vw,26px)}
+.cell.trail{background:#D6F5E1}
+.bot{position:absolute;width:calc((100% - 12px - 20px) / 6);aspect-ratio:1;transition:left .32s ease-in-out,top .32s ease-in-out;z-index:2;display:grid;place-items:center}
+.bot svg{width:100%;height:auto}
+.bot.bump{animation:bump .35s}
+@keyframes bump{30%{transform:translate(4px,-4px) rotate(8deg)}60%{transform:translate(-4px,0) rotate(-8deg)}}
+.side{display:grid;gap:12px}
+.box{background:#fff;border-radius:22px;padding:14px;box-shadow:var(--dm-sh-1)}
+.box h3{margin:0 0 8px;font:800 16px var(--dm-font);display:flex;justify-content:space-between}
+.palette{display:flex;flex-wrap:wrap;gap:8px}
+.cmd{min-width:56px;height:56px;border-radius:16px;border:0;font:800 26px var(--dm-num);color:#fff;display:inline-grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.25);padding:0 10px}
+.cmd:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.cmd.mv{background:var(--dm-brand)}.cmd.rp{background:var(--dm-eng);font-size:20px}
+.cmd svg{width:28px;height:28px}
+.prog{display:flex;flex-wrap:wrap;gap:6px;min-height:64px;padding:8px;border-radius:16px;background:var(--dm-surface-2);border:2px dashed var(--dm-line-2);direction:ltr}
+.prog .cmd{min-width:48px;height:48px;font-size:22px;cursor:pointer}
+.prog .cmd svg{width:24px;height:24px}
+.prog .cmd.run{outline:4px solid var(--dm-sun);outline-offset:2px}
+.prog:empty::before{content:'اضغط الأسهم تحت عشان تبني الأوامر';color:var(--dm-ink-3);font-weight:700;font-size:14px;direction:rtl;width:100%;text-align:center;align-self:center}
+.acts{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.msg{min-height:1.5em;font-weight:800;text-align:center}
+.msg.ok{color:#0E6B30}.msg.bad{color:#B42328}
+.hint{font-size:13.5px;color:var(--dm-ink-3);font-weight:700;margin-top:6px}
+@media (max-width:820px){.game{grid-template-columns:1fr}.boardw{max-width:460px;margin:0 auto;width:100%}}
+@media (prefers-reduced-motion:reduce){.bot{transition:none}.bot.bump{animation:none}}
+</style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../games/">↩ كل الألعاب</a><div class="levels" id="levels" aria-label="المراحل"></div></div>
+  <h1>لغز البرمجة</h1>
+  <p style="margin:2px 0 14px;font-weight:700;color:var(--dm-ink-2)">رتّب الأوامر ووصّل صقّور للنخلة 🌴 — بعدها اضغط «شغّل».</p>
+  <div class="game">
+    <div class="boardw"><p class="task" id="task"></p><div class="board" id="board"></div></div>
+    <div class="side">
+      <div class="box"><h3><span>برنامجك</span><span id="cnt"></span></h3><div class="prog" id="prog" aria-label="الأوامر"></div><div class="hint">اضغط على أي أمر في البرنامج عشان تشيله.</div></div>
+      <div class="box"><h3><span>الأوامر</span></h3><div class="palette" id="pal"></div></div>
+      <div class="acts"><button class="dm-btn ok lg" id="run">▶ شغّل</button><button class="dm-btn ghost" id="undo">↶ تراجع</button><button class="dm-btn ghost" id="clear">مسح</button></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js?v=25';
+import { mascot } from '../shared/mascot.js?v=21';
+const $ = id => document.getElementById(id), ar = A.ar;
+// '.' فاضي · '#' صخرة · 'S' البداية · 'G' النخلة · '*' نجمة لازم تجمعها
+const LEVELS = [
+  { t:'امشِ يمين لين النخلة', g:['......','......','......','......','......','S..G..'], rep:false },
+  { t:'اطلع فوق', g:['G.....','......','......','......','......','S.....'], rep:false },
+  { t:'يمين وبعدها فوق', g:['......','......','...G..','......','......','S.....'], rep:false },
+  { t:'لف حول الصخور', g:['......','......','......','......','..#...','S.#.G.'], rep:false },
+  { t:'جرّب «كرّر»: عندك أمرين بس!', g:['......','......','......','......','......','S....G'], rep:true, max:2 },
+  { t:'اجمع النجمة قبل النخلة', g:['......','......','.....G','......','..*...','S.....'], rep:true, max:6 },
+  { t:'متاهة صغيرة', g:['G..#..','.#.#..','##....','.####.','......','S.#...'], rep:true },
+  { t:'المتاهة الكبيرة — ١١ أمر بالكثير', g:['...#.G','.#.#..','.#....','.#.##.','.#....','S#....'], rep:true, max:11 }
+];
+const DIRS = { r:[1,0,'M5 12h14M13 6l6 6-6 6'], l:[-1,0,'M19 12H5M11 6l-6 6 6 6'], u:[0,-1,'M12 19V5M6 11l6-6 6 6'], d:[0,1,'M12 5v14M6 13l6 6 6-6'] };
+const arrow = k => `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${DIRS[k][2]}"/></svg>`;
+const BOT = mascot('idle', { size: 60, static: true });
+let L = 0, prog = [], running = false, done = new Set(), firstTry = 0, tries = 0, t0 = Date.now(), reported = false;
+try { done = new Set(JSON.parse(localStorage.getItem('dm_code_done') || '[]')); } catch(e){}
+
+function parse(lv){ const g = lv.g.map(r => r.split('')); let s, goal, stars = []; g.forEach((r, y) => r.forEach((c, x) => { if (c === 'S') s = [x, y]; if (c === 'G') goal = [x, y]; if (c === '*') stars.push(x + ',' + y); })); return { g, s, goal, stars }; }
+function levels(){ $('levels').innerHTML = LEVELS.map((_, i) => `<button class="lv ${i === L ? 'on' : ''} ${done.has(i) ? 'done' : ''}" data-l="${i}" ${i > 0 && !done.has(i - 1) && !done.has(i) && i !== L ? 'disabled' : ''} aria-label="المرحلة ${ar(i + 1)}">${ar(i + 1)}</button>`).join(''); $('levels').querySelectorAll('[data-l]').forEach(b => b.onclick = () => load(+b.dataset.l)); }
+function load(i){
+  L = i; prog = []; tries = 0; const lv = LEVELS[L], P = parse(lv);
+  $('task').innerHTML = `<span class="n">المرحلة ${ar(L + 1)}</span>${lv.t}`;
+  $('board').innerHTML = P.g.flatMap((r, y) => r.map((c, x) => `<div class="cell ${c === '#' ? 'rock' : c === 'G' ? 'goal' : c === '*' ? 'star' : ''}" data-xy="${x},${y}"></div>`)).join('') + `<div class="bot" id="bot">${BOT}</div>`;
+  place(P.s[0], P.s[1]);
+  $('pal').innerHTML = ['u', 'd', 'r', 'l'].map(k => `<button class="cmd mv" data-k="${k}" aria-label="${{u:'فوق',d:'تحت',r:'يمين',l:'يسار'}[k]}">${arrow(k)}</button>`).join('') + (lv.rep ? [2, 3, 4, 5].map(n => `<button class="cmd rp" data-rep="${n}" aria-label="كرّر ${n} مرات">×${ar(n)}</button>`).join('') : '');
+  $('pal').querySelectorAll('[data-k]').forEach(b => b.onclick = () => add({ k: b.dataset.k }));
+  $('pal').querySelectorAll('[data-rep]').forEach(b => b.onclick = () => add({ rep: +b.dataset.rep }));
+  $('msg').textContent = lv.rep && L === 4 ? 'جديد: «×٣» يكرر الأمر اللي بعده ٣ مرات' : ''; $('msg').className = 'msg';
+  draw(); levels();
+}
+function place(x, y){ const b = $('bot'), cell = $('board').querySelector(`[data-xy="${x},${y}"]`); b.style.left = cell.offsetLeft + 'px'; b.style.top = cell.offsetTop + 'px'; b.style.width = cell.offsetWidth + 'px'; }
+function add(c){ if (running) return; const max = LEVELS[L].max; if (max && prog.length >= max){ say(`الحد ${ar(max)} أوامر في هالمرحلة`, 'bad'); return; } prog.push(c); A.sfxPop(); draw(); }
+function draw(){
+  const max = LEVELS[L].max;
+  $('prog').innerHTML = prog.map((c, i) => c.rep ? `<button class="cmd rp" data-i="${i}">×${ar(c.rep)}</button>` : `<button class="cmd mv" data-i="${i}">${arrow(c.k)}</button>`).join('');
+  $('prog').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (running) return; prog.splice(+b.dataset.i, 1); draw(); });
+  $('cnt').textContent = max ? `${ar(prog.length)} / ${ar(max)}` : ar(prog.length);
+}
+const say = (t, c) => { $('msg').textContent = t; $('msg').className = 'msg ' + (c || ''); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function run(){
+  if (running || !prog.length) return; running = true; tries++; A.unlock();
+  const P = parse(LEVELS[L]); let [x, y] = P.s; const got = new Set();
+  $('board').querySelectorAll('.trail').forEach(c => c.classList.remove('trail')); place(x, y); await wait(200);
+  // فك التكرار: «×n» يكرر الأمر اللي بعده
+  const steps = []; prog.forEach((c, i) => { if (c.rep) return; const r = i > 0 && prog[i - 1].rep ? prog[i - 1].rep : 1; for (let k = 0; k < r; k++) steps.push({ ...c, i }); });
+  let fail = '';
+  for (const s of steps){
+    $('prog').querySelectorAll('.cmd').forEach((b, j) => b.classList.toggle('run', j === s.i || (prog[j]?.rep && j === s.i - 1)));
+    const [dx, dy] = DIRS[s.k], nx = x + dx, ny = y + dy;
+    if (nx < 0 || ny < 0 || nx > 5 || ny > 5 || P.g[ny][nx] === '#'){ $('bot').classList.remove('bump'); void $('bot').offsetWidth; $('bot').classList.add('bump'); A.sfxFail(); fail = nx < 0 || ny < 0 || nx > 5 || ny > 5 ? 'أوه! طلع برا الخريطة' : 'أوه! فيه صخرة'; break; }
+    $('board').querySelector(`[data-xy="${x},${y}"]`).classList.add('trail');
+    x = nx; y = ny; place(x, y); A.sfxPop();
+    if (P.stars.includes(x + ',' + y)){ got.add(x + ',' + y); A.sfxCoin(); $('board').querySelector(`[data-xy="${x},${y}"]`).classList.remove('star'); }
+    await wait(360);
+  }
+  $('prog').querySelectorAll('.run').forEach(b => b.classList.remove('run'));
+  const atGoal = x === P.goal[0] && y === P.goal[1], allStars = got.size === P.stars.length;
+  if (!fail && atGoal && allStars){
+    A.sfxSuccess(true); if (tries === 1) firstTry++; done.add(L); try { localStorage.setItem('dm_code_done', JSON.stringify([...done])); } catch(e){}
+    say(tries === 1 ? 'من أول محاولة! مبرمج محترف 🏆' : 'كفو! وصل صقّور للنخلة 🌴', 'ok'); levels();
+    await wait(1300); running = false;
+    if (L + 1 < LEVELS.length) load(L + 1); else finish();
+    return;
+  }
+  A.sfxFail();
+  say(fail || (atGoal && !allStars ? 'وصلت، بس نسيت النجمة ⭐' : 'قربت! صقّور ما وصل النخلة — عدّل الأوامر'), 'bad');
+  await wait(900); P.stars.forEach(k => $('board').querySelector(`[data-xy="${k}"]`)?.classList.add('star')); running = false;
+}
+function finish(){
+  if (reported) return; reported = true; A.sfxFanfare();
+  window.dmReport && window.dmReport({ game: 'code', subject: 'logic', total: done.size || 1, correct: Math.min(done.size, firstTry), startedAt: t0, lesson: 'التفكير البرمجي', resultsDelay: 600 });
+}
+$('run').onclick = run;
+$('undo').onclick = () => { if (!running){ prog.pop(); draw(); } };
+$('clear').onclick = () => { if (!running){ prog = []; draw(); } };
+addEventListener('resize', () => { const P = parse(LEVELS[L]); place(P.s[0], P.s[1]); });
+const first = LEVELS.findIndex((_, i) => !done.has(i));
+load(first < 0 ? 0 : first);
+</script>
+</body>
+</html>

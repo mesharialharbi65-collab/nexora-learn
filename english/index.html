@@ -2,10 +2,19 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10b981">
-<title>مشوار الإنجليزي | Nexora Learn</title>
-<meta name="claude:search" content="English lessons for Saudi first-intermediate students built on the SuperGoal 1 units: a winding path of 16 units with picture, listening, matching, grammar and sentence-building exercises, an American English voice for every option, a falcon mascot, hearts, XP and streaks.">
+<title>مشوار الإنجليزي | درس ومرح</title>
+<meta name="description" content="كل محطة درس من منهجك: أسئلة وترتيب جمل، وتاخذ تيجان.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="مشوار الإنجليزي | درس ومرح">
+<meta property="og:description" content="كل محطة درس من منهجك: أسئلة وترتيب جمل، وتاخذ تيجان.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#17313b;--g:#12b886;--g2:#0b8a64;--line:#e2ebee;--red:#ef4444;--red2:#b91c1c;--gold:#ffc83d;--blue:#3b82f6;--bg:#f3faf7}
@@ -131,6 +140,8 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
 .opt.reading{outline:4px solid #FFC93C;outline-offset:2px}
 </style>
 <style id="mcss"></style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
 </head>
 <body>
 
@@ -144,7 +155,7 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
     <div class="mwrap" id="homeMascot"></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="credit">الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي مولّد بواسطة ElevenLabs · الأسئلة من إعداد نكسورا</div>
+  <div class="credit">الرسومات: Twemoji (CC-BY 4.0) · الصوت السعودي مولّد بواسطة ElevenLabs · الأسئلة من إعداد درس ومرح</div>
 </section>
 
 <section class="view" id="lesson">
@@ -173,13 +184,13 @@ h1{margin:2px 0 0;font-size:clamp(26px,7.5vw,36px);line-height:1.05;color:var(--
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=9';
-import * as EN from '../shared/en-voice.js?v=9';
-import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC, tokenize } from '../shared/en-course.js?v=9';
-import { mountCourseButton } from '../shared/picker.js?v=9';
-import * as V from '../shared/voice.js?v=9';
-import { PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=9';
-import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=9';
+import * as A from '../shared/nx-audio.js?v=25';
+import * as EN from '../shared/en-voice.js?v=21';
+import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC, tokenize } from '../shared/en-course.js?v=21';
+import { mountCourseButton } from '../shared/picker.js?v=25';
+import * as V from '../shared/voice.js?v=25';
+import { PREPS, fullSentence, prepSentence } from '../shared/sg1.js?v=21';
+import { pic, MASCOT, MASCOT_CSS, mood, confetti, burst, arNum, shuffle, norm } from '../shared/sg-ui.js?v=21';
 const $ = id => document.getElementById(id);
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
 $('mcss').textContent = MASCOT_CSS;
@@ -194,7 +205,7 @@ const dayStr = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 
 // ---------- home ----------
 function home(){
-  if (GENERIC){ document.title = 'مشوار الدروس | Nexora Learn'; document.querySelector('#home h1').textContent = 'مشوار الدروس'; document.querySelector('.hero .sub').textContent = 'كل محطة درس من منهجك. جاوب وخذ التيجان!'; }
+  if (GENERIC){ document.title = 'مشوار الدروس | درس ومرح'; document.querySelector('#home h1').textContent = 'مشوار الدروس'; document.querySelector('.hero .sub').textContent = 'كل محطة درس من منهجك. جاوب وخذ التيجان!'; }
   $('xp').textContent = arNum(P.xp); $('streak').textContent = arNum(P.streak);
   const next = UNITS.findIndex(u => !P.crowns[u.n]);
   const offs = [0, 70, 100, 70, 0, -70, -100, -70];
@@ -234,6 +245,7 @@ function buildItems(u){
   return items.sort((a,b) => order[a.t] - order[b.t] || Math.random() - .5);
 }
 function start(i){
+  window.__dmT0 = Date.now();
   A.unlock();
   Object.assign(L, {u: UNITS[i], ui: i, items: buildItems(UNITS[i]), hearts: 5, done: 0, first: 0, missed: new Set(), combo: 0});
   L.total = L.items.length;
@@ -442,6 +454,7 @@ $('cta').onclick = ctaHandler;
 
 function finish(){
   A.stopMusic(); A.sfxFanfare(); confetti();
+  window.dmReport && window.dmReport({game:'english', subject: GENERIC ? undefined : 'english', total:L.total, correct:L.first, startedAt:window.__dmT0});
   const acc = Math.round(L.first / L.total * 100), crowns = acc >= 90 ? 3 : acc >= 70 ? 2 : 1, xp = 10 + L.first * 2;
   P.xp += xp; P.crowns[L.u.n] = Math.max(P.crowns[L.u.n] || 0, crowns);
   const t = new Date(), y = new Date(); y.setDate(y.getDate()-1);

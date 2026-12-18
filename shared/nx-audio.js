@@ -1,4 +1,4 @@
-// Nexora Learn — shared audio: recorded Saudi voice + soft background music that builds with the child's streak.
+// درس ومرح — shared audio: recorded Saudi voice + soft background music that builds with the child's streak.
 // No audio files for music: everything is synthesized with Web Audio (no licences needed).
 
 let ctx = null, master, musicBus, sfxBus, voiceBus;
@@ -23,16 +23,28 @@ const NAMES = [...Array(20).keys()].map(i=>'n'+i)
   .concat(['h100','h200','h300','h400','hw100','hw200','hw300','hw400','q','add','sub','mul','div','or',
            'start','p0','p1','p2','p3','p4','p5','wrong','got','from','endgood','endagain',
            'find','intro_balloons','intro_camel','yum','nope','streak3','streak5','timeup','levelup','full','hurry','tryagain']);
-const clips = {}; let clipsReady = false, live = [], vtoken = 0;
+const clips = {}; let clipsReady = false, live = [], vtoken = 0, vbase = '../audio';
+// التحميل صار على دفعات: مقاطع البداية بس، والباقي (الأرقام) وقت الحاجة أو بالخلفية بهدوء، بدل ~٨٠ طلب مرة وحدة
+const CORE = ['start','q','p0','p1','p2','p3','p4','p5','tryagain','wrong','streak3','streak5','timeup','endgood','endagain'];
+const pending = {};
+function fetchClip(n){
+  if (clips[n]) return Promise.resolve(clips[n]);
+  if (!pending[n]) pending[n] = fetch(`${vbase}/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(b => ctx.decodeAudioData(b)).then(buf => (clips[n] = buf)).catch(() => { delete pending[n]; return null; });
+  return pending[n];
+}
+let bgStarted = false;
+function backgroundLoad(){
+  if (bgStarted) return; bgStarted = true;
+  const rest = NAMES.filter(n => !clips[n]); let i = 0;
+  const next = () => { if (i >= rest.length) return; const n = rest[i++]; fetchClip(n).finally(() => setTimeout(next, 120)); };
+  setTimeout(next, 2500);
+}
 export async function loadVoice(base){
-  audio();
-  try{
-    await Promise.all(NAMES.map(async n => {
-      const r = await fetch(`${base}/${n}.mp3`); if (!r.ok) throw new Error(n);
-      clips[n] = await ctx.decodeAudioData(await r.arrayBuffer());
-    }));
-    clipsReady = true;
-  }catch(e){ clipsReady = false; }
+  audio(); vbase = base;
+  const got = await Promise.all(CORE.map(fetchClip));
+  clipsReady = got.filter(Boolean).length >= CORE.length - 2;
+  if (clipsReady) backgroundLoad();
   return clipsReady;
 }
 // extra recorded clips (e.g. new instruction lines); missing ones are simply skipped
@@ -78,11 +90,21 @@ export function stopVoice(){
   if (musicBus) musicBus.gain.setTargetAtTime(0.42, ctx.currentTime, 0.2);
 }
 // list: clip names, '|' = short pause. text: fallback for the device voice.
-export function speak(list, text, onEnd){
+export function speak(list, text, onEnd, _retry){
   let done = false; const fin = () => { if (!done){ done = true; if (musicBus) musicBus.gain.setTargetAtTime(0.42, ctx.currentTime, 0.25); onEnd && onEnd(); } };
   if (muted){ setTimeout(fin, 1200); return; }
   audio(); stopVoice();
   musicBus.gain.setTargetAtTime(0.1, ctx.currentTime, 0.08); // duck the music under the voice
+  // مقاطع معروفة بس ما تحمّلت للحين: نجيبها الحين (بحد أقصى ثانية ونص) وبعدين نتكلم
+  const missing = clipsReady && list && !_retry ? list.filter(x => x !== '|' && !clips[x] && NAMES.includes(x)) : [];
+  if (missing.length){
+    const my = vtoken;
+    Promise.race([Promise.all(missing.map(fetchClip)), new Promise(r => setTimeout(r, 1500))]).then(() => {
+      if (my !== vtoken){ fin(); return; }
+      musicBus.gain.setTargetAtTime(0.42, ctx.currentTime, 0.01); speak(list, text, onEnd, true);
+    });
+    return;
+  }
   if (clipsReady && list && list.length && list.every(x => x === '|' || clips[x])){
     let t = ctx.currentTime + 0.06;
     for (const n of list){
@@ -154,7 +176,7 @@ function paintMusicBtn(){ if (musicBtn){ musicBtn.textContent = musicOn ? '🎵'
 function ensureMusicBtn(){
   if (musicBtn || typeof document === 'undefined' || !document.body) return;
   musicBtn = document.createElement('button'); musicBtn.type = 'button'; musicBtn.id = 'nxMusicBtn';
-  musicBtn.style.cssText = 'position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:9999;width:46px;height:46px;border-radius:50%;border:2px solid rgba(30,27,75,.85);background:rgba(255,255,255,.92);font-size:22px;line-height:1;box-shadow:0 3px 0 rgba(30,27,75,.6);cursor:pointer;-webkit-tap-highlight-color:transparent';
+  musicBtn.style.cssText = 'position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:9999;width:46px;height:46px;border-radius:50%;border:2px solid rgba(74,42,18,.85);background:rgba(255,255,255,.92);font-size:22px;line-height:1;box-shadow:0 3px 0 rgba(74,42,18,.6);cursor:pointer;-webkit-tap-highlight-color:transparent';
   musicBtn.onclick = e => { e.stopPropagation(); setMusicOn(!musicOn); };
   document.body.appendChild(musicBtn); paintMusicBtn();
 }
@@ -214,13 +236,30 @@ function schedule(){
 }
 
 // ---------------- Stingers ----------------
+// صقّور الصغير في الشريط السفلي يتفاعل مع اللعب: صح ← يحتفل، سلسلة ← يقفز، غلط ← يزعل شوي
+let buddyMod = null, buddyT = 0, buddyStreak = 0;
+if (typeof addEventListener === 'function') addEventListener('dm-level', e => {
+  const b = document.getElementById('nxBuddy'); if (!b) return;
+  let t = document.getElementById('nxLv'); if (!t){ t = document.createElement('div'); t.id = 'nxLv'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--nxbar,64px) + 8px);transform:translateX(-50%);background:#2A1708;color:#fff;font:800 15px Tajawal,sans-serif;padding:8px 14px;border-radius:999px;z-index:9991;transition:opacity .25s;direction:rtl;white-space:nowrap'; document.body.appendChild(t); }
+  const up = e.detail.dir > 0; t.textContent = up ? `⬆️ أسئلة أصعب شوي — المستوى ${'١٢٣'[e.detail.level - 1]}` : `⬇️ نهدّيها شوي — المستوى ${'١٢٣'[e.detail.level - 1]}`;
+  t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(() => t.style.opacity = '0', 2200);
+});
+function buddy(pose){
+  const el = document.getElementById('nxBuddy'); if (!el) return;
+  const draw = p => { if (buddyMod) el.innerHTML = buddyMod.falcon({ pose: p, size: 50, static: matchMedia('(prefers-reduced-motion: reduce)').matches }); };
+  if (!buddyMod){ import('./mascot.js?v=21').then(m => { buddyMod = m; draw(pose); }).catch(() => {}); return; }
+  draw(pose); clearTimeout(buddyT);
+  if (pose !== 'idle') buddyT = setTimeout(() => draw('idle'), pose === 'sad' ? 1700 : 1500);
+}
 export function sfxSuccess(big=false){
+  buddyStreak++; buddy(big || buddyStreak >= 3 ? 'jump' : 'celebrate'); try{ dispatchEvent(new CustomEvent('dm-answer', { detail: { ok: true } })); }catch(e){}
   if (muted) return; audio(); const t = ctx.currentTime + 0.01;
   [0,2,4,7].forEach((d,i) => bell(f(d,1), t + i*0.07, 0.22));
   clap(t+0.3, 0.8, sfxBus);
   if (big) [7,9,11,14].forEach((d,i) => bell(f(d,1), t + 0.32 + i*0.07, 0.2));
 }
 export function sfxFail(){
+  buddyStreak = 0; buddy('sad'); try{ dispatchEvent(new CustomEvent('dm-answer', { detail: { ok: false } })); }catch(e){}
   if (muted) return; audio(); const t = ctx.currentTime + 0.01;
   // gentle "wah-wah" — friendly, not scary
   [[220,207],[207,196],[196,174]].forEach(([a,b],i) => {
@@ -274,21 +313,21 @@ export { rnd };
 // ---------- a way out of every game: an exit button (top right) that asks once, then goes back to the games page ----------
 (function exitButton(){
   if (typeof document === 'undefined') return;
-  const GAMES = ['teams','quiz','pearls','falcon','falcon-en','lab','balloons','camel','runner','english','puzzle','spell'];
+  const GAMES = ['teams','quiz','falcon','falcon-en','lab','balloons','camel','runner','english','puzzle','spell','memory','tower','code','detective','treasure','workshop','path','race','town'];
   const dir = location.pathname.split('/').filter(Boolean).slice(-1)[0] === 'index.html' ? location.pathname.split('/').filter(Boolean).slice(-2)[0] : location.pathname.split('/').filter(Boolean).slice(-1)[0];
   if (!GAMES.includes(dir)) return;
   const go = () => { try{ stopMusic(); }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} location.href = '../games/'; };
   const mount = () => {
     if (document.getElementById('nxExit')) return;
     const st = document.createElement('style');
-    st.textContent = `#nxExit{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:10000;width:54px;height:54px;border-radius:50%;border:2px solid rgba(30,27,75,.85);background:#FF6B5B;color:#fff;font:800 11px Tajawal,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 3px 0 rgba(30,27,75,.6);cursor:pointer;-webkit-tap-highlight-color:transparent}
+    st.textContent = `#nxExit{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:10000;width:54px;height:54px;border-radius:50%;border:2px solid rgba(74,42,18,.85);background:#FF6B5B;color:#fff;font:800 11px Tajawal,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 3px 0 rgba(74,42,18,.6);cursor:pointer;-webkit-tap-highlight-color:transparent}
 #nxExit b{font-size:20px;line-height:1}
-#nxExit:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(30,27,75,.6)}
+#nxExit:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(74,42,18,.6)}
 #nxExitSheet{position:fixed;inset:0;z-index:10001;background:rgba(27,20,66,.55);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Tajawal,sans-serif;animation:nxf .15s}
-#nxExitSheet .c{background:#fff;color:#1B1442;border-radius:24px;padding:22px;width:min(92vw,340px);text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+#nxExitSheet .c{background:#fff;color:#2A1708;border-radius:24px;padding:22px;width:min(92vw,340px);text-align:center;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
 #nxExitSheet h3{margin:0 0 6px;font-size:22px}#nxExitSheet p{margin:0 0 16px;opacity:.75;font-weight:700}
 #nxExitSheet .r{display:flex;gap:10px}#nxExitSheet button{flex:1;border:0;border-radius:14px;padding:12px;font:800 17px Tajawal,sans-serif;cursor:pointer}
-#nxExitSheet .y{background:#FF6B5B;color:#fff;box-shadow:0 4px 0 #C9463A}#nxExitSheet .n{background:#EEEAFE;color:#1B1442;box-shadow:0 4px 0 #D6D0F0}
+#nxExitSheet .y{background:#FF6B5B;color:#fff;box-shadow:0 4px 0 #C9463A}#nxExitSheet .n{background:#F6E6CB;color:#2A1708;box-shadow:0 4px 0 #D6D0F0}
 @keyframes nxf{from{opacity:0}}`;
     document.head.appendChild(st);
     const b = document.createElement('button'); b.type = 'button'; b.id = 'nxExit';
@@ -306,5 +345,36 @@ export { rnd };
     };
     document.body.appendChild(b);
   };
+  // ---------- شريط الألعاب الموحّد: الأزرار العامة في شريط سفلي ثابت، واللعبة فوقه وما يتداخلون ----------
+  const BAR = 64;
+  const barCss = () => { if (document.getElementById('nxBarCss')) return; const st = document.createElement('style'); st.id = 'nxBarCss'; st.textContent = `
+:root{--nxbar:calc(${BAR}px + env(safe-area-inset-bottom,0px))}
+#nxBar{position:fixed;left:0;right:0;bottom:0;height:var(--nxbar);padding:0 10px env(safe-area-inset-bottom,0px);z-index:9990;display:flex;align-items:center;gap:8px;direction:ltr;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid rgba(74,42,18,.12);box-shadow:0 -6px 18px -10px rgba(74,42,18,.35)}
+#nxBar .sp{flex:1;display:flex;justify-content:center;align-self:flex-end;height:100%;overflow:visible}#nxBuddy{display:block;width:50px;margin-top:-10px;pointer-events:none}#nxBuddy svg{display:block}#nxBar .l,#nxBar .r{display:flex;gap:8px;align-items:center}
+#nxBar #nxMusicBtn,#nxBar #nxReplay,#nxBar #nxExit{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;margin:0!important;width:48px!important;height:48px!important;box-shadow:0 3px 0 rgba(74,42,18,.35)!important}
+#nxBar #nxReplay{width:auto!important;min-width:64px;padding:0 10px!important;border-radius:16px!important;flex-direction:row!important;gap:6px!important;font-size:13px!important}
+#nxBar #nxExit{border-radius:16px!important;flex-direction:row!important;gap:4px;width:auto!important;padding:0 12px!important;font-size:13px!important}
+body{padding-bottom:var(--nxbar)}
+@media (prefers-reduced-motion:reduce){#nxBar *{animation:none!important}}`; document.head.appendChild(st); };
+  const ours = el => el.closest && (el.closest('#nxBar') || el.closest('#nxExitSheet') || el.closest('.dmr') || el.closest('.dm-toast'));
+  function layout(){
+    let bar = document.getElementById('nxBar');
+    if (!bar){ barCss(); bar = document.createElement('div'); bar.id = 'nxBar'; bar.innerHTML = '<span class="l"></span><span class="sp"><span id="nxBuddy" aria-hidden="true"></span></span><span class="r"></span>'; document.body.appendChild(bar); buddy('idle'); }
+    const L = bar.querySelector('.l'), R = bar.querySelector('.r');
+    ['nxMusicBtn', 'nxReplay'].forEach(id => { const e = document.getElementById(id); if (e && e.parentNode !== L) L.appendChild(e); });
+    const x = document.getElementById('nxExit'); if (x && x.parentNode !== R) R.appendChild(x);
+    const H = innerHeight;
+    for (const el of document.body.querySelectorAll('*')){
+      if (el.tagName === 'CANVAS' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || ours(el)) continue;
+      const cs = getComputedStyle(el); if (cs.position !== 'fixed' || cs.display === 'none') continue;
+      if (el.dataset.nxFix) continue;
+      const r = el.getBoundingClientRect();
+      if (cs.pointerEvents === 'none' && r.height >= H - 4) continue;     // طبقات زينة
+      if (r.top <= 2 && r.height >= H - 4){ el.style.bottom = 'var(--nxbar)'; if (cs.height !== 'auto') el.style.height = 'auto'; el.dataset.nxFix = 'full'; }
+      else if (r.bottom > H - BAR - 2 && r.height < H * .7){ if (cs.bottom !== 'auto'){ const b = parseFloat(cs.bottom) || 0; el.style.bottom = `calc(${b}px + var(--nxbar))`; } else el.style.translate = '0 calc(-1 * var(--nxbar))'; el.dataset.nxFix = 'up'; }
+    }
+  }
+  const start = () => { layout(); let busy = false; new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; layout(); }, 300); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] }); addEventListener('resize', () => { document.querySelectorAll('[data-nx-fix]').forEach(e => { delete e.dataset.nxFix; }); layout(); }); };
   if (document.body) mount(); else addEventListener('DOMContentLoaded', mount);
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
 })();

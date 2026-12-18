@@ -1,4 +1,4 @@
-// SuperGoal 1 (first intermediate) — content written by Nexora from the unit vocabulary and grammar.
+// First intermediate English units — our own content on each unit's vocabulary and grammar.
 // words: [english, arabic, picture]  picture = emoji | '#text' (number/text card) | '@#hex' (color swatch) | null
 // sents: [english, arabic]           short sentences for listening and sentence building
 // gram:  {q: stem with ___, h: arabic hint, o: options, a: right index, e: arabic explanation}

@@ -1,7 +1,7 @@
-// Nexora Learn — المناهج: الصف ← المادة ← الدرس، ومنها تاخذ كل لعبة أسئلتها
-import { MATH, numOptions, fmt } from './cur-math.js?v=9';
-import { SCIENCE } from './cur-science.js?v=9';
-import { ARABIC } from './cur-arabic.js?v=9';
+// درس ومرح — المناهج: الصف ← المادة ← الدرس، ومنها تاخذ كل لعبة أسئلتها
+import { MATH, numOptions, fmt } from './cur-math.js?v=10';
+// العلوم ولغتي مخفية: ما نحمّل ملفاتها (١٥٠ ك.ب) في كل صفحة لين تنفتح
+const SCIENCE = {}, ARABIC = {};
 import { EN_GRADES } from './en-grades.js?v=9';
 import { UNITS as SG1 } from './sg1.js?v=9';
 import { BANK } from './bank.js?v=9';
@@ -24,10 +24,10 @@ export const SUBJECTS = {
 };
 
 export const enCourse = g => g === 'm1' ? SG1 : (EN_GRADES[g] || SG1);
-const SERIES = {k1:'English Starter', p1:'We Can 1', p2:'We Can 2', p3:'We Can 3', p4:'Top Goal 1', p5:'Top Goal 2', p6:'Top Goal 3', m1:'SuperGoal 1', m2:'SuperGoal 2', m3:'SuperGoal 3'};
-export const enCourseName = g => `${SERIES[g] || ''} — ${gradeName(g)}`;
+export const enCourseName = g => `الإنجليزي — ${gradeName(g)}`;
 // which subjects a grade has (the kindergarten has no لغتي unit set here)
-export const gradeSubjects = g => Object.keys(SUBJECTS).filter(s => !(g === 'k1' && s === 'arabic'));
+// الإطلاق: رياضيات وإنجليزي بس (العلوم ولغتي مخفية لين يراجعها معلم)
+export const gradeSubjects = g => ['math', 'english'];
 
 // the old general bank becomes a review lesson at the end of primary and intermediate
 const REVIEW = {p6:'p', m3:'m'};
@@ -76,9 +76,24 @@ function englishItems(u){
   return out;
 }
 function mathItem(gen){
-  const q = gen(), o = numOptions(q, 4);
-  return {q: q.text, say: q.say, o: o.map(fmt), os: o.map(v => [{n: v}]), a: o.indexOf(q.ans), e: `الجواب: ${fmt(q.ans)}`};
+  const q = genAt(gen), o = numOptions(q, 4);
+  return {q: q.text, say: q.say, o: o.map(fmt), os: o.map(v => typeof v === 'string' ? [{t: v}] : [{n: v}]), a: o.indexOf(q.ans), e: q.ex || `الجواب: ${fmt(q.ans)}`};
 }
+
+// ---------- الصعوبة المتكيّفة (٣ مستويات) ----------
+// ٥ صح ورا بعض = نطلع مستوى، غلطتين ورا بعض = ننزل. نختار من بين ٣ أسئلة مولّدة الأسهل/الأوسط/الأصعب حسب المستوى.
+let LV = 1, UP = 0, DOWN = 0;
+try{ LV = +sessionStorage.getItem('dm_lv') || 1; }catch(e){}
+export const level = () => LV;
+export function adapt(ok){
+  if (ok){ UP++; DOWN = 0; if (UP >= 5 && LV < 3){ LV++; UP = 0; changed(1); } }
+  else { DOWN++; UP = 0; if (DOWN >= 2 && LV > 1){ LV--; DOWN = 0; changed(-1); } }
+}
+function changed(dir){ try{ sessionStorage.setItem('dm_lv', LV); dispatchEvent(new CustomEvent('dm-level', { detail: { level: LV, dir } })); }catch(e){} }
+if (typeof addEventListener === 'function') addEventListener('dm-answer', e => adapt(!!(e.detail && e.detail.ok)));
+const cx = (text, ans) => { const a = typeof ans === 'number' ? Math.abs(ans) : NaN; return (isFinite(a) ? String(Math.round(a * 100) / 100).replace('.', '').length * 10 + (a % 1 ? 8 : 0) : String(ans).length * 2) + String(text).replace(/[^0-9\u0660-\u0669]/g, '').length; };
+const byLevel = list => { const s = list.slice().sort((a, b) => a.c - b.c); return s[LV === 1 ? 0 : LV === 3 ? s.length - 1 : Math.floor(s.length / 2)]; };
+const genAt = gen => byLevel([0, 1, 2].map(() => { const q = gen(); return { q, c: cx(q.text, q.ans) }; })).q;
 
 // questions already asked in this visit: a game does not repeat a question until the lesson runs out of new ones
 const SEEN = new Set();
@@ -106,7 +121,8 @@ export function questions(sel, n = 10){
   for (let i = 0; i < genShare; i++){
     const u = gens[i % gens.length]; let it, tries = 0;
     do { it = mathItem(u.gen); } while ((!fresh(it) || inRound.has(qKey(it))) && ++tries < 40);
-    if (inRound.has(qKey(it))){   // a small lesson ran out of new numbers: borrow from the other lessons of the grade
+    if (inRound.has(qKey(it)) && sel.unit >= 0){ let t2 = 0; do { it = mathItem(u.gen); } while (inRound.has(qKey(it)) && ++t2 < 60); }   // درس محدد: نكرر من نفس الدرس بدل ما نجيب أسئلة دروس ثانية
+    if (inRound.has(qKey(it)) && sel.unit < 0){   // a small lesson ran out of new numbers: borrow from the other lessons of the grade
       const others = listUnits(sel.grade, sel.subject).filter(x => x.gen && x !== u);
       for (let k = 0; k < 40 && others.length && inRound.has(qKey(it)); k++) it = mathItem(others[Math.floor(Math.random() * others.length)].gen);
       if (inRound.has(qKey(it))) continue;
@@ -135,7 +151,7 @@ export function numQuestion(sel, nOpts = 4){
   if (sel.subject === 'math' && sel.unit >= 0 && all[sel.unit] && all[sel.unit].g) pool = [all[sel.unit]];
   else if (sel.subject === 'math' && sel.sem){ const p = withGen.filter(u => u.sem === sel.sem); if (p.length) pool = p; }
   let q, tries = 0;
-  do { q = pool[Math.floor(Math.random() * pool.length)].g(); } while (SEEN.has('n:' + q.text) && ++tries < 40);
+  do { q = genAt(pool[Math.floor(Math.random() * pool.length)].g); } while (SEEN.has('n:' + q.text) && ++tries < 40);
   SEEN.add('n:' + q.text);
   const options = numOptions(q, nOpts);
   return {...q, options, op: q.kind === 'count' ? 'count' : (q.kind || 'other')};

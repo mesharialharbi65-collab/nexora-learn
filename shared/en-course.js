@@ -1,8 +1,8 @@
-// Nexora Learn — the units the "course" games (path, spelling, sentence machine) use.
+// درس ومرح — the units the "course" games (path, spelling, sentence machine) use.
 // English: the real English book of the chosen grade. Any other subject: the lessons of that subject, turned into the same shape.
 import { UNITS as SG1 } from './sg1.js?v=9';
 import { EN_GRADES } from './en-grades.js?v=9';
-import { getSel, enCourseName, gradeName, SUBJECTS, SEMS, unitInfo, unitPool } from './curriculum.js?v=9';
+import { getSel, enCourseName, gradeName, SUBJECTS, SEMS, unitInfo, unitPool } from './curriculum.js?v=12';
 const SEL = getSel();
 export const GRADE = SEL.grade;
 export const SUBJECT = SEL.subject;
@@ -44,5 +44,5 @@ function genericUnits(sel){
 }
 export const tokenize = tokens;
 export const UNITS = GENERIC ? genericUnits(SEL) : (GRADE === 'm1' ? SG1 : EN_GRADES[GRADE]);
-export const COURSE_KEY = GENERIC ? `_${SUBJECT}_${GRADE}` : GRADE === 'm1' ? '' : '_' + GRADE;   // SuperGoal 1 keeps its old saved progress
+export const COURSE_KEY = GENERIC ? `_${SUBJECT}_${GRADE}` : GRADE === 'm1' ? '' : '_' + GRADE;   // first intermediate keeps its old saved progress
 export const COURSE_NAME = GENERIC ? `${SUBJECTS[SUBJECT].name} — ${gradeName(GRADE)}${SEL.sem ? ' · ' + SEMS[SEL.sem].replace('الفصل الدراسي ', 'الفصل ') : ''}` : enCourseName(GRADE);

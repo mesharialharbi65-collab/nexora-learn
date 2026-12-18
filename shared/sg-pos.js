@@ -10,7 +10,7 @@ const M = {}; for (const [k,v] of Object.entries(sets)) v.split(' ').forEach(w =
 export const CLASSES = {
   q:   {c:'#ec4899', ar:'سؤال'},
   pr:  {c:'#3b82f6', ar:'ضمير'},
-  aux: {c:'#8b5cf6', ar:'فعل مساعد'},
+  aux: {c:'#14A3A1', ar:'فعل مساعد'},
   vb:  {c:'#ef4444', ar:'فعل'},
   det: {c:'#eab308', ar:'أداة'},
   prep:{c:'#f97316', ar:'حرف جر'},

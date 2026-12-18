@@ -1,4 +1,4 @@
-// Nexora Learn — turns a written Arabic question into the sentence the voice should say:
+// درس ومرح — turns a written Arabic question into the sentence the voice should say:
 // math symbols become words (س → سين، ² → تربيع، ١/٤ → ربع، = ؟ → يساوي كم؟), chemistry formulas and units are spelled out.
 // Text with nothing to change comes back exactly as it was, so its recording stays the same.
 const FRAC = {'١/٢':'نصف', '١/٣':'ثلث', '١/٤':'ربع', '١/٥':'خمس', '١/٦':'سدس', '٢/٣':'ثلثين', '٣/٤':'ثلاثة أرباع'};

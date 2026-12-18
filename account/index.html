@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة ولي الأمر | درس ومرح</title>
+<meta name="description" content="لوحة ولي الأمر في درس ومرح: تقدّم طفلك، الدروس المتقنة، والخطوة الجاية.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="لوحة ولي الأمر | درس ومرح">
+<meta property="og:description" content="لوحة ولي الأمر في درس ومرح: تقدّم طفلك، الدروس المتقنة، والخطوة الجاية.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@600;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/play/shared/ds.css?v=21">
+<link rel="stylesheet" href="/play/shared/parent.css?v=21">
+<script src="/play/shared/clarity.js" async></script>
+<style>
+.authw{max-width:460px;margin:40px auto}
+.authw .dm-card{padding:22px}
+.tabs{display:flex;gap:6px;background:var(--dm-bg);border:1px solid var(--dm-line);border-radius:14px;padding:3px;margin-bottom:14px}
+.tabs button{flex:1;min-height:44px;border:0;background:none;border-radius:11px;padding:8px;font:800 15px var(--dm-font);color:var(--dm-ink-2);cursor:pointer}
+.tabs button.on{background:#fff;color:var(--dm-brand-800);box-shadow:var(--dm-sh-1)}
+.fld{display:block;font-weight:800;font-size:14px;margin:12px 0 4px}
+.inp{width:100%;font:inherit;border:2px solid var(--dm-line);border-radius:12px;padding:10px 12px;background:#fff}
+.inp:focus{outline:none;border-color:var(--dm-brand)}
+.err{color:var(--dm-err);font-weight:800;min-height:1.4em;margin-top:8px}.okm{color:var(--dm-ok);font-weight:800}
+.picks{display:flex;gap:6px;flex-wrap:wrap}
+.picks button{width:44px;height:44px;border-radius:50%;border:2px solid var(--dm-line);background:#fff;cursor:pointer;padding:0}
+.picks button.on{outline:4px solid var(--dm-brand);outline-offset:2px}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(27,20,66,.5);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.modal .dm-card{width:min(100%,460px);max-height:90vh;overflow:auto}
+.loading{display:flex;justify-content:center;padding:60px}
+.hide{display:none!important}
+</style>
+<script src="/play/shared/theme.js?v=27"></script>
+</head>
+<body class="dm">
+<div class="demo hide" id="betaBar" role="note" style="background:var(--dm-brand-50);border-color:#D8CCFF;color:var(--dm-brand-800)"><b style="background:var(--dm-brand)">تجريبي</b>النسخة التجريبية مجانية بالكامل — ما فيه أي دفع.</div>
+
+<header class="top hide" id="topbar">
+  <div class="dm-wrap">
+    <a class="logo" href="/play/" aria-label="درس ومرح"><span id="logoM"></span><span>درس ومرح</span></a>
+    <nav class="kids" id="kidTabs" aria-label="الأبناء"></nav>
+    <div class="me">
+      <button class="dm-iconbtn" id="bell" aria-label="الإشعارات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
+      <button class="dm-iconbtn" id="gear" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+      <div class="pav" id="pav">؟</div>
+      <div class="pop" id="notes" role="dialog" aria-label="الإشعارات"><h4>الإشعارات</h4><div id="noteList"></div></div>
+    </div>
+  </div>
+</header>
+
+<!-- الدخول -->
+<main class="dm-wrap authw hide" id="auth">
+  <div style="text-align:center" id="authM"></div>
+  <div class="dm-card">
+    <div class="tabs"><button class="on" data-tab="in">دخول</button><button data-tab="up">حساب جديد</button></div>
+    <h1 id="aTitle" style="font-size:30px">دخول ولي الأمر</h1>
+    <p class="dm-muted" style="font-weight:600;margin:4px 0 0">حساب واحد للعائلة: تضيف عيالك وتتابع تقدّمهم.</p>
+    <div id="nameRow" class="hide"><label class="fld" for="aName">اسمك (يظهر لك بس)</label><input class="inp" id="aName" maxlength="60" autocomplete="name"></div>
+    <label class="fld" for="aEmail">الإيميل</label><input class="inp" id="aEmail" type="email" autocomplete="email" dir="ltr">
+    <label class="fld" for="aPass">كلمة المرور</label><input class="inp" id="aPass" type="password" autocomplete="current-password" dir="ltr">
+    <div class="err" id="aErr"></div><div class="okm" id="aOk"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="dm-btn ok" id="aGo">دخول</button><button class="dm-btn ghost sm" id="forgot" style="min-height:44px">نسيت كلمة المرور؟</button></div>
+    <p class="dm-muted" style="font-size:14px;font-weight:600;margin:14px 0 0">🔒 ما نطلب عن الطفل إلا اسم مستعار وصفّه. ولا فيه أي دفع في النسخة التجريبية.</p>
+  </div>
+</main>
+
+<main class="dm-wrap authw hide" id="recover">
+  <div class="dm-card"><h2 class="sec" style="margin:0 0 8px">كلمة مرور جديدة</h2>
+    <label class="fld" for="rPass">٨ أحرف على الأقل</label><input class="inp" id="rPass" type="password" autocomplete="new-password" dir="ltr">
+    <div class="err" id="rErr"></div><button class="dm-btn ok" id="rGo">حفظ</button></div>
+</main>
+
+<div class="loading hide" id="loading"><div class="dm-spin"></div></div>
+
+<!-- بدون عيال -->
+<main class="dm-wrap hide" id="empty">
+  <div class="dm-card" style="text-align:center;margin-top:30px;padding:30px">
+    <div id="emptyM"></div>
+    <h1 style="font-size:32px;margin-top:6px">أهلاً! خلّنا نضيف أول طفل</h1>
+    <p class="dm-muted" style="font-weight:600">اسم مستعار والصف بس — وبعدها يلعب وتشوف تقريره هنا.</p>
+    <button class="dm-btn brand lg" data-add>＋ إضافة طفل</button>
+  </div>
+</main>
+
+<!-- اللوحة -->
+<main class="dm-wrap hide" id="app">
+  <section class="hello dm-in" id="hello"></section>
+
+  <h2 class="sec"><span class="n">١</span>ملخص آخر ٧ أيام</h2>
+  <p class="sub">مقارنة بالأسبوع اللي قبله.</p>
+  <div class="kpis" id="kpis"></div>
+
+  <h2 class="sec"><span class="n">٢</span>مستواه في المواد</h2>
+  <p class="sub">الإتقان = نسبة الإجابات الصحيحة في آخر ٣٠ يوم. الدرس يُحسب «متقن» بعد ٢٠ جواب على الأقل، بدقة ٨٥٪، في جولتين أو أكثر.</p>
+  <div class="subjects" id="subjects"></div>
+
+  <h2 class="sec"><span class="n">٣</span>تطوّر الأداء</h2>
+  <div class="dm-card chart-card">
+    <div class="tools">
+      <div class="seg" id="metric" role="tablist" aria-label="المؤشر"><button class="on" data-m="minutes">وقت التعلم</button><button data-m="acc">دقة الإجابات</button><button data-m="lessons">الدروس المكتملة</button></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="seg" id="period" aria-label="الفترة"><button class="on" data-p="7">أسبوع</button><button data-p="30">شهر</button><button data-p="custom">فترة محددة</button></div>
+        <div class="range" id="range"><input type="date" id="from" aria-label="من"> <span>إلى</span> <input type="date" id="to" aria-label="إلى"></div>
+        <button class="dm-btn ghost sm" id="tblBtn" aria-pressed="false">جدول</button>
+      </div>
+    </div>
+    <div class="chart-sum" id="chartSum"></div>
+    <div class="viz" id="viz"></div>
+    <div class="legend" id="legend"></div>
+    <div id="tbl" hidden></div>
+  </div>
+
+  <h2 class="sec"><span class="n">٤</span>نقاط القوة وما يحتاج تدريب</h2>
+  <div class="two" id="sw"></div>
+
+  <div class="two">
+    <div><h2 class="sec"><span class="n">٥</span>آخر نشاط</h2><div class="dm-card"><ul class="tl" id="tl"></ul></div></div>
+    <div><h2 class="sec"><span class="n">٦</span>توصيات</h2><div class="recs" id="recs" style="grid-template-columns:1fr"></div></div>
+  </div>
+
+  <h2 class="sec"><span class="n">٧</span>الأهداف الأسبوعية</h2>
+  <div class="goals">
+    <div class="dm-card"><div class="dm-card-h"><h3 id="goalH">وين وصل من هدفه؟</h3><span class="dm-chip" id="goalPct"></span></div><div id="goalBars"></div></div>
+    <div class="dm-card form">
+      <h3>عدّل الهدف</h3>
+      <label for="gMin">دقائق التعلم في الأسبوع</label><div class="stepper"><button type="button" data-st="gMin:-10">−</button><input id="gMin" inputmode="numeric"><button type="button" data-st="gMin:10">+</button></div>
+      <label for="gLes">عدد الدروس المكتملة</label><div class="stepper"><button type="button" data-st="gLes:-1">−</button><input id="gLes" inputmode="numeric"><button type="button" data-st="gLes:1">+</button></div>
+      <label for="gGam">عدد الألعاب</label><div class="stepper"><button type="button" data-st="gGam:-1">−</button><input id="gGam" inputmode="numeric"><button type="button" data-st="gGam:1">+</button></div>
+      <label for="gSub">مادة تبيه يركّز عليها</label><select id="gSub"><option value="">بدون تحديد</option><option value="math">الرياضيات</option><option value="english">الإنجليزي</option></select>
+      <div style="margin-top:14px"><button class="dm-btn brand" id="gSave">احفظ الهدف</button></div>
+    </div>
+  </div>
+
+  <h2 class="sec"><span class="n">٨</span>الأبناء</h2>
+  <div class="kgrid" id="kgrid"></div>
+
+  <h2 class="sec" id="settings"><span class="n">٩</span>الإعدادات والخصوصية</h2>
+  <div class="set">
+    <div class="dm-card"><h3>الحساب</h3>
+      <div class="linkrow">الاسم <span style="display:flex;gap:6px;align-items:center"><span class="dm-muted" id="sName"></span><button class="dm-btn ghost sm" id="editName">تعديل</button></span></div>
+      <div class="linkrow">الإيميل <span class="dm-muted" dir="ltr" id="sEmail"></span></div>
+      <div class="linkrow">الباقة <span class="dm-chip ok">تجريبية مجانية</span></div>
+      <div class="linkrow">كلمة المرور <button class="dm-btn ghost sm" id="chgPass">تغيير</button></div>
+    </div>
+    <div class="dm-card"><h3>الإشعارات</h3>
+      <div class="toggle"><div>التقرير الأسبوعي بالإيميل<small>قريباً — بعد ما نربط خدمة الإيميل</small></div><label class="sw"><input type="checkbox" disabled><i></i></label></div>
+      <div class="toggle"><div>إشعار الشارات الجديدة<small>يظهر في الجرس فوق</small></div><label class="sw"><input type="checkbox" id="nBadges"><i></i></label></div>
+    </div>
+    <div class="dm-card"><h3>الخصوصية وبيانات الطفل</h3>
+      <div class="linkrow"><span>تنزيل بيانات <b id="sKid1"></b></span><button class="dm-btn ghost sm" id="dlData">تنزيل</button></div>
+      <div class="linkrow"><span>حذف <b id="sKid2"></b> وكل بياناته</span><button class="dm-btn ghost sm" style="color:var(--dm-err)" id="delKid">حذف</button></div>
+      <div class="linkrow">تسجيل الخروج <button class="dm-btn ghost sm" id="logout">خروج</button></div>
+    </div>
+  </div>
+  <p class="foot">🔒 ما نطلب عن الطفل إلا اسم مستعار وصفّه. ما فيه محادثة مفتوحة بين الأطفال.</p>
+</main>
+
+<!-- نافذة إضافة/تعديل طفل -->
+<div class="modal" id="kidModal" role="dialog" aria-label="بيانات الطفل"><div class="dm-card">
+  <h3 id="kTitle" style="font-size:20px">طفل جديد</h3>
+  <label class="fld" for="kName">اسم مستعار (يظهر داخل اللعبة)</label><input class="inp" id="kName" maxlength="30" placeholder="مثلاً: سارة أو البطل">
+  <label class="fld" for="kGrade">الصف</label><select class="inp" id="kGrade"></select>
+  <label class="fld">اللون</label><div class="picks" id="kColors"></div>
+  <div class="err" id="kErr"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="dm-btn ok" id="kSave">حفظ</button><button class="dm-btn ghost" id="kCancel">إلغاء</button></div>
+</div></div>
+<div class="modal" id="pwModal" role="dialog" aria-label="كلمة مرور جديدة"><div class="dm-card">
+  <h3 style="font-size:20px">كلمة مرور جديدة</h3>
+  <label class="fld" for="pwNew">٨ أحرف على الأقل</label><input class="inp" id="pwNew" type="password" autocomplete="new-password" dir="ltr">
+  <div class="err" id="pwErr"></div>
+  <div style="display:flex;gap:8px"><button class="dm-btn ok" id="pwSave">حفظ</button><button class="dm-btn ghost" id="pwCancel">إلغاء</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module" src="./app.js?v=21"></script>
+</body>
+</html>

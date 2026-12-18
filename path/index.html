@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مسار الدروس | درس ومرح</title>
+<meta name="description" content="مسارك في دروس صفك: درس درس، مع لعبة مقترحة لكل خطوة، لين تتقن المنهج.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="مسار الدروس | درس ومرح">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/site.css?v=21">
+<style>
+body{background:var(--dm-bg)}
+.ph{background:linear-gradient(160deg,#14A3A1,#0B6766);color:#fff;padding:18px 0 46px;position:relative}
+.ph h1{font:400 clamp(30px,7vw,44px)/1.1 var(--dm-display);margin:4px 0 8px;color:#fff}
+.ph .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:rgba(255,255,255,.16);border-radius:999px;padding:4px;gap:4px}
+.seg button{font:800 15px var(--dm-font);border:0;background:none;color:#fff;padding:0 16px;min-height:44px;border-radius:999px;cursor:pointer}
+.seg button.on{background:#fff;color:var(--dm-brand)}
+.ph .gr{color:#fff;font-weight:800;opacity:.95}.ph .gr a{color:var(--dm-sun);margin-inline-start:6px}
+main{max-width:760px;margin:-30px auto 0;padding:0 14px 120px;position:relative}
+.next{background:#fff;border-radius:26px;box-shadow:var(--dm-sh-2);padding:16px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;border:2px solid var(--dm-brand-50)}
+.next .m{width:96px}
+.next small{display:inline-block;font-weight:800;color:var(--dm-brand);background:var(--dm-brand-50);border-radius:999px;padding:3px 12px;font-size:14px}
+.next h2{font:800 clamp(20px,5vw,26px)/1.3 var(--dm-font);margin:6px 0 2px}
+.next p{margin:0;color:var(--dm-ink-2);font-size:16px;line-height:1.6}
+.next .acts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.next .acts .btn{flex:1;min-width:150px;min-height:54px;justify-content:center;font-size:18px}
+.next .gm{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:800;color:var(--dm-ink)}
+.next .gm i{font-style:normal;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--gc,#eee);color:#fff;font-size:20px}
+.note{font-size:14px;color:var(--dm-ink-3);text-align:center;margin:12px 0 0;font-weight:700}.note a{color:var(--dm-brand)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin:22px 0 6px;font-size:14px;font-weight:800;color:var(--dm-ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend b{width:18px;height:18px;border-radius:50%;display:inline-block;border:3px solid}
+.path{position:relative;padding:10px 0 20px}
+.path svg.road{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stop{position:relative;display:flex;align-items:center;gap:12px;width:min(78%,420px);margin:0 0 18px;background:none;border:0;padding:0;cursor:pointer;font:inherit;text-align:right;color:inherit}
+.stop:nth-child(odd){margin-inline-start:auto}
+.node{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;position:relative;background:#fff;border:4px solid #D9D4E4;box-shadow:0 5px 0 #D9D4E4;font:800 24px var(--dm-font);color:var(--dm-ink-2);transition:transform .15s}
+.stop:active .node{transform:translateY(3px);box-shadow:0 2px 0 #D9D4E4}
+.node .ring{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--dm-brand) calc(var(--p)*1%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+.st-practising .node{border-color:#C8B6FF;color:var(--dm-brand)}
+.st-mastered .node{background:linear-gradient(180deg,#FFE27A,#FFC93C);border-color:#E9A800;box-shadow:0 5px 0 #C98A00;color:#7A4A00}
+.st-review .node{background:#FFF1E6;border-color:#FF9A3C;box-shadow:0 5px 0 #E07A1E;color:#B4520A}
+.st-rev .node{background:var(--dm-brand-50);border-style:dashed;border-color:var(--dm-brand)}
+.stop.cur .node{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 5px 0 #D9D4E4,0 0 0 10px rgba(109,59,245,.18)}}
+.lbl{background:#fff;border-radius:18px;padding:8px 12px;box-shadow:var(--dm-sh-1);min-width:0;flex:1}
+.lbl small{display:block;font-size:13px;font-weight:800;color:var(--dm-ink-3)}
+.lbl b{display:block;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.lbl em{font-style:normal;font-size:13px;font-weight:800}
+.st-mastered em{color:#B07800}.st-review em{color:#C45A0A}.st-practising em{color:var(--dm-brand)}.st-not_started em{color:var(--dm-ink-3)}
+.here{position:absolute;top:-34px;inset-inline-start:-6px;width:56px;pointer-events:none}
+.sheet{position:fixed;inset:0;background:rgba(27,20,66,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.sheet.on{display:flex}
+.sheet .in{background:#fff;width:min(560px,100%);border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .2s var(--dm-ease,ease)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{font:800 22px var(--dm-font);margin:4px 0}
+.bar{height:12px;border-radius:999px;background:var(--dm-brand-50);overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--dm-brand);border-radius:999px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.facts div{background:var(--dm-bg);border-radius:14px;padding:8px;text-align:center;font-weight:800}.facts small{display:block;font-size:12px;color:var(--dm-ink-3)}
+.sheet .acts{display:flex;flex-direction:column;gap:8px}.sheet .btn{justify-content:center;min-height:52px}
+.skel{height:120px;border-radius:26px}
+@media (prefers-reduced-motion:reduce){.stop.cur .node,.sheet .in{animation:none}}
+#gr{min-height:27px}.ph .row{min-height:112px;align-content:flex-start}@media(min-width:700px){.ph .row{min-height:52px}}.seg{min-height:52px}#subj,#sem{min-width:150px}#logoM{display:inline-block;width:40px;height:36px}#next{min-height:250px}#next .skel{height:250px}
+</style>
+</head>
+<body>
+<header class="nav dark"><div class="wrap">
+  <a class="brand" href="../"><span id="logoM"></span>درس ومرح <span class="beta">تجريبي</span></a>
+  <span style="display:flex;gap:6px"><a class="btn white" href="../town/" aria-label="مدينتي" title="مدينتي">🏙️</a><a class="btn" href="../games/">كل الألعاب</a></span>
+</div></header>
+<section class="ph"><div class="wrap">
+  <div class="gr" id="gr"></div>
+  <h1>مسار الدروس</h1>
+  <div class="row">
+    <div class="seg" id="subj" role="tablist" aria-label="المادة"></div>
+    <div class="seg" id="sem" role="tablist" aria-label="الفصل"></div>
+  </div>
+</div></section>
+<main>
+  <div id="next"><div class="dm-skel skel"></div></div>
+  <p class="note" id="note"></p>
+  <div class="legend" aria-hidden="true"><span><b style="border-color:#D9D4E4"></b>ما بديت</span><span><b style="border-color:#0E7C7B"></b>تتدرّب</span><span><b style="border-color:#E9A800;background:#FFC93C"></b>أتقنته</span><span><b style="border-color:#FF9A3C;background:#FFF1E6"></b>يحتاج مراجعة</span></div>
+  <div class="path" id="path" aria-label="دروس الفصل"></div>
+</main>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="in" id="shIn"></div></div>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module">
+import { mascot, falcon } from '../shared/mascot.js?v=21';
+import { gradeName, SUBJECTS, gradeSubjects } from '../shared/curriculum.js?v=21';
+import { getSel, recommend, pickGame, go, ar } from '../shared/path.js?v=21';
+import { GAMES, gameFor } from '../shared/game-list.js?v=25';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('logoM').innerHTML = mascot('idle', { size: 40, static: true });
+let sel = getSel(); if (!sel.sem) sel.sem = 1;
+let server = null, loggedIn = false;
+const STATE = { not_started:'ما بديته', practising:'تتدرّب', mastered:'أتقنته 👑', review:'يحتاج مراجعة ↻' };
+
+function tabs(){
+  $('gr').innerHTML = `${esc(gradeName(sel.grade))}<a href="../#pick">تغيير الصف</a>`;
+  $('subj').innerHTML = gradeSubjects(sel.grade).map(s => `<button role="tab" aria-selected="${s === sel.subject}" class="${s === sel.subject ? 'on' : ''}" data-s="${s}">${SUBJECTS[s].name}</button>`).join('');
+  $('sem').innerHTML = [1, 2].map(n => `<button role="tab" aria-selected="${n === sel.sem}" class="${n === sel.sem ? 'on' : ''}" data-m="${n}">الفصل ${n === 1 ? 'الأول' : 'الثاني'}</button>`).join('');
+  $('subj').querySelectorAll('button').forEach(b => b.onclick = () => { sel = { ...sel, subject: b.dataset.s, unit: -1 }; render(); });
+  $('sem').querySelectorAll('button').forEach(b => b.onclick = () => { sel = { ...sel, sem: +b.dataset.m, unit: -1 }; render(); });
+}
+const gIcon = g => `<i style="--gc:${g.color}">${g.icon}</i>`;
+function render(){
+  tabs();
+  const rec = recommend(sel, server);
+  if (!rec){ $('next').innerHTML = '<p class="note">ما فيه دروس لهالاختيار.</p>'; $('path').innerHTML = ''; return; }
+  const idx = rec.rows.findIndex(r => r.u === rec.unit);
+  $('next').innerHTML = `<div class="next">
+    <div class="m">${falcon({ pose: 'point', size: 96, static: reduce, flip: true })}</div>
+    <div><small>التالي لك</small><h2>${esc(rec.unit.t)}</h2><p>${esc(rec.reason)}</p>
+      <div class="gm">${gIcon(rec.game)}<span>${esc(rec.game.t)}</span></div></div>
+    <div class="acts"><button class="btn green" id="goNext">يلا نلعب ▶</button><a class="btn white" href="../games/" id="other">لعبة ثانية</a></div></div>`;
+  $('goNext').onclick = () => go(sel, rec.unit.i, rec.game);
+  $('other').onclick = e => { e.preventDefault(); import('../shared/curriculum.js?v=21').then(c => { c.setSel({ ...sel, unit: rec.unit.i }); location.href = '../games/'; }); };
+  $('note').innerHTML = loggedIn ? 'التقدّم محفوظ في حساب طفلك ويشوفه وليّ الأمر.' : 'التقدّم محفوظ على هذا الجهاز بس. <a href="../account/">سجّل</a> عشان ينحفظ ويشوفه وليّ الأمر.';
+  // المسار: كل ٤ دروس محطة مراجعة
+  const out = [];
+  rec.rows.forEach((r, k) => {
+    const st = r.st, p = Math.min(100, Math.round((st.answers || 0) / 20 * 100));
+    const cur = k === idx;
+    out.push(`<button class="stop st-${st.state}${cur ? ' cur' : ''}" data-k="${k}" aria-label="${esc(r.u.t)} — ${STATE[st.state]}">
+      <span class="node">${st.state === 'mastered' ? '👑' : st.state === 'review' ? '↻' : ar(k + 1)}${st.state === 'practising' ? `<span class="ring" style="--p:${p}"></span>` : ''}${cur ? `<span class="here">${falcon({ pose: 'idle', size: 56, static: true })}</span>` : ''}</span>
+      <span class="lbl"><small>الدرس ${ar(k + 1)}</small><b>${esc(r.u.t)}</b><em>${STATE[st.state]}${st.state === 'practising' && st.accuracy != null ? ` · دقة ${ar(st.accuracy)}٪` : ''}</em></span></button>`);
+    if ((k + 1) % 4 === 0 && k < rec.rows.length - 1) out.push(`<button class="stop st-rev" data-rev="${k}"><span class="node">⭐</span><span class="lbl"><small>محطة مراجعة</small><b>راجع الدروس ${ar(k - 2)}–${ar(k + 1)}</b><em>تختار لك أضعف درس فيها</em></span></button>`);
+  });
+  $('path').innerHTML = out.join('');
+  $('path').querySelectorAll('[data-k]').forEach(b => b.onclick = () => sheet(rec.rows[+b.dataset.k]));
+  $('path').querySelectorAll('[data-rev]').forEach(b => b.onclick = () => {
+    const end = +b.dataset.rev, part = rec.rows.slice(end - 3, end + 1);
+    const score = r => r.st.state === 'review' ? 0 : r.st.state === 'not_started' ? 3 : r.st.state === 'mastered' ? 4 : (r.st.accuracy ?? 50) / 50;
+    sheet(part.slice().sort((a, b) => score(a) - score(b))[0], true);
+  });
+}
+function sheet(r, rev){
+  const st = r.st;
+  const best = pickGame(st, sel.subject, r.u.t);
+  const p = Math.min(100, Math.round((st.answers || 0) / 20 * 100));
+  $('shIn').innerHTML = `${rev ? '<small style="font-weight:800;color:var(--dm-brand)">محطة مراجعة · أضعف درس</small>' : ''}<h3 id="shT">${esc(r.u.t)}</h3>
+    <div style="font-weight:800;color:var(--dm-ink-2)">${STATE[st.state]}</div>
+    <div class="bar" aria-hidden="true"><i style="width:${st.state === 'mastered' ? 100 : p}%"></i></div>
+    <div class="facts"><div>${ar(st.answers || 0)}<small>إجابة</small></div><div>${st.accuracy != null ? ar(st.accuracy) + '٪' : '—'}<small>الدقة</small></div><div>${ar(st.sessions || 0)}<small>جلسة</small></div></div>
+    <p style="margin:0 0 12px;color:var(--dm-ink-2)">الإتقان = ٢٠ إجابة بدقة ٨٥٪ على الأقل في جلستين.</p>
+    <div class="acts"><button class="btn green" id="shGo">العب «${esc(best.t)}» ▶</button>
+      <a class="btn white" href="../games/" id="shOther">اختار لعبة ثانية</a><button class="btn white" id="shX">إغلاق</button></div>`;
+  $('sheet').classList.add('on'); $('shGo').focus();
+  $('shGo').onclick = () => go(sel, r.u.i, best);
+  $('shOther').onclick = e => { e.preventDefault(); import('../shared/curriculum.js?v=21').then(c => { c.setSel({ ...sel, unit: r.u.i }); location.href = '../games/'; }); };
+  $('shX').onclick = close;
+}
+function close(){ $('sheet').classList.remove('on'); }
+$('sheet').onclick = e => { if (e.target.id === 'sheet') close(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+render();
+// طفل مسجّل؟ نجيب حالته من السيرفر
+(async () => { try{ const dm = await import('/play/shared/dm.js?v=27'); const kid = dm.currentKid(); if (!kid || !dm.sb) return;
+  const s = await dm.session(); if (!s) return;
+  const r = await dm.sb.rpc('lesson_states', { p_student: kid.id }); if (r.data){ server = r.data; loggedIn = true; render(); } }catch(e){} })();
+</script>
+</body>
+</html>

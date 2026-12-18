@@ -1,0 +1,115 @@
+/* =========================================================
+   درس ومرح — نظام التصميم (Design System) v1
+   الألوان · الخطوط · المسافات · الزوايا · الظلال · الأزرار · البطاقات · الحالات
+   ========================================================= */
+:root{
+  /* الهوية */
+  --dm-brand:#0E7C7B;      /* البنفسجي الأساسي */
+  --dm-brand-600:#0B6766;
+  --dm-brand-800:#07504F;
+  --dm-brand-50:#DDF2EE;
+  --dm-night:#2E1A0C;      /* خلفية المشاهد الليلية */
+  --dm-sun:#FFC93C;        /* المكافآت والأزرار الرئيسية للطفل */
+  --dm-sun-d:#D99A12;
+
+  /* المواد — لون واحد لكل مادة */
+  --dm-math:#2F6FEB;  --dm-math-50:#E8F0FF;
+  --dm-eng:#EA6A2A;   --dm-eng-50:#FFEFE6;
+  --dm-sci:#0FA897;   --dm-sci-50:#E2F7F4;   /* مستقبلاً */
+  --dm-ar:#16A34A;    --dm-ar-50:#E6F7EC;    /* مستقبلاً */
+
+  /* الحالات (محجوزة: لا تُستخدم كألوان زخرفة) */
+  --dm-ok:#15803D;   --dm-ok-50:#E7F8EE;
+  --dm-warn:#D97706; --dm-warn-50:#FFF4E0;
+  --dm-err:#E5484D;  --dm-err-50:#FFECEC;
+  --dm-info:#2F6FEB; --dm-info-50:#E8F0FF;
+
+  /* النصوص والأسطح */
+  --dm-ink:#2A1708;  --dm-ink-2:#5A3F26; --dm-ink-3:#8A6C4D;
+  --dm-bg:#FFF4E2;   --dm-surface:#FFFBF3; --dm-surface-2:#FFF7EA;
+  --dm-line:#EEDDC2; --dm-line-2:#E0C9A6;
+
+  /* الخطوط */
+  --dm-font:'Tajawal',system-ui,sans-serif;
+  --dm-display:'Lalezar','Baloo Bhaijaan 2','Tajawal',sans-serif;
+  --dm-num:'Baloo Bhaijaan 2','Tajawal',sans-serif;
+  --dm-fs-xs:13px; --dm-fs-sm:15px; --dm-fs-md:17px; --dm-fs-lg:20px; --dm-fs-xl:26px; --dm-fs-2xl:clamp(30px,4.2vw,44px); --dm-fs-hero:clamp(40px,6.4vw,76px);
+
+  /* المسافات (مضاعفات ٤) */
+  --dm-s1:4px; --dm-s2:8px; --dm-s3:12px; --dm-s4:16px; --dm-s5:20px; --dm-s6:24px; --dm-s8:32px; --dm-s10:40px; --dm-s14:56px;
+
+  /* الزوايا */
+  --dm-r-sm:10px; --dm-r-md:16px; --dm-r-lg:22px; --dm-r-xl:30px; --dm-r-pill:999px;
+
+  /* الظلال */
+  --dm-sh-1:0 1px 0 rgba(60,32,10,.04),0 6px 18px -10px rgba(60,32,10,.25);
+  --dm-sh-2:0 1px 0 rgba(60,32,10,.04),0 16px 36px -16px rgba(60,32,10,.32);
+  --dm-sh-3:0 28px 60px -24px rgba(110,60,20,.4);
+
+  --dm-ease:cubic-bezier(.2,.9,.3,1.2);
+}
+
+/* ---------- أساسيات ---------- */
+.dm *, .dm *::before, .dm *::after{box-sizing:border-box}
+.dm{font-family:var(--dm-font);color:var(--dm-ink);background:var(--dm-bg);font-size:var(--dm-fs-md);line-height:1.6;-webkit-font-smoothing:antialiased}
+.dm h1,.dm h2,.dm h3,.dm .dm-display{font-family:var(--dm-display);font-weight:400;line-height:1.2;margin:0}
+.dm .dm-num{font-family:var(--dm-num);font-weight:800;font-variant-numeric:tabular-nums}
+.dm-wrap{width:min(100% - 32px,1200px);margin-inline:auto}
+.dm-muted{color:var(--dm-ink-3)}
+.dm-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- الأزرار ---------- */
+.dm-btn{--b:var(--dm-sun);--d:var(--dm-sun-d);--t:var(--dm-ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border:0;border-radius:var(--dm-r-md);background:var(--b);color:var(--t);font:800 17px var(--dm-num);text-decoration:none;cursor:pointer;box-shadow:0 4px 0 var(--d);transition:transform .12s,box-shadow .12s,filter .12s;white-space:nowrap}
+.dm-btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.dm-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--d)}
+.dm-btn:focus-visible{outline:4px solid #9CC2FF;outline-offset:3px}
+.dm-btn[disabled]{opacity:.5;pointer-events:none}
+.dm-btn.brand{--b:var(--dm-brand);--d:var(--dm-brand-800);--t:#fff}
+.dm-btn.ok{--b:var(--dm-ok);--d:#0F5E2C;--t:#fff}
+.dm-btn.ghost{--b:var(--dm-surface);--d:var(--dm-line-2);--t:var(--dm-ink)}
+.dm-btn.soft{--b:var(--dm-brand-50);--d:#BFE6DE;--t:var(--dm-brand-800)}
+.dm-btn.sm{min-height:38px;padding:6px 14px;font-size:15px;border-radius:12px}
+.dm-btn.lg{min-height:58px;padding:14px 30px;font-size:20px;border-radius:18px}
+.dm-iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--dm-line);background:var(--dm-surface);display:inline-grid;place-items:center;cursor:pointer;color:var(--dm-ink-2);position:relative}
+.dm-iconbtn:hover{background:var(--dm-brand-50);color:var(--dm-brand)}
+.dm-iconbtn svg{width:22px;height:22px}
+.dm-dot{position:absolute;top:8px;left:9px;width:9px;height:9px;border-radius:50%;background:var(--dm-err);box-shadow:0 0 0 2px #fff}
+
+/* ---------- البطاقات ---------- */
+.dm-card{background:var(--dm-surface);border:1px solid var(--dm-line);border-radius:var(--dm-r-lg);box-shadow:var(--dm-sh-1);padding:var(--dm-s5)}
+.dm-card h3{font-family:var(--dm-font);font-weight:800;font-size:18px;line-height:1.35}
+.dm-card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:var(--dm-s4)}
+
+/* ---------- الشارات والوسوم ---------- */
+.dm-chip{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;border-radius:var(--dm-r-pill);padding:3px 12px;background:var(--dm-brand-50);color:var(--dm-brand-800)}
+.dm-chip.math{background:var(--dm-math-50);color:#1C4FB8}.dm-chip.eng{background:var(--dm-eng-50);color:#A8461A}
+.dm-chip.ok{background:var(--dm-ok-50);color:#0E6B30}.dm-chip.warn{background:var(--dm-warn-50);color:#97530A}.dm-chip.err{background:var(--dm-err-50);color:#B42328}
+
+/* ---------- التنبيهات ---------- */
+.dm-alert{display:flex;gap:12px;align-items:flex-start;border-radius:var(--dm-r-md);padding:12px 16px;font-weight:600;border:1px solid}
+.dm-alert svg{flex:none;width:22px;height:22px;margin-top:2px}
+.dm-alert.info{background:var(--dm-info-50);border-color:#C9DAFF;color:#163B8A}
+.dm-alert.warn{background:var(--dm-warn-50);border-color:#FBD99A;color:#7A4306}
+.dm-alert.ok{background:var(--dm-ok-50);border-color:#B6E8C8;color:#0E5A29}
+.dm-alert.err{background:var(--dm-err-50);border-color:#FFC7C9;color:#951B20}
+
+/* ---------- التقدم ---------- */
+.dm-bar{height:10px;border-radius:99px;background:#F1E3CC;overflow:hidden}
+.dm-bar > i{display:block;height:100%;border-radius:99px;background:var(--c,var(--dm-brand));transition:width .8s var(--dm-ease)}
+
+/* ---------- التحميل ---------- */
+.dm-skel{background:linear-gradient(90deg,#F3E6D0 25%,#FFF7EA 50%,#F3E6D0 75%);background-size:300% 100%;animation:dm-shim 1.3s infinite;border-radius:12px}
+@keyframes dm-shim{to{background-position:-150% 0}}
+.dm-spin{width:28px;height:28px;border-radius:50%;border:4px solid var(--dm-brand-50);border-top-color:var(--dm-brand);animation:dm-rot .8s linear infinite}
+@keyframes dm-rot{to{transform:rotate(360deg)}}
+
+/* ---------- حالة فارغة ---------- */
+.dm-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:22px 12px;color:var(--dm-ink-3);font-weight:600}
+
+/* ---------- حركة الدخول ---------- */
+.dm-in{animation:dm-up .55s var(--dm-ease) both}
+@keyframes dm-up{from{opacity:0;transform:translateY(14px)}}
+.dm-pop{animation:dm-pop .45s var(--dm-ease) both}
+@keyframes dm-pop{from{opacity:0;transform:scale(.85)}}
+
+@media (prefers-reduced-motion:reduce){.dm *{animation:none!important;transition:none!important}}

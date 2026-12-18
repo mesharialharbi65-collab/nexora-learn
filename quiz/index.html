@@ -2,16 +2,25 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#14123a">
-<title>تحدي نكسورا | Nexora Learn</title>
-<meta name="claude:search" content="Arabic quiz show game for students: answer timed school questions in math, science, Arabic and English against three rival players, earn more points for faster answers and streaks, watch the live scoreboard and finish on a winners podium. Similar to classroom quiz show games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2A1708">
+<title>تحدي المعرفة | درس ومرح</title>
+<meta name="description" content="١٠ أسئلة على الوقت. الأسرع ياخذ نقاط أكثر، واكسر رقمك القياسي.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="تحدي المعرفة | درس ومرح">
+<meta property="og:description" content="١٠ أسئلة على الوقت. الأسرع ياخذ نقاط أكثر، واكسر رقمك القياسي.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
-  :root{--ink:#14123a;--card:#fff;--gold:#ffc83d;--green:#2fbf71;--red:#ef5350}
+  :root{--ink:#2A1708;--card:#fff;--gold:#ffc83d;--green:#2fbf71;--red:#ef5350}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-  html,body{margin:0;height:100%;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:#fff;overflow:hidden;background:#14123a}
-  body{background:radial-gradient(ellipse at 50% -10%,#4b3ab8 0%,#211c63 45%,#14123a 80%)}
+  html,body{margin:0;height:100%;font-family:'Baloo Bhaijaan 2',system-ui,sans-serif;color:#fff;overflow:hidden;background:#2A1708}
+  body{background:radial-gradient(ellipse at 50% -10%,#4b3ab8 0%,#211c63 45%,#2A1708 80%)}
   button{font-family:inherit;cursor:pointer}
   .lights{position:fixed;inset:0;pointer-events:none;overflow:hidden}
   .lights i{position:absolute;top:-20%;width:30vw;height:140%;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0));transform-origin:top center;animation:sweep 6s ease-in-out infinite}
@@ -74,24 +83,30 @@
   .step .blk{width:100%;border-radius:16px 16px 0 0;display:flex;align-items:flex-start;justify-content:center;font-size:36px;font-weight:800;padding-top:8px;color:var(--ink)}
   .p1 .blk{height:170px;background:linear-gradient(#ffe08a,#ffc83d)} .p2 .blk{height:120px;background:linear-gradient(#f1f1f1,#c9c9c9)} .p3 .blk{height:90px;background:linear-gradient(#f0b27a,#cd7f32)}
   @keyframes bounce{50%{transform:translateY(-8px)}}
+  .stars{font-size:64px;letter-spacing:6px;margin-top:24px;animation:bounce 1.2s ease-in-out infinite}
+  .stars .off{filter:grayscale(1);opacity:.35}
+  .big{font-size:56px;font-weight:800;color:var(--gold);margin-top:6px}
+  .best{font-size:20px;font-weight:800;margin-top:4px;opacity:.9}
   .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:40;pointer-events:none;animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .reading{outline:5px solid #FFC93C!important;outline-offset:2px;transform:scale(1.03)}
 </style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
 </head>
 <body>
 <div class="lights"><i></i><i></i><i></i></div>
 
 <section class="view on" id="menu">
-  <div class="logo">تحدي <span>نكسورا</span> 🏆</div>
-  <div class="sub">١٠ أسئلة، ٢٠ ثانية لكل سؤال، ٣ منافسين. أسرع إجابة صح تاخذ نقاط أكثر!</div>
+  <div class="logo">تحدي <span>المعرفة</span> 🏆</div>
+  <div class="sub">١٠ أسئلة، ٢٠ ثانية لكل سؤال. أسرع إجابة صح تاخذ نقاط أكثر، واكسر رقمك القياسي! 🏅</div>
   <div class="panel">
     <div id="picker"></div>
     <button class="go" id="start">ابدأ التحدي ▶</button>
   </div>
   <a class="ghost" href="../games/">↩ كل الألعاب</a>
-  <div class="note">المنافسون شخصيات افتراضية داخل اللعبة · الصوت مولّد بواسطة ElevenLabs</div>
+  <div class="note">الصوت مولّد بواسطة ElevenLabs</div>
 </section>
 
 <section class="view" id="play">
@@ -107,13 +122,13 @@
 </section>
 
 <section class="view" id="board">
-  <h2 id="boardTitle">الترتيب</h2>
+  <h2 id="boardTitle">تقدّمك</h2>
   <div class="board" id="rows"></div>
 </section>
 
 <section class="view" id="final">
   <div class="logo" style="font-size:44px">النتيجة النهائية</div>
-  <div class="podium" id="podium"></div>
+  <div id="podium" style="text-align:center"></div>
   <div class="sub" id="finalText" style="font-size:20px;margin-top:16px"></div>
   <div class="panel" style="text-align:center">
     <button class="go" id="again">تحدي جديد 🔁</button>
@@ -122,19 +137,18 @@
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=9';
-import * as V from '../shared/voice.js?v=9';
+import * as A from '../shared/nx-audio.js?v=25';
+import * as V from '../shared/voice.js?v=25';
 
-import { questions, selLabel } from '../shared/curriculum.js?v=9';
-import { mountPicker } from '../shared/picker.js?v=9';
+import { questions, selLabel } from '../shared/curriculum.js?v=21';
+import { mountPicker } from '../shared/picker.js?v=25';
 const $ = id => document.getElementById(id), ar = A.ar;
 const TOTAL = 10, TIME = 20;
 const ICONS = ['🌴','🦅','☕','⭐'];
-const RIVALS = [
-  {name:'فهد', av:'🧑🏻‍🦱', skill:.72, speed:[4,11]},
-  {name:'نورة', av:'👧🏻', skill:.78, speed:[5,12]},
-  {name:'سلطان', av:'👦🏽', skill:.62, speed:[3,9]}
-];
+// المنافسة ضد نفسك: رقمك القياسي محفوظ لكل صف ومادة على هالجهاز
+const bestKey = () => `nx_best_quiz_${S.sel.grade}_${S.sel.subject}`;
+const getBest = () => { try{ return +localStorage.getItem(bestKey()) || 0; }catch(e){ return 0; } };
+const setBest = v => { try{ localStorage.setItem(bestKey(), String(v)); }catch(e){} };
 const S = { subject:'math', stage:'p', qs:[], i:0, players:[], t:0, timer:null, answered:false, streak:0, correct:0 };
 
 let PK;
@@ -145,8 +159,8 @@ const isEn = t => /^[A-Za-z"'(]/.test(t);
 
 function start(){
   A.unlock();
-  S.qs = questions(S.sel, TOTAL); S.i = 0; S.streak = 0; S.correct = 0;
-  S.players = [{name:'أنت', av:'😎', me:true, score:0}, ...RIVALS.map(r => ({...r, score:0}))];
+  S.qs = questions(S.sel, TOTAL); S.i = 0; S.streak = 0; S.correct = 0; S.dmT0 = Date.now(); S.mis = []; S.items = [];
+  S.players = [{name:'أنت', av:'😎', me:true, score:0}]; S.best = getBest();
   A.startMusic({level:2}); A.setIntensity(2);
   A.speak(['start'], 'يلا نبدأ', () => question());
 }
@@ -159,8 +173,6 @@ function question(){
   $('tiles').querySelectorAll('.tile').forEach(b => b.onclick = () => pick(+b.dataset.k));
   $('fb').textContent = ''; $('explain').className = 'explain';
   $('myScore').textContent = ar(S.players[0].score);
-  // rivals decide when and what they answer
-  S.rivalPlans = S.players.slice(1).map(p => ({ok: Math.random() < p.skill + ({p:.1,m:0,s:-.1}[S.stage[0]]), at: p.speed[0] + Math.random()*(p.speed[1]-p.speed[0])}));
   clearInterval(S.timer); $('secs').textContent = ar(S.t); $('arc').style.strokeDashoffset = 0;
   const hl = i => $('tiles').querySelectorAll('.tile').forEach((b, j) => b.classList.toggle('reading', j === i));
   tick(); S.timer = setInterval(tick, 1000);   // the clock starts as the question starts being read
@@ -176,6 +188,7 @@ function tick(){
 function pick(k){
   if (S.answered) return; S.answered = true; clearInterval(S.timer); V.stop(); $('tiles').querySelectorAll('.reading').forEach(b => b.classList.remove('reading'));
   const q = S.qs[S.i], ok = k === q.a, me = S.players[0];
+  (S.items = S.items || []).push({ q: q.q, ok, ms: (TIME - S.t) * 1000 });
   $('tiles').querySelectorAll('.tile').forEach((b,j) => { b.disabled = true; if (j === q.a) b.classList.add('right'); else b.classList.add('dim'); });
   let gained = 0;
   if (ok){
@@ -188,32 +201,37 @@ function pick(k){
     A.speak(S.streak === 3 ? ['streak3'] : S.streak === 5 ? ['streak5'] : [A.praiseClip(pi)], 'كفو');
     A.setIntensity(S.streak >= 3 ? 3 : 2);
   } else {
-    S.streak = 0; A.setIntensity(1);
+    S.streak = 0; A.setIntensity(1); (S.mis = S.mis || []).push({q:q.q, a:q.o[q.a], your:k < 0 ? 'خلص الوقت' : q.o[k], e:q.e});
     $('fb').textContent = k < 0 ? '⏰ خلص الوقت!' : 'ولا يهمك! شوف الشرح 👇';
     A.sfxFail(); A.speak(k < 0 ? ['timeup'] : ['wrong'], 'ولا يهمك');
   }
   $('explain').textContent = '💡 ' + q.e; $('explain').className = 'explain show';
-  // rivals' results for this question
-  S.players.slice(1).forEach((p, j) => { const plan = S.rivalPlans[j]; if (plan.ok) p.score += Math.round(500 + 500 * Math.max(0, (TIME - plan.at)) / TIME); });
   setTimeout(board, ok ? 2600 : 3800);
 }
 function board(){
   show('board');
-  const sorted = [...S.players].sort((a,b) => b.score - a.score), max = Math.max(1, sorted[0].score);
-  $('boardTitle').textContent = S.i === S.qs.length - 1 ? 'الترتيب الأخير…' : 'الترتيب';
-  $('rows').innerHTML = sorted.map((p,idx) => `<div class="row ${p.me?'me':''}"><div class="av">${p.av}</div><div class="nm">${ar(idx+1)}. ${p.name}</div><div class="sc">${ar(p.score)}</div><div class="barw"><i style="width:0%" data-w="${p.score/max*100}"></i></div></div>`).join('');
+  const me = S.players[0], max = Math.max(1, me.score, S.best);
+  const rows = [{av:'😎', name:'أنت الحين', score:me.score, me:true}];
+  if (S.best) rows.push({av:'🏅', name:'رقمك القياسي', score:S.best});
+  $('boardTitle').textContent = S.i === S.qs.length - 1 ? 'آخر سؤال…' : (S.best && me.score > S.best ? 'تجاوزت رقمك القياسي! 🔥' : 'تقدّمك');
+  $('rows').innerHTML = rows.map(p => `<div class="row ${p.me?'me':''}"><div class="av">${p.av}</div><div class="nm">${p.name}</div><div class="sc">${ar(p.score)}</div><div class="barw"><i style="width:0%" data-w="${p.score/max*100}"></i></div></div>`).join('')
+    + `<div class="sub" style="margin-top:6px">✅ ${ar(S.correct)} صح من ${ar(S.i + 1)}</div>`;
   requestAnimationFrame(() => $('rows').querySelectorAll('.barw i').forEach(i => i.style.width = i.dataset.w + '%'));
   S.i++;
   setTimeout(() => { if (S.i < S.qs.length) question(); else final(); }, 2600);
 }
 function final(){
   A.stopMusic();
-  const sorted = [...S.players].sort((a,b) => b.score - a.score), place = sorted.findIndex(p => p.me) + 1;
-  const order = [sorted[1], sorted[0], sorted[2]], cls = ['p2','p1','p3'], num = ['٢','١','٣'];
-  $('podium').innerHTML = order.map((p,j) => `<div class="step ${cls[j]}"><div class="who">${p.av}</div><div class="nm">${p.name}</div><div class="blk">${num[j]}</div></div>`).join('');
-  $('finalText').textContent = place === 1 ? `🥇 أنت الأول! ${ar(S.correct)} إجابات صح من ${ar(S.qs.length)}` : `جيت المركز ${ar(place)} — ${ar(S.correct)} إجابات صح من ${ar(S.qs.length)}`;
+  window.dmReport && window.dmReport({game:'quiz', total:S.qs.length, correct:S.correct, startedAt:S.dmT0, mistakes:S.mis, items:S.items});
+  const score = S.players[0].score, prev = S.best, record = score > prev;
+  if (record) setBest(score);
+  const n = S.qs.length, stars = S.correct >= n * .9 ? 3 : S.correct >= n * .7 ? 2 : S.correct >= n * .5 ? 1 : 0;
+  $('podium').innerHTML = `<div class="stars">${[0,1,2].map(k => `<span class="${k < stars ? '' : 'off'}">⭐</span>`).join('')}</div>
+    <div class="big">${ar(score)}</div>
+    <div class="best">${record ? (prev ? `🏅 رقم قياسي جديد! أحسن من آخر مرة بـ ${ar(score - prev)} نقطة` : '🏅 هذا أول رقم قياسي لك!') : !prev ? 'جاوب صح وبسرعة عشان تسجّل أول رقم قياسي لك! 🏅' : score === prev ? `🏅 عادلت رقمك القياسي ${ar(prev)}!` : `🏅 رقمك القياسي ${ar(prev)} — باقي لك ${ar(prev - score)} نقطة`}</div>`;
+  $('finalText').textContent = `${ar(S.correct)} إجابات صح من ${ar(n)}`;
   show('final');
-  if (place === 1){ A.sfxFanfare(); confetti(); setTimeout(() => A.speak(['got', ...A.numClips(S.correct), 'from', ...A.numClips(S.qs.length), '|', 'endgood'], 'كفو عليك'), 2400); }
+  if (record || stars === 3){ A.sfxFanfare(); confetti(); setTimeout(() => A.speak(['got', ...A.numClips(S.correct), 'from', ...A.numClips(S.qs.length), '|', 'endgood'], 'كفو عليك'), 2400); }
   else { A.sfxSuccess(); setTimeout(() => A.speak(['got', ...A.numClips(S.correct), 'from', ...A.numClips(S.qs.length), '|', 'endagain'], 'يلا نعيدها'), 900); }
 }
 function confetti(){

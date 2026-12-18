@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E1A0C">
+<title>ذاكرة الأبطال | درس ومرح</title>
+<meta name="description" content="اقلب البطاقات وطابق كل سؤال مع جوابه الصح. ٣ مستويات صعوبة.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="ذاكرة الأبطال | درس ومرح">
+<meta property="og:description" content="اقلب البطاقات وطابق كل سؤال مع جوابه الصح. ٣ مستويات صعوبة.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@600;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/ds.css?v=21">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:var(--dm-font);color:var(--dm-ink)}
+body{background:radial-gradient(900px 500px at 80% -10%,#14A3A155,transparent 60%),radial-gradient(700px 420px at 0% 110%,#2EC4F155,transparent 60%),#DDF2EE;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.view{display:none;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 90px)}
+.view.on{display:block}
+.top{display:flex;justify-content:space-between;align-items:center;max-width:980px;margin:0 auto 10px}
+.top a{font-weight:800;color:var(--dm-brand-800);text-decoration:none}
+.menu{max-width:520px;margin:0 auto;text-align:center}
+.menu h1{font:400 clamp(40px,8vw,58px)/1.1 var(--dm-display);margin:4px 0;color:var(--dm-brand-800)}
+.menu .lead{font-weight:700;color:var(--dm-ink-2);margin:4px 0 14px}
+.panel{background:#fff;border-radius:26px;padding:16px;box-shadow:var(--dm-sh-2);text-align:right;display:grid;gap:14px}
+.lbl{font-weight:800;font-size:15px;color:var(--dm-ink-3)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.levels button{border:2px solid var(--dm-line);background:#fff;border-radius:16px;padding:10px 6px;font:800 17px var(--dm-num);color:var(--dm-ink);display:flex;flex-direction:column;align-items:center;gap:2px}
+.levels button small{font:700 12.5px var(--dm-font);color:var(--dm-ink-3)}
+.levels button.on{border-color:var(--dm-brand);background:var(--dm-brand-50);box-shadow:0 0 0 3px #E3D9FF}
+.how{display:flex;gap:10px;align-items:center;background:var(--dm-surface-2);border:1px dashed var(--dm-line-2);border-radius:16px;padding:10px 12px;font-weight:700;font-size:14.5px;color:var(--dm-ink-2)}
+.how .c{flex:none;display:flex;gap:4px}
+.how .c i{width:22px;height:30px;border-radius:6px;display:block}
+/* اللعب */
+.hud{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 auto 12px;max-width:980px}
+.pill{background:#fff;border-radius:999px;padding:6px 14px;font:800 16px var(--dm-num);box-shadow:var(--dm-sh-1);display:flex;align-items:center;gap:6px}
+.pill.p{background:var(--dm-brand);color:#fff}
+.prog{max-width:640px;margin:0 auto 14px}
+.board{display:grid;gap:10px;max-width:760px;margin:0 auto;perspective:1000px}
+.card{position:relative;aspect-ratio:3/4;border:0;padding:0;background:none;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.card.flip,.card.done{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;box-shadow:0 4px 0 rgba(27,20,66,.18),0 10px 20px -12px rgba(27,20,66,.4)}
+.back{background:linear-gradient(150deg,#14A3A1,var(--dm-brand-800));overflow:hidden}
+.back::before{content:'';position:absolute;inset:6px;border-radius:13px;border:2px dashed rgba(255,255,255,.35)}
+.back svg{width:62%;height:auto;opacity:.95}
+.front{transform:rotateY(180deg);background:#fff;font:800 var(--fs,20px)/1.25 var(--dm-num);color:var(--dm-ink);border:3px solid var(--k)}
+.front .t{unicode-bidi:plaintext;word-break:break-word}
+.front .tag{position:absolute;top:6px;right:8px;font:800 11px var(--dm-font);color:var(--k)}
+.card.q{--k:#0E7C7B}.card.a{--k:#EA6A2A}
+.card.done .front{background:var(--dm-ok-50);border-color:var(--dm-ok)}
+.card.done .front::after{content:'✓';position:absolute;bottom:6px;left:8px;width:24px;height:24px;border-radius:50%;background:var(--dm-ok);color:#fff;font:800 14px/24px var(--dm-num)}
+.card.bad .front{animation:shake .4s}
+@keyframes shake{25%,75%{transform:rotateY(180deg) translateX(-6px)}50%{transform:rotateY(180deg) translateX(6px)}}
+.card.pop{animation:pop .5s cubic-bezier(.2,.9,.3,1.6)}
+@keyframes pop{50%{transform:rotateY(180deg) scale(1.08)}}
+.card:focus-visible{outline:4px solid #9CC2FF;outline-offset:3px;border-radius:18px}
+.tip{max-width:640px;margin:14px auto 0;text-align:center;font-weight:800;color:var(--dm-ink-2);min-height:1.6em}
+@media (min-width:700px){.front{--fs:22px}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card.bad .front,.card.pop{animation:none}}
+</style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
+</head>
+<body>
+<section class="view on" id="menu">
+  <div class="top"><a href="../games/">↩ كل الألعاب</a><span></span></div>
+  <div class="menu">
+    <div id="m1"></div>
+    <h1>ذاكرة الأبطال</h1>
+    <p class="lead">اقلب بطاقتين: سؤال وجوابه الصح. طابق كل الأزواج بأقل عدد من المحاولات!</p>
+    <div class="panel">
+      <div id="picker"></div>
+      <div><div class="lbl">مستوى الصعوبة</div>
+        <div class="levels" id="levels"><button data-n="4" class="on">سهل<small>٤ أزواج</small></button><button data-n="6">متوسط<small>٦ أزواج</small></button><button data-n="8">صعب<small>٨ أزواج</small></button></div></div>
+      <div class="how"><span class="c"><i style="background:#0E7C7B"></i><i style="background:#EA6A2A"></i></span>البنفسجي = سؤال · البرتقالي = جواب. لازم تطابق السؤال مع جوابه.</div>
+      <button class="dm-btn ok lg" id="start" style="width:100%">يلا نلعب ▶</button>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="play">
+  <div class="hud"><span class="pill p" id="pairs"></span><span class="pill">🔄 <span id="moves">٠</span> محاولة</span><span class="pill">⏱️ <span id="time">٠</span></span></div>
+  <div class="prog dm-bar"><i id="bar" style="width:0%;--c:var(--dm-ok)"></i></div>
+  <div class="board" id="board"></div>
+  <p class="tip" id="tip" aria-live="polite"></p>
+</section>
+
+<script type="module">
+import * as A from '../shared/nx-audio.js?v=25';
+import { questions } from '../shared/curriculum.js?v=21';
+import { mountPicker } from '../shared/picker.js?v=25';
+import { mascot } from '../shared/mascot.js?v=21';
+const $ = id => document.getElementById(id), ar = A.ar;
+$('m1').innerHTML = mascot('think', { size: 120 });
+const PK = mountPicker($('picker'));
+let N = 4;
+$('levels').onclick = e => { const b = e.target.closest('button'); if (!b) return; N = +b.dataset.n; $('levels').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+const show = id => document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+const BACK = mascot('idle', { size: 80, static: true });
+const G = { cards: [], open: [], moves: 0, miss: 0, found: 0, t0: 0, timer: null, lock: false, pairs: [], seenWrong: new Set() };
+
+function pickPairs(sel, n){
+  const pool = questions(sel, n * 4), seen = new Set(), out = [];
+  const short = pool.filter(q => q.q.length <= 44 && String(q.o[q.a]).length <= 26);
+  for (const q of [...short, ...pool]){ const a = String(q.o[q.a]); const k = q.q + '|' + a; if (seen.has(q.q) || seen.has('a:' + a)) continue; seen.add(q.q); seen.add('a:' + a); out.push({ q: q.q, a, e: q.e }); if (out.length === n) break; }
+  return out;
+}
+const fs = t => { const L = String(t).length; return L <= 4 ? 30 : L <= 10 ? 22 : L <= 20 ? 17 : 14; };
+function start(){
+  A.unlock();
+  const sel = PK.get(); G.pairs = pickPairs(sel, N);
+  if (G.pairs.length < 2){ $('tip').textContent = 'ما لقينا أسئلة كافية لهالدرس، جرّب درس ثاني'; return; }
+  const cards = A.shuffle(G.pairs.flatMap((p, i) => [{ id: i, kind: 'q', t: p.q }, { id: i, kind: 'a', t: p.a }]));
+  Object.assign(G, { cards, open: [], moves: 0, miss: 0, found: 0, t0: Date.now(), lock: false, seenWrong: new Set() });
+  const n = cards.length, cols = n <= 8 ? 4 : n <= 12 ? 4 : 4;
+  $('board').style.gridTemplateColumns = `repeat(${innerWidth > 700 ? (n <= 8 ? 4 : n <= 12 ? 6 : 8) : cols}, minmax(0,1fr))`;
+  $('board').style.maxWidth = innerWidth > 700 ? (n <= 8 ? '620px' : n <= 12 ? '900px' : '1100px') : '520px';
+  $('board').innerHTML = cards.map((c, i) => `<button class="card ${c.kind}" data-i="${i}" aria-label="بطاقة ${ar(i + 1)}"><span class="face back">${BACK}</span><span class="face front" style="--fs:${fs(c.t)}px"><span class="tag">${c.kind === 'q' ? 'سؤال' : 'جواب'}</span><span class="t">${c.t}</span></span></button>`).join('');
+  $('board').querySelectorAll('.card').forEach(b => b.onclick = () => flip(+b.dataset.i));
+  hud(); show('play'); $('tip').textContent = 'اقلب بطاقة سؤال وبطاقة جواب';
+  clearInterval(G.timer); G.timer = setInterval(() => $('time').textContent = fmt((Date.now() - G.t0) / 1000), 500);
+  A.startMusic({ level: 1 }); A.setIntensity(1);
+}
+const fmt = s => { s = Math.floor(s); return s >= 60 ? `${ar(Math.floor(s / 60))}:${ar(String(s % 60).padStart(2, '0'))}` : ar(s); };
+function hud(){ $('pairs').textContent = `🏅 ${ar(G.found)} / ${ar(G.pairs.length)}`; $('moves').textContent = ar(G.moves); $('bar').style.width = (G.found / G.pairs.length * 100) + '%'; }
+function flip(i){
+  if (G.lock) return; const el = $('board').children[i], c = G.cards[i];
+  if (el.classList.contains('flip') || el.classList.contains('done')) return;
+  el.classList.add('flip'); A.sfxPop(); G.open.push(i);
+  if (G.open.length < 2) return;
+  G.moves++; const [x, y] = G.open, cx = G.cards[x], cy = G.cards[y], ex = $('board').children[x], ey = $('board').children[y];
+  if (cx.id === cy.id && cx.kind !== cy.kind){
+    G.found++; G.open = [];
+    setTimeout(() => { [ex, ey].forEach(e => { e.classList.remove('flip'); e.classList.add('done', 'pop'); }); A.sfxSuccess(G.found === G.pairs.length); $('tip').textContent = ['كفو! 👏', 'بطل! ⭐', 'صح عليك! 💪', 'ما شاء الله! 🔥'][G.found % 4]; hud(); if (G.found === G.pairs.length) finish(); }, 350);
+  } else {
+    G.lock = true; G.miss++;
+    if (cx.kind === cy.kind) $('tip').textContent = cx.kind === 'q' ? 'هذول سؤالين! لازم سؤال وجواب' : 'هذول جوابين! لازم سؤال وجواب';
+    else { $('tip').textContent = 'مو هذا جوابه، تذكّر مكانهم 🤔'; G.seenWrong.add(cx.kind === 'q' ? cx.id : cy.id); }
+    setTimeout(() => { [ex, ey].forEach(e => e.classList.add('bad')); A.sfxFail(); }, 380);
+    setTimeout(() => { [ex, ey].forEach(e => e.classList.remove('flip', 'bad')); G.open = []; G.lock = false; hud(); }, 1150);
+  }
+  hud();
+}
+function finish(){
+  clearInterval(G.timer); A.stopMusic(); A.sfxFanfare();
+  const n = G.pairs.length, extra = Math.max(0, G.moves - n);       // محاولات زيادة عن الحد الأدنى
+  const correct = Math.max(0, Math.min(n, n - Math.floor(extra / 2)));
+  const mistakes = G.pairs.filter((p, i) => G.seenWrong.has(i)).map(p => ({ q: p.q, a: p.a, e: p.e }));
+  window.dmReport && window.dmReport({ game: 'memory', total: n, correct, startedAt: G.t0, mistakes, resultsDelay: 900 });
+  if (!window.dmReport) setTimeout(() => show('menu'), 1500);
+}
+$('start').onclick = start;
+</script>
+</body>
+</html>

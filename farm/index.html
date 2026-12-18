@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>الديرة | درس ومرح</title>
+<meta name="description" content="ديرتك الخاصة: ازرع واحصد وربِّ الحيوانات وابنِ قريتك — وكل درس تتقنه يفتح لك شي جديد.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="theme-color" content="#0E7C7B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="farm.css?v=5">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="/play/shared/clarity.js" async></script>
+</head>
+<body>
+<div id="sky"><i></i><i></i><i></i></div>
+<canvas id="cv" aria-label="ديرتك — اضغط على الأرض والمباني"></canvas>
+
+<header id="top">
+  <a class="back" href="/world/#region-home" aria-label="رجوع لعالم الجزر"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <div class="lvl"><b id="lvl">١</b><div><span id="stage">مزرعة</span><div class="xp"><i id="xpb"></i></div></div></div>
+  <div class="res"><span><img id="icCoins" alt="عملات"><b id="coins">٠</b></span><span><img id="icWood" alt="خشب"><b id="wood">٠</b></span><span><img id="icStone" alt="حجر"><b id="stone">٠</b></span></div>
+</header>
+
+<nav id="side">
+  <button id="btnOrders"><img id="icOrders" alt=""><span>الطلبات</span><em id="ordN" hidden></em></button>
+  <button id="btnLearn"><img id="icLearn" alt=""><span>التعلّم</span><em id="learnN" hidden></em></button>
+  <button id="btnMs"><img id="icMs" alt=""><span>المهام</span><em id="msN" hidden></em></button>
+  <button id="btnInv"><img id="icInv" alt=""><span>المستودع</span><small id="invN"></small></button>
+</nav>
+<nav id="bar">
+  <button id="btnEdit" aria-label="رتّب الديرة"><img id="icEdit" alt=""><span>رتّب</span></button>
+  <button id="quick" hidden></button>
+  <button id="btnBuild" class="main"><img id="icBuild" alt=""><span>ابنِ</span></button>
+</nav>
+<div id="zoom"><button id="zIn" aria-label="تقريب">+</button><button id="zOut" aria-label="تبعيد">−</button></div>
+
+<div id="place" hidden><span id="placeName"></span>
+  <button id="pNo" class="pb no" aria-label="إلغاء"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+  <button id="pRot" class="pb" aria-label="تدوير"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="pOk" class="pb ok" aria-label="تأكيد"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<div id="sheetBg"></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="shHead"><h2 id="shTitle"></h2><button id="shClose" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+  <div id="shBody"></div>
+</section>
+<div id="tray" hidden><div class="trayTop"><span id="trayHint"></span><button id="trayX" aria-label="خلصت الزراعة"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div><div id="trayItems"></div></div>
+<div id="tut" hidden><div class="say"><img src="/world/a/saqqor_point-s.webp" alt=""><span id="tutSay"></span></div><svg class="arw" viewBox="0 0 40 40"><path d="M20 36L6 18h9V4h10v14h9z" fill="#FFC93C" stroke="#2A1708" stroke-width="3" stroke-linejoin="round"/></svg></div>
+<div id="celeb" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="boot"><img src="/world/a/saqqor_idle-s.webp" alt=""><p>نجهّز ديرتك…</p></div>
+<script type="module" src="main.js?v=8"></script>
+</body>
+</html>
+

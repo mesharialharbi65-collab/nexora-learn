@@ -1,9 +1,9 @@
-// Nexora Learn — reads a question and then its options out loud.
+// درس ومرح — reads a question and then its options out loud.
 // Each piece uses a recorded human clip when there is one (audio/v/, audio/en/, audio/), otherwise the device voice.
 // A spoken line is a list of segments:  {t:'text'} recorded text · {k:'key'} short phrase · {n:12.5} number · {p:300} pause (ms)
-import * as A from './nx-audio.js?v=9';
-import { clipId as enClipId } from './sg1.js?v=9';
-import { speakAr, arVoice } from './speech.js?v=9';
+import * as A from './nx-audio.js?v=25';
+import { clipId as enClipId } from './sg1.js?v=21';
+import { speakAr, arVoice } from './speech.js?v=21';
 
 // short phrases (Saudi Arabic) used to build math questions and prompts
 export const FR = {
@@ -212,8 +212,8 @@ function replayButton(){
   if (typeof document === 'undefined') return;
   if (!rbtn){
     const st = document.createElement('style');
-    st.textContent = `#nxReplay{position:fixed;left:66px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:9999;width:54px;height:54px;padding:0;border-radius:50%;flex-direction:column;justify-content:center;gap:0;line-height:1;border:2px solid rgba(30,27,75,.85);background:#FFC93C;color:#1E1B4B;font:800 11px Tajawal,sans-serif;display:flex;align-items:center;box-shadow:0 3px 0 rgba(30,27,75,.6);cursor:pointer;-webkit-tap-highlight-color:transparent;direction:rtl}
-#nxReplay:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(30,27,75,.6)}
+    st.textContent = `#nxReplay{position:fixed;left:66px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:9999;width:54px;height:54px;padding:0;border-radius:50%;flex-direction:column;justify-content:center;gap:0;line-height:1;border:2px solid rgba(74,42,18,.85);background:#FFC93C;color:#4A2A12;font:800 11px Tajawal,sans-serif;display:flex;align-items:center;box-shadow:0 3px 0 rgba(74,42,18,.6);cursor:pointer;-webkit-tap-highlight-color:transparent;direction:rtl}
+#nxReplay:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(74,42,18,.6)}
 #nxReplay.on{animation:nxrp 1s ease-in-out infinite}
 @keyframes nxrp{50%{transform:scale(1.07)}}`;
     document.head.appendChild(st);

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مدينتي | درس ومرح</title>
+<meta name="description" content="ابنِ مدينتك بالنجوم اللي تجمعها من الألعاب، وافتح أحياء جديدة لما تتقن دروسك.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="مدينتي | درس ومرح">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/ds.css?v=21">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:var(--dm-font);color:var(--dm-ink);background:linear-gradient(180deg,#BFE3FF 0%,#E9F6FF 40%,#FFF6E5 100%)}
+main{max-width:860px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 12px 30px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.top a{color:var(--dm-brand-800);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.head{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.head h1{font:400 clamp(34px,8vw,48px)/1 var(--dm-display);color:var(--dm-brand);margin:0}
+.stars{margin-inline-start:auto;background:#fff;border-radius:999px;padding:8px 16px;font:800 22px var(--dm-font);box-shadow:var(--dm-sh-1)}
+.next{background:#fff;border-radius:18px;padding:10px 14px;box-shadow:var(--dm-sh-1);font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.next b{color:var(--dm-brand)}.next .dm-bar{flex:1;min-width:120px}
+.next a{margin-inline-start:auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px;padding-bottom:4px}
+.tabs button{flex:none;min-height:46px;border:0;border-radius:14px;background:#fff;padding:0 14px;font:800 15px var(--dm-font);cursor:pointer;box-shadow:var(--dm-sh-1);color:var(--dm-ink)}
+.tabs button.on{background:var(--dm-brand);color:#fff}
+.tabs button.lock{opacity:.7}
+.board{position:relative;background:linear-gradient(180deg,#F3D3A0,#E8C28A);border-radius:24px;padding:8px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08),var(--dm-sh-2)}
+.board.math{background:linear-gradient(180deg,#CFE0FF,#AFC8F5)}
+.board.eng{background:linear-gradient(180deg,#FFE0C6,#F5C29A)}
+.board.oasis{background:linear-gradient(180deg,#CFF3DC,#A8E2BC)}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;direction:ltr}
+.tile{aspect-ratio:1;border:0;border-radius:10px;background:rgba(255,255,255,.28);cursor:pointer;padding:0;display:grid;place-items:center;transition:transform .12s}
+.tile:hover{background:rgba(255,255,255,.45)}
+.tile.road{background:rgba(120,90,60,.18)}
+.tile svg{width:96%;height:96%}
+.tile.pop svg{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3)}}
+.locked{position:absolute;inset:0;border-radius:24px;background:rgba(27,20,66,.55);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;font-weight:800;font-size:18px;gap:8px}
+.locked .ic{font-size:46px}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:12px}
+.item{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid transparent;border-radius:16px;padding:6px 4px;text-align:center;cursor:pointer;font:800 13px var(--dm-font);color:var(--dm-ink);box-shadow:var(--dm-sh-1);min-height:96px}
+.item.on{border-color:var(--dm-brand);background:var(--dm-brand-50)}
+.item.lock{opacity:.55;cursor:default;filter:grayscale(.7)}
+.item small{display:block;color:var(--dm-ink-3);font-weight:700}
+.tip{text-align:center;font-weight:800;color:var(--dm-ink-2);min-height:1.5em;margin:10px 0 0}
+.note{text-align:center;font-size:14px;color:var(--dm-ink-3);font-weight:700}.note a{color:var(--dm-brand)}
+@media (prefers-reduced-motion:reduce){.tile.pop svg{animation:none}}
+#fm{height:69px;display:inline-block}#next{min-height:98px}#tabs{min-height:56px}#grid:empty{aspect-ratio:8/6}
+</style>
+<script src="/play/shared/clarity.js" async></script>
+</head>
+<body>
+<main>
+  <div class="top"><a href="../games/">↩ كل الألعاب</a><a href="../path/">مسار الدروس ←</a></div>
+  <div class="head"><span id="fm" style="width:64px"></span><h1>مدينتي</h1><span class="stars" id="stars">⭐ ٠</span></div>
+  <div class="next" id="next"></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="الأحياء"></div>
+  <div class="board" id="board"><div class="grid" id="grid" role="grid" aria-label="أرض الحي"></div></div>
+  <p class="tip" id="tip" aria-live="polite">اختار مبنى من تحت، وبعدين اضغط على مكان فاضي</p>
+  <div class="tray" id="tray"></div>
+  <p class="note" id="note"></p>
+</main>
+<script type="module">
+import { svg } from '../shared/town-art.js?v=25';
+import { falcon } from '../shared/mascot.js?v=21';
+import { localState } from '../shared/path.js?v=21';
+import * as A from '../shared/nx-audio.js?v=25';
+const $ = id => document.getElementById(id), ar = A.ar;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+$('fm').innerHTML = falcon({ pose: 'idle', size: 64, static: true });
+// نفس الأرقام اللي في السيرفر (private.town_catalog / town_district)
+const CAT = { palm:0, house:0, well:4, tent:8, lamp:10, shop:14, majlis:20, flag:24, numlib:25, clock:35, shapes:45, observatory:60, abc:30, library:40, theater:55, train:70, fountain:80, fort:100, tower:130, souq:160 };
+const NAME = { palm:'نخلة', house:'بيت طين', well:'بير', tent:'بيت شعر', lamp:'فانوس', shop:'دكّان', majlis:'مجلس', flag:'راية', numlib:'بيت الأرقام', clock:'برج الساعة', shapes:'حديقة الأشكال', observatory:'المرصد', abc:'مدرسة ABC', library:'المكتبة', theater:'المسرح', train:'محطة القطار', fountain:'النافورة', fort:'القلعة', tower:'البرج', souq:'السوق الكبير' };
+const DIST = { old:{ n:'الديرة', b:['palm','house','well','tent','lamp','shop','majlis','flag'] }, math:{ n:'حي الأرقام', b:['numlib','clock','shapes','observatory'], need:'أتقن درس رياضيات واحد' }, eng:{ n:'حي الإنجليزي', b:['abc','library','theater','train'], need:'أتقن درس إنجليزي واحد' }, oasis:{ n:'الواحة الكبيرة', b:['fountain','fort','tower','souq'], need:'أتقن ٥ دروس' } };
+const MULTI = new Set(['palm','lamp','flag','house','tent']);   // الزينة والبيوت تتكرر
+const ROADS = new Set(['3:0','3:1','3:2','3:3','3:4','3:5','0:3','1:3','2:3','4:3','5:3','6:3','7:3']);
+let STATE = { stars: 0, districts: { old: true }, layout: [] }, D = 'old', SEL = null, kid = null, dm = null, saveT = 0, guest = true;
+
+function guestState(){
+  let stars = 0, layout = [], mm = 0, me = 0;
+  try{ stars = +localStorage.getItem('dm_stars') || 0; layout = JSON.parse(localStorage.getItem('dm_town') || '[]'); const LP = JSON.parse(localStorage.getItem('dm_lp') || '{}');
+    for (const k of Object.keys(LP)){ const [g, s, ...l] = k.split('|'); if (localState(g, s, l.join('|')).state === 'mastered'){ if (s === 'math') mm++; else if (s === 'english') me++; } } }catch(e){}
+  return { stars, layout, districts: { old: true, math: mm >= 1, eng: me >= 1, oasis: mm + me >= 5 }, mastered_math: mm, mastered_en: me };
+}
+const open = d => !!STATE.districts[d];
+const unlocked = b => CAT[b] <= STATE.stars;
+function render(){
+  $('stars').textContent = `⭐ ${ar(STATE.stars)}`;
+  const nextB = Object.keys(CAT).filter(b => !unlocked(b) && open(Object.keys(DIST).find(d => DIST[d].b.includes(b)))).sort((a, b) => CAT[a] - CAT[b])[0];
+  const prev = Math.max(0, ...Object.values(CAT).filter(v => v <= STATE.stars));
+  $('next').innerHTML = nextB ? `<span>المبنى الجاي: <b>${NAME[nextB]}</b> — باقي ${ar(CAT[nextB] - STATE.stars)} ⭐</span><div class="dm-bar"><i style="width:${Math.round((STATE.stars - prev) / Math.max(1, CAT[nextB] - prev) * 100)}%;--c:var(--dm-sun)"></i></div><a class="dm-btn ok dm-btn-sm" href="../path/">جمّع نجوم ▶</a>`
+    : `<span>فتحت كل مباني الأحياء المفتوحة! أتقن دروس عشان تفتح أحياء جديدة 🏆</span><a class="dm-btn ok dm-btn-sm" href="../path/">مسار الدروس ▶</a>`;
+  $('tabs').innerHTML = Object.entries(DIST).map(([k, d]) => `<button role="tab" aria-selected="${k === D}" class="${k === D ? 'on' : ''} ${open(k) ? '' : 'lock'}" data-d="${k}">${open(k) ? '' : '🔒 '}${d.n}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { D = b.dataset.d; SEL = null; render(); });
+  const board = $('board'); board.className = 'board ' + D;
+  const here = STATE.layout.filter(it => it.d === D), at = (x, y) => here.find(it => it.x === x && it.y === y);
+  let cells = '';
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++){ const it = at(x, y); cells += `<button class="tile ${!it && ROADS.has(x + ':' + y) ? 'road' : ''}" data-x="${x}" data-y="${y}" role="gridcell" aria-label="${it ? NAME[it.b] : 'مكان فاضي'}">${it ? svg(it.b) : ''}</button>`; }
+  $('grid').innerHTML = cells;
+  board.querySelector('.locked')?.remove();
+  if (!open(D)) board.insertAdjacentHTML('beforeend', `<div class="locked"><span class="ic">🔒</span>${DIST[D].n} مقفل<br><span style="font-size:15px;font-weight:700">${DIST[D].need} عشان ينفتح</span><a class="dm-btn ok" href="../path/">روح لمسار الدروس</a></div>`);
+  $('grid').querySelectorAll('.tile').forEach(t => t.onclick = () => place(+t.dataset.x, +t.dataset.y, t));
+  const placed = b => STATE.layout.some(it => it.b === b);
+  $('tray').innerHTML = DIST[D].b.map(b => { const ok = unlocked(b) && open(D), used = !MULTI.has(b) && placed(b);
+    return `<button class="item ${SEL === b ? 'on' : ''} ${ok ? '' : 'lock'}" data-b="${b}" ${ok ? '' : 'aria-disabled="true"'}>${svg(b, 52)}<span>${NAME[b]}</span><small>${ok ? (used ? 'مبني ✓' : 'جاهز') : `🔒 ${ar(CAT[b])} ⭐`}</small></button>`; }).join('');
+  $('tray').querySelectorAll('.item').forEach(i => i.onclick = () => {
+    const b = i.dataset.b; if (!unlocked(b) || !open(D)){ $('tip').textContent = `تحتاج ${ar(CAT[b])} ⭐ عشان ${NAME[b]}`; return; }
+    if (!MULTI.has(b) && STATE.layout.some(it => it.b === b)){ $('tip').textContent = `${NAME[b]} مبني — اضغط عليه في الأرض عشان تشيله وتنقله`; return; }
+    SEL = SEL === b ? null : b; $('tip').textContent = SEL ? `اضغط على مكان فاضي عشان تبني ${NAME[b]}` : 'اختار مبنى'; A.sfxPop(); render();
+  });
+  $('note').innerHTML = guest ? 'النجوم والمدينة محفوظة على هذا الجهاز بس. <a href="../account/">سجّل</a> عشان تنحفظ في حسابك.' : 'كل لعبة تعطيك ١–٣ نجوم حسب دقتك، والسيرفر يحسبها من نتايجك.';
+}
+function place(x, y, el){
+  if (!open(D)) return;
+  const i = STATE.layout.findIndex(it => it.d === D && it.x === x && it.y === y);
+  if (i >= 0){ const b = STATE.layout[i].b; STATE.layout.splice(i, 1); $('tip').textContent = `شلت ${NAME[b]} — تقدر تبنيه في مكان ثاني`; A.sfxWhoosh && A.sfxWhoosh(); save(); render(); return; }
+  if (!SEL){ $('tip').textContent = 'اختار مبنى من تحت أول'; return; }
+  STATE.layout.push({ b: SEL, d: D, x, y }); A.sfxCoin(); $('tip').textContent = `بنيت ${NAME[SEL]}! 🎉`;
+  if (!MULTI.has(SEL)) SEL = null;
+  save(); render(); const t = $('grid').querySelector(`[data-x="${x}"][data-y="${y}"]`); t && t.classList.add('pop');
+}
+function save(){
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    if (guest){ try{ localStorage.setItem('dm_town', JSON.stringify(STATE.layout)); }catch(e){} return; }
+    try{ await dm.sb.rpc('town_save', { p_student: kid.id, p_layout: STATE.layout }); }catch(e){}
+  }, 700);
+}
+STATE = guestState(); render();
+try{
+  dm = await import('/play/shared/dm.js?v=27'); kid = dm.currentKid();
+  if (kid && dm.sb && await dm.session()){
+    const r = await dm.sb.rpc('town_state', { p_student: kid.id });
+    if (r.data){ guest = false; STATE = r.data; render(); }
+  }
+}catch(e){}
+</script>
+</body>
+</html>

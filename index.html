@@ -3,55 +3,68 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1B1442">
-<title>نكسورا تعلّم — ألعاب ومسابقات تعليمية من منهجك</title>
-<meta name="description" content="ألعاب ومسابقات تعليمية سعودية من الروضة إلى ثالث متوسط: رياضيات وعلوم ولغتي وإنجليزي. اختار صفك وفصلك، بعدها المادة واللعبة.">
-<meta name="claude:search" content="Nexora Learn home page: Saudi educational games and competitions from kindergarten to intermediate 3. Step one on this page: choose stage, grade and semester; then the games page lets you pick the subject (math, science, Arabic, English) and any of 11 games, all of which follow the chosen curriculum. Free test version.">
+<meta name="theme-color" content="#2E1A0C">
+<title>درس ومرح — ألعاب تعليمية من منهجك</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0E7C7B">
+<meta property="og:title" content="درس ومرح — ألعاب تعليمية من منهجك">
+<meta property="og:description" content="ألعاب ومسابقات تعليمية سعودية من الروضة إلى ثالث متوسط في الرياضيات والإنجليزي. اختار صفك والعب على منهجك.">
+<meta property="og:image" content="https://darsmarah.com/og.png">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="ألعاب ومسابقات تعليمية سعودية من الروضة إلى ثالث متوسط في الرياضيات والإنجليزي. اختار صفك والعب على منهجك.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared/site.css?v=9">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@600;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/site.css?v=21">
 <style>
-.hero{position:relative;color:#fff;background:radial-gradient(1200px 600px at 85% -10%,#7C4DFF 0%,transparent 60%),radial-gradient(900px 500px at 0% 110%,#1FB6E0 0%,transparent 55%),linear-gradient(160deg,#2B1B8F 0%,#1B1442 70%);overflow:hidden;padding:56px 0 150px}
-.hero::before{content:'';position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff9,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff8,transparent),radial-gradient(2px 2px at 40% 80%,#fff6,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#fff8,transparent),radial-gradient(1px 1px at 10% 70%,#fff9,transparent),radial-gradient(1.5px 1.5px at 55% 45%,#fff5,transparent);animation:twinkle 6s ease-in-out infinite alternate}
+/* ---------- البطل ---------- */
+.hero{position:relative;color:#fff;background:radial-gradient(900px 520px at 80% 0%,#14A3A1 0%,transparent 60%),radial-gradient(800px 480px at 0% 100%,#1FB6E0 0%,transparent 55%),linear-gradient(160deg,#3A2210 0%,var(--dm-night) 72%);overflow:hidden;padding:40px 0 150px}
+.hero::before{content:'';position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff9,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff8,transparent),radial-gradient(2px 2px at 40% 80%,#fff6,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#fff8,transparent),radial-gradient(1px 1px at 10% 70%,#fff9,transparent);animation:twinkle 6s ease-in-out infinite alternate}
 @keyframes twinkle{to{opacity:.4}}
-.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:30px;align-items:center}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
 .hero .eyebrow{background:rgba(255,255,255,.12);color:#FFE08A}
-.hero h1{font-size:clamp(44px,6.6vw,82px);margin:16px 0 0;text-shadow:0 6px 30px rgba(0,0,0,.25)}
+.hero h1{font-size:var(--dm-fs-hero);margin:14px 0 0;text-shadow:0 6px 30px rgba(0,0,0,.25)}
 .hero h1 .hl{background:linear-gradient(90deg,#FFC93C,#FF8A5B);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero .lead{font-size:clamp(17px,2vw,20px);color:#D9D3FF;font-weight:500;margin:16px 0 26px;max-width:32em}
-.hero .ctas{display:flex;flex-wrap:wrap;gap:12px}
-.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.stats div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 14px;font-weight:700;color:#E8E4FF}
-.stats b{font:800 22px var(--num);color:#fff;margin-left:6px}
-.collage{position:relative;height:440px;transition:transform .2s ease-out}
-.collage .tile{position:absolute;width:56%;border-radius:22px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 5px rgba(255,255,255,.9);animation:float 6s ease-in-out infinite}
-.collage .tile svg{display:block;width:100%;height:auto}
-.collage .tile span{position:absolute;bottom:10px;right:10px;font:400 19px var(--disp);background:rgba(27,20,66,.78);backdrop-filter:blur(4px);color:#fff;border-radius:12px;padding:2px 12px}
-.collage .t1{top:4%;right:0;--r:-6deg;z-index:3}
-.collage .t2{top:0;left:2%;--r:7deg;width:46%;animation-delay:-1.5s;z-index:2}
-.collage .t3{top:44%;left:0;--r:-4deg;width:50%;animation-delay:-3s;z-index:4}
-.collage .t4{top:52%;right:8%;--r:5deg;width:48%;animation-delay:-4.5s;z-index:5}
-.collage .t5{top:30%;left:30%;--r:-2deg;width:38%;animation-delay:-2.2s;z-index:1;opacity:.9}
-@keyframes float{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-14px) rotate(calc(var(--r) * .6))}}
-.badge{position:absolute;z-index:9;font:800 17px var(--num);background:#fff;color:var(--ink);border-radius:999px;padding:6px 16px;box-shadow:0 14px 30px -10px rgba(0,0,0,.5);animation:float 5s ease-in-out infinite}
-.badge.b1{top:-2%;left:38%;--r:4deg}.badge.b2{bottom:2%;left:6%;--r:-5deg;background:var(--mint);color:#fff;animation-delay:-2s}.badge.b3{bottom:10%;right:-2%;--r:3deg;background:var(--sun);animation-delay:-3.4s}
+.hero .lead{font-size:clamp(17px,2vw,20px);color:#DDD8FF;font-weight:500;margin:14px 0 24px;max-width:31em}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(5,auto);gap:8px;margin-top:26px;justify-content:start}
+.stats div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 14px;font-weight:700;color:#E8E4FF;font-size:14px;text-align:center;line-height:1.3}
+.stats b{display:block;font:800 24px var(--num);color:#fff}
+.scene{position:relative;height:470px}
+.scene .tile{position:absolute;border-radius:22px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.55),0 0 0 5px rgba(255,255,255,.9);animation:float 7s ease-in-out infinite}
+.scene .tile svg{display:block;width:100%;height:auto}
+.scene .t1{width:44%;top:2%;right:0;--r:-6deg}
+.scene .t2{width:40%;top:6%;left:0;--r:7deg;animation-delay:-2s}
+.scene .t3{width:40%;bottom:2%;left:4%;--r:-5deg;animation-delay:-4s}
+.scene .t4{width:38%;bottom:6%;right:2%;--r:5deg;animation-delay:-3s}
+.scene .hero-m{position:absolute;inset:16% 25% auto;z-index:5;display:flex;justify-content:center;filter:drop-shadow(0 26px 30px rgba(0,0,0,.4))}
+.bubble{position:absolute;z-index:6;top:6%;left:50%;transform:translateX(-50%);background:#fff;color:var(--ink);font:800 17px var(--dm-font);border-radius:18px;padding:8px 16px;white-space:nowrap;box-shadow:0 14px 30px -10px rgba(0,0,0,.5);animation:pop .6s .4s var(--dm-ease) both}
+.bubble::after{content:'';position:absolute;bottom:-9px;left:50%;margin-left:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+.badge{position:absolute;z-index:7;font:800 16px var(--num);background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;box-shadow:0 14px 30px -10px rgba(0,0,0,.5);animation:float 5s ease-in-out infinite}
+.badge.b1{top:42%;left:-2%;--r:-5deg;background:var(--dm-ok);color:#fff}.badge.b2{bottom:30%;right:-1%;--r:4deg;background:var(--sun);animation-delay:-2.5s}
+@keyframes float{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-12px) rotate(calc(var(--r) * .6))}}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) scale(.6)}}
 .wave{position:absolute;left:0;right:0;bottom:-1px;height:90px;width:100%;color:var(--bg)}
-.pick{position:relative;z-index:5;margin-top:-110px}
-.pick .card{padding:clamp(20px,3.4vw,36px);border-radius:30px;box-shadow:0 40px 80px -30px rgba(40,20,120,.45);border:0}
-.step-h{display:flex;align-items:center;gap:14px;margin-bottom:22px}
-.step-n{flex:none;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--violet),#A855F7);color:#fff;font:800 26px var(--num);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px -8px var(--violet)}
+
+/* ---------- الخطوة ١ ---------- */
+.pick{position:relative;z-index:5;margin-top:-112px}
+.pick .card{padding:clamp(20px,3.4vw,34px);border-radius:30px;box-shadow:0 40px 80px -30px rgba(40,20,120,.45);border:0}
+.step-h{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.step-n{flex:none;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--violet),#E58A3C);color:#fff;font:800 26px var(--num);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px -8px var(--violet)}
 .step-h h2{font-size:clamp(28px,3.6vw,40px)}
 .step-h p{margin:0;color:var(--muted);font-weight:600;font-size:15px}
 .stages{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.stage{display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:#FBFAFF;border-radius:20px;padding:14px 16px;cursor:pointer;text-align:right;transition:all .2s;font:inherit;color:inherit}
-.stage .em{font-size:34px;line-height:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.12))}
+.stage{display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:var(--dm-surface-2);border-radius:22px;padding:12px 14px;cursor:pointer;text-align:right;transition:all .2s;font:inherit;color:inherit}
+.stage .em{width:58px;height:58px;flex:none}
 .stage b{display:block;font:400 24px var(--disp)}
 .stage small{color:var(--muted);font-weight:700}
 .stage:hover{border-color:#CFC3FF;transform:translateY(-2px)}
-.stage.on{border-color:var(--violet);background:#F1ECFF;box-shadow:0 0 0 4px #E3D9FF}
-.lbl{font:800 15px var(--num);color:var(--muted);margin:22px 0 10px}
+.stage.on{border-color:var(--violet);background:var(--dm-brand-50);box-shadow:0 0 0 4px #E3D9FF}
+.lbl{font:800 15px var(--num);color:var(--muted);margin:20px 0 10px}
 .grades{display:flex;flex-wrap:wrap;gap:10px}
-.grade{flex:1 1 0;min-width:96px;border:0;border-radius:18px;padding:12px 8px 10px;background:#fff;box-shadow:0 0 0 2px var(--line) inset,0 4px 0 #E2DCF7;cursor:pointer;transition:all .15s;color:var(--ink)}
+.grade{flex:1 1 0;min-width:92px;border:0;border-radius:18px;padding:12px 8px 10px;background:#fff;box-shadow:0 0 0 2px var(--line) inset,0 4px 0 #E2DCF7;cursor:pointer;transition:all .15s;color:var(--ink)}
 .grade b{display:block;font:800 34px/1 var(--num)}
 .grade small{font-weight:800;font-size:13px;color:var(--muted)}
 .grade:hover{transform:translateY(-2px)}
@@ -59,154 +72,319 @@
 .grade.on small{color:#6b4500}
 .sems{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:640px}
 .sem{border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px;font:800 17px var(--num);cursor:pointer;color:var(--ink);transition:all .15s}
-.sem.on{border-color:var(--mint);background:#EAFBF1;color:#0f6b33;box-shadow:0 0 0 4px #D3F5E0}
-.go-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:26px;padding-top:22px;border-top:1px dashed var(--line)}
+.sem.on{border-color:var(--dm-ok);background:var(--dm-ok-50);color:#0f6b33;box-shadow:0 0 0 4px #D3F5E0}
+.go-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:24px;padding-top:20px;border-top:1px dashed var(--line)}
 .go-row .now{font-weight:800;color:var(--muted)}
 .go-row .now b{color:var(--ink)}
-.show-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:24px}
-.marquee{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);padding:10px 0 34px}
-.track{display:flex;gap:20px;width:max-content;animation:slide 70s linear infinite}
-.marquee:hover .track{animation-play-state:paused}
-@keyframes slide{to{transform:translateX(50%)}}
-.track .gcard{width:290px;flex:none}
-.comp{background:linear-gradient(160deg,#2B1B8F,#1B1442);color:#fff;border-radius:36px;padding:clamp(26px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:center;position:relative;overflow:hidden}
-.comp::after{content:'';position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(#8B5CF6aa,transparent 70%);top:-160px;left:-120px}
+
+/* ---------- الأقسام ---------- */
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.feat .card{padding:22px;display:flex;flex-direction:column;gap:6px}
+.feat .ic{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;margin-bottom:6px}
+.feat .ic svg{width:34px;height:34px}
+.feat b{font:400 25px var(--disp)}
+.feat p{margin:0;color:var(--muted);font-weight:500}
+.world{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 22px}
+.filters button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font:800 15px var(--dm-font);color:var(--dm-ink-2);cursor:pointer;transition:all .15s;min-height:42px}
+.filters button:hover{border-color:#CFC3FF}
+.filters button.on{background:var(--dm-ink);border-color:var(--dm-ink);color:#fff}
+.gcard{animation:cardIn .5s var(--dm-ease) both}
+.gcard.hide{display:none}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.subjs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.subj{border-radius:26px;padding:22px;color:#fff;position:relative;overflow:hidden;min-height:200px;display:flex;flex-direction:column;justify-content:flex-end;text-decoration:none}
+.subj svg.art{position:absolute;top:10px;left:10px;width:120px;height:120px;opacity:.95}
+.subj b{font:400 30px var(--disp)}
+.subj span{font-weight:700;opacity:.92}
+.subj.math{background:linear-gradient(150deg,#4C8BFF,var(--dm-math))}
+.subj.eng{background:linear-gradient(150deg,#FF9156,var(--dm-eng))}
+.subj.soon{background:#fff;color:var(--dm-ink-3);border:2px dashed var(--dm-line-2)}
+.subj.soon b{color:var(--dm-ink-2)}
+.subj .tag{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.22);border-radius:999px;padding:2px 12px;font:800 13px var(--num)}
+.subj.soon .tag{background:var(--dm-brand-50);color:var(--dm-brand)}
+.comp{background:linear-gradient(160deg,#3A2210,var(--dm-night));color:#fff;border-radius:36px;padding:clamp(26px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;align-items:center;position:relative;overflow:hidden}
+.comp::after{content:'';position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(#14A3A1aa,transparent 70%);top:-160px;left:-120px}
 .comp > *{position:relative;z-index:1}
 .comp h2{font-size:clamp(32px,4.4vw,50px)}
 .comp p{color:#D9D3FF;font-weight:500}
 .steps{display:grid;gap:10px;margin:18px 0 24px;padding:0;list-style:none;counter-reset:s}
 .steps li{display:flex;gap:12px;align-items:center;font-weight:700}
-.steps li::before{counter-increment:s;content:counter(s);flex:none;width:34px;height:34px;border-radius:12px;background:var(--sun);color:var(--ink);display:flex;align-items:center;justify-content:center;font:800 17px var(--num)}
+.steps li::before{counter-increment:s;content:counter(s, arabic-indic);flex:none;width:34px;height:34px;border-radius:12px;background:var(--sun);color:var(--ink);display:flex;align-items:center;justify-content:center;font:800 17px var(--num)}
 .race{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:26px;padding:22px;display:grid;gap:14px}
-.race .row{display:grid;gap:6px}.race .row div:first-child{display:flex;justify-content:space-between;font-weight:800}
+.race .row{display:grid;gap:6px}.race .row div:first-child{display:flex;justify-content:space-between;font-weight:800;align-items:center}
+.race .row div:first-child span:first-child{display:flex;align-items:center;gap:8px}
+.race .tm{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font:800 14px var(--num);color:#fff}
 .race .bar{height:20px;border-radius:999px;background:rgba(0,0,0,.3);overflow:hidden}
-.race .bar i{display:block;height:100%;border-radius:999px;width:0;transition:width 1.6s cubic-bezier(.2,.9,.3,1)}
+.race .bar i{display:block;height:100%;border-radius:999px;width:0;transition:width 1.6s var(--dm-ease)}
 .comp.in .race .bar i{width:var(--w)}
+.race small{opacity:.7;font-weight:600}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .how .card{padding:24px;position:relative;overflow:hidden}
 .how .n{font:800 64px/1 var(--num);color:#EDE7FF;position:absolute;left:16px;top:8px}
 .how b{font:400 26px var(--disp);display:block;margin-bottom:4px;position:relative}
 .how p{margin:0;color:var(--muted);position:relative;font-weight:500}
-.betabox{margin-top:26px;padding:24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#FFF6DA,#FFE9F1);border:0}
-.betabox p{margin:0;font-weight:700;max-width:46em}
+.ach{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:stretch}
+.badges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.bd{background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px 10px;text-align:center;font-weight:800;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .25s var(--dm-ease)}
+.bd:hover{transform:translateY(-4px) rotate(-2deg)}
+.bd .md{width:58px;height:58px}
+.bd small{color:var(--muted);font-weight:600;font-size:12px;line-height:1.4}
+.lv{padding:22px;display:flex;flex-direction:column;gap:12px}
+.lv .row{display:flex;align-items:center;gap:14px}
+.lv .xp{font:800 15px var(--num)}
+.par{display:grid;grid-template-columns:1fr 1.1fr;gap:30px;align-items:center}
+.par ul{margin:14px 0 22px;padding:0;list-style:none;display:grid;gap:10px}
+.par li{display:flex;gap:10px;align-items:center;font-weight:700}
+.par li i{flex:none;width:30px;height:30px;border-radius:10px;background:var(--dm-ok-50);color:var(--dm-ok);display:grid;place-items:center;font-style:normal;font-weight:900}
+.mock{background:#fff;border:1px solid var(--line);border-radius:28px;box-shadow:var(--dm-sh-3);padding:18px;transform:rotate(-1.5deg)}
+.mock .hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.mock .k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mock .k div{background:var(--dm-surface-2);border:1px solid var(--line);border-radius:14px;padding:8px;font-size:12px;font-weight:700;color:var(--muted)}
+.mock .k b{display:block;font:800 22px var(--num);color:var(--ink)}
+.mock .bars{display:flex;align-items:flex-end;gap:8px;height:100px;margin-top:14px;padding:8px;border-radius:14px;background:var(--dm-surface-2)}
+.mock .bars i{flex:1;border-radius:6px 6px 2px 2px;background:var(--dm-brand)}
+.cta{background:linear-gradient(120deg,#FFF6DA,#FFE9F1);border-radius:32px;padding:clamp(22px,4vw,40px);display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center}
+.cta h2{font-size:clamp(28px,3.6vw,40px)}
+.cta p{margin:4px 0 0;font-weight:700;color:var(--dm-ink-2)}
+@media (max-width:980px){.subjs{grid-template-columns:1fr 1fr}.badges{grid-template-columns:repeat(4,1fr)}.ach,.par{grid-template-columns:1fr}}
 @media (max-width:900px){
-  .hero{padding:34px 0 140px}.hero .wrap{grid-template-columns:1fr}.collage{height:320px;max-width:520px;margin-inline:auto;width:100%}
-  .comp{grid-template-columns:1fr}.how{grid-template-columns:1fr}
+  .hero{padding:26px 0 140px}.hero .wrap{grid-template-columns:1fr}.scene{height:360px;max-width:560px;margin-inline:auto;width:100%;order:-1}
+  .comp{grid-template-columns:1fr}.how,.feat{grid-template-columns:1fr}.world{grid-template-columns:1fr}.world .wm{display:none}
+  .cta{grid-template-columns:1fr;text-align:center;justify-items:center}
 }
-@media (max-width:640px){.stages{grid-template-columns:1fr}.stage{padding:10px 14px}.grade{min-width:64px}.grade b{font-size:28px}.collage{height:250px}.badge{font-size:14px}.sems{grid-template-columns:1fr 1fr 1fr}.sem{font-size:15px;padding:10px 6px}}
+@media (max-width:640px){
+  .stats{grid-template-columns:repeat(3,1fr)}.stats div:nth-child(n+4){grid-column:span 1}
+  .stages{grid-template-columns:1fr}.stage{padding:8px 12px}.stage .em{width:46px;height:46px}.grade{min-width:62px}.grade b{font-size:28px}
+  .scene{height:290px}.badge{font-size:13px}.bubble{font-size:14px}
+  .sems{grid-template-columns:1fr 1fr 1fr}.sem{font-size:15px;padding:10px 6px}
+  .badges{grid-template-columns:repeat(2,1fr)}.subjs{grid-template-columns:1fr 1fr}.subj{min-height:190px;padding:16px}.subj svg.art{width:64px;height:64px;top:40px}.subj b{font-size:26px}.subj span{font-size:14px}
+  .ctas .btn{flex:1}
+}
+
+/* القائمة: رابط الحساب ثابت فيها (بدل الشارة العائمة)، وقائمة منسدلة للجوال */
+.nav nav a.acc{background:rgba(255,201,60,.18);border:2px solid rgba(255,201,60,.55);opacity:1}
+.navEnd{display:flex;align-items:center;gap:8px}
+.menuBtn{display:none;width:46px;height:46px;border:0;border-radius:14px;background:rgba(255,255,255,.14);cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.menuBtn span{display:block;width:22px;height:3px;border-radius:3px;background:#fff;transition:transform .2s,opacity .2s}
+.nav.open .menuBtn span:nth-child(1){transform:translateY(8px) rotate(45deg)}.nav.open .menuBtn span:nth-child(2){opacity:0}.nav.open .menuBtn span:nth-child(3){transform:translateY(-8px) rotate(-45deg)}
+@media (max-width:980px){
+  .menuBtn{display:flex}
+  .nav nav#mainNav{display:none;position:absolute;top:100%;inset-inline:0;flex-direction:column;gap:4px;padding:10px 14px 14px;background:rgba(30,20,82,.97);border-bottom:1px solid rgba(255,255,255,.1)}
+  .nav.open nav#mainNav{display:flex}
+  .nav nav#mainNav a{padding:12px 14px;font-size:17px;border-radius:14px;min-height:48px;display:flex;align-items:center;gap:8px}
+}
+@media (prefers-reduced-motion:reduce){.menuBtn span{transition:none}}
 </style>
+<script src="/play/shared/clarity.js" async></script>
+<script type="module" src="/play/shared/dm.js?v=27"></script>
 </head>
 <body>
 <header class="nav dark"><div class="wrap">
-  <a class="brand" href="./"><svg id="logoFalcon" viewBox="0 0 300 330" aria-hidden="true"></svg>نكسورا تعلّم <span class="beta">تجريبي</span></a>
-  <nav aria-label="الأقسام"><a href="#pick">اختار صفك</a><a href="#games">الألعاب</a><a href="#comp">المسابقات</a></nav>
-  <a class="btn" href="#pick">ابدأ</a>
+  <a class="brand" href="./"><span id="logoM"></span>درس ومرح <span class="beta">تجريبي</span></a>
+  <nav aria-label="الأقسام" id="mainNav"><a href="#games">الألعاب</a><a href="#subjects">المواد</a><a href="#comp">التحديات</a><a href="#parents">لأولياء الأمور</a><a href="path/">مسار الدروس</a><a href="account/" class="acc" data-dm-acc data-guest="سجّل وخلّ نقاطك تنحفظ"><span aria-hidden="true">👤</span> <span class="t">سجّل وخلّ نقاطك تنحفظ</span></a></nav>
+  <span class="navEnd"><a class="btn" href="/world/">ابدأ</a><button class="menuBtn" id="menuBtn" aria-label="القائمة" aria-expanded="false" aria-controls="mainNav"><span></span><span></span><span></span></button></span>
 </div></header>
 
 <main>
 <section class="hero">
   <div class="wrap">
     <div>
-      <span class="eyebrow">✨ من الروضة إلى ثالث متوسط · طبعة ١٤٤٨</span>
-      <h1>العب، تحدّى،<br>وتعلّم <span class="hl">من منهجك</span></h1>
-      <p class="lead">ألعاب ومسابقات سعودية في الرياضيات والعلوم ولغتي والإنجليزي. اختار صفك وفصلك، بعدها المادة واللعبة اللي تبيها، وكل لعبة تمشي على نفس المنهج.</p>
-      <div class="ctas"><a class="btn big" href="#pick">اختار صفك وابدأ</a><a class="btn big ghost" href="teams/">مسابقة الفرق</a></div>
-      <div class="stats"><div><b>١١</b>لعبة</div><div><b>٤</b>مواد</div><div><b>١٠</b>صفوف</div><div><b>+٥٠٠٠</b>جملة بصوت سعودي</div></div>
+      <span class="eyebrow">🏝️ عالم الجزر · من الروضة إلى ثالث متوسط</span>
+      <h1>تعلّم من منهجك…<br><span class="hl">وأنت تلعب!</span></h1>
+      <p class="lead">ألعاب ومغامرات وتحديات في الرياضيات والإنجليزي، كل أسئلتها من دروس صفك. صقّور معك خطوة بخطوة.</p>
+      <div class="ctas"><a class="btn big dmt-world-cta" href="/world/"><img src="/world/a/saqqor_wave-s.webp" alt="">ادخل عالم الجزر</a><a class="btn big ghost" href="#games">استكشف الألعاب</a></div>
+      <div class="stats" id="stats"></div>
     </div>
-    <div class="collage" id="collage" aria-hidden="true">
-      <div class="badge b1">+١٠٠ نقطة 🔥</div><div class="badge b2">كفو! ✔</div><div class="badge b3">٧ × ٨ = ٥٦</div>
+    <div class="scene" id="scene" aria-hidden="true">
+      <div class="bubble">هلا! أنا صقّور 👋 يلا نلعب؟</div>
+      <div class="hero-m" id="heroM"></div>
+      <div class="badge b1">كفو! ✔</div><div class="badge b2">+١٠٠ ⭐</div>
     </div>
   </div>
   <svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50 C 240 90, 480 10, 720 40 C 960 70, 1200 20, 1440 50 L1440 90 L0 90Z" fill="currentColor"/></svg>
 </section>
 
 <section class="pick" id="pick"><div class="wrap"><div class="card">
-  <div class="step-h"><span class="step-n">١</span><div><h2>وش صفك؟</h2><p>اختار المرحلة والصف والفصل الدراسي. بعدها تختار المادة واللعبة.</p></div></div>
+  <div class="step-h"><span class="step-n">١</span><div><h2>وش صفك؟</h2><p>اختار المرحلة والصف والفصل. بعدها مباشرة تختار المادة واللعبة.</p></div></div>
   <div class="stages" id="stages"></div>
   <div class="lbl" id="gLbl">الصف</div>
   <div class="grades" id="grades"></div>
   <div id="semBox"><div class="lbl">الفصل الدراسي</div><div class="sems" id="sems"></div></div>
-  <div class="go-row"><div class="now" id="now"></div><a class="btn green big" id="go" href="games/">التالي: المادة واللعبة ←</a></div>
+  <div class="go-row"><div class="now" id="now"></div><a class="btn green big" id="go" href="path/">يلا لمسار دروسي ←</a><a class="btn big ghost" href="games/" style="margin-inline-start:8px">كل الألعاب</a></div>
 </div></div></section>
 
-<section class="sec" id="games"><div class="wrap">
-  <div class="show-h"><div class="sec-h" style="margin:0"><span class="eyebrow">🎮 ١١ لعبة</span><h2>كل لعبة، كل مادة</h2><p>الرياضيات والعلوم ولغتي والإنجليزي، في كل الألعاب.</p></div><a class="btn violet" href="#pick">اختار صفك أول</a></div>
-</div>
-<div class="marquee"><div class="track" id="track"></div></div>
-</section>
-
-<section class="sec" id="comp" style="padding-top:10px"><div class="wrap"><div class="comp rv" id="compBox">
+<section class="sec"><div class="wrap world">
+  <div class="wm" id="worldM"></div>
   <div>
-    <span class="eyebrow" style="background:rgba(255,255,255,.12);color:#FFE08A">🏆 المسابقات</span>
-    <h2 style="margin-top:10px">تحدّوا بعض على جهاز واحد</h2>
-    <p>اجمع أهلك أو ربعك أو فصلك، قسّموا أنفسكم من فريقين إلى أربعة، وخلوا المنافسة تشتعل.</p>
-    <ol class="steps"><li>اختاروا الصف والمادة وعدد الفرق</li><li>كل فريق يجاوب بدوره قبل لا يخلص الوقت</li><li>اللي يغلط، الفريق اللي بعده يسرق السؤال</li></ol>
-    <div style="display:flex;flex-wrap:wrap;gap:12px"><a class="btn big" href="teams/">ابدأ مسابقة الفرق</a><a class="btn big ghost" href="quiz/">تحدي نكسورا</a></div>
+    <div class="sec-h"><span class="eyebrow">١ · اكتشف عالم درس ومرح</span><h2>مو مذاكرة… هذي مغامرة!</h2><p>كل لعبة فيها دروس صفك، والنقاط والشارات تحمّسه يرجع كل يوم.</p></div>
+    <div class="feat">
+      <div class="card rv"><div class="ic" style="background:var(--dm-math-50);color:var(--dm-math)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6M9 12h4"/></svg></div><b>من منهجك</b><p>الأسئلة مرتّبة على دروس كل صف وفصل، من الروضة لثالث متوسط.</p></div>
+      <div class="card rv"><div class="ic" style="background:var(--dm-eng-50);color:var(--dm-eng)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/></svg></div><b>ألعاب حقيقية</b><p>مغامرات وسباقات وألغاز — مو أسئلة جافة في ورقة.</p></div>
+      <div class="card rv"><div class="ic" style="background:var(--dm-ok-50);color:var(--dm-ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></div><b>صوت واضح</b><p>الأسئلة العربية بصوت سعودي، والإنجليزي بنطق أمريكي.</p></div>
+    </div>
   </div>
-  <div class="race" aria-hidden="true">
-    <div class="row"><div><span>🦅 فريق الصقور</span><span>٤٠٠</span></div><div class="bar"><i style="--w:90%;background:linear-gradient(90deg,#FFC93C,#FF9F1C)"></i></div></div>
-    <div class="row"><div><span>🐯 فريق النمور</span><span>٣٥٠</span></div><div class="bar"><i style="--w:78%;background:linear-gradient(90deg,#FF8A7A,#FF6B5B)"></i></div></div>
-    <div class="row"><div><span>🌴 فريق النخيل</span><span>٣٠٠</span></div><div class="bar"><i style="--w:66%;background:linear-gradient(90deg,#4ADE80,#22C55E)"></i></div></div>
-    <div class="row"><div><span>🐺 فريق الذيب</span><span>٢٠٠</span></div><div class="bar"><i style="--w:46%;background:linear-gradient(90deg,#67E8F9,#2EC4F1)"></i></div></div>
+</div></section>
+
+<section class="sec" id="games" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><span class="eyebrow" id="gEye"></span><h2>الألعاب التعليمية</h2><p>كل لعبة تشتغل بالرياضيات أو الإنجليزي، وعلى الدرس اللي تختاره.</p></div>
+  <div class="filters" id="filters" role="tablist" aria-label="تصنيف الألعاب"></div>
+  <div class="games" id="gamesGrid"></div>
+</div></section>
+
+<section class="sec" id="subjects" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><span class="eyebrow">٣ · اختر مادتك</span><h2>المواد</h2><p>لكل مادة لونها، وكل الألعاب تقدر تلعبها بأي مادة.</p></div>
+  <div class="subjs">
+    <a class="subj math rv" href="games/?s=math"><span class="tag" id="mCount"></span><svg class="art" viewBox="0 0 120 120"><rect x="14" y="14" width="44" height="44" rx="12" fill="#fff" opacity=".25"/><rect x="62" y="62" width="44" height="44" rx="12" fill="#fff" opacity=".25"/><text x="36" y="48" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" font-family="Baloo Bhaijaan 2">+</text><text x="84" y="96" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" font-family="Baloo Bhaijaan 2">×</text><text x="84" y="48" text-anchor="middle" font-size="30" font-weight="800" fill="#FFE08A" font-family="Baloo Bhaijaan 2">٧</text><text x="36" y="96" text-anchor="middle" font-size="30" font-weight="800" fill="#FFE08A" font-family="Baloo Bhaijaan 2">٣</text></svg><b>الرياضيات</b><span>أعداد، عمليات، كسور، هندسة</span></a>
+    <a class="subj eng rv" href="games/?s=english"><span class="tag" id="eCount"></span><svg class="art" viewBox="0 0 120 120"><path d="M20 30h52a12 12 0 0 1 12 12v22a12 12 0 0 1-12 12H44l-14 12V76h-10a12 12 0 0 1-12-12V42a12 12 0 0 1 12-12z" fill="#fff" opacity=".28"/><text x="46" y="62" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" font-family="system-ui">ABC</text><circle cx="92" cy="86" r="18" fill="#FFE08A"/><path d="M85 86l5 5 9-10" stroke="#A8461A" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><b>الإنجليزي</b><span>مفردات، استماع، جمل، تهجئة</span></a>
+    <div class="subj soon rv"><span class="tag">قريباً</span><b>العلوم</b><span>تجارب تفاعلية في المختبر</span></div>
+    <div class="subj soon rv"><span class="tag">قريباً</span><b>لغتي</b><span>قراءة وكتابة وإملاء</span></div>
+  </div>
+</div></section>
+
+<section class="sec" id="comp" style="padding-top:0"><div class="wrap"><div class="comp rv" id="compBox">
+  <div>
+    <span class="eyebrow" style="background:rgba(255,255,255,.12);color:#FFE08A">٤ · مغامرات وتحديات</span>
+    <h2 style="margin-top:10px">تحدّوا بعض على جهاز واحد</h2>
+    <p>اجمع أهلك أو ربعك أو فصلك، من فريقين إلى أربعة، وخلّوا المنافسة تشتعل. أو خوض «مغامرة الصقر» وحرّر مناطق الجزيرة.</p>
+    <ol class="steps"><li>اختاروا الصف والمادة وعدد الفرق</li><li>كل فريق يجاوب بدوره قبل لا يخلص الوقت</li><li>اللي يغلط، الفريق اللي بعده يسرق السؤال</li></ol>
+    <div style="display:flex;flex-wrap:wrap;gap:12px"><a class="btn big" href="teams/">ابدأ تحدي الفرق</a><a class="btn big ghost" href="falcon/">مغامرة الصقر</a></div>
+  </div>
+  <div class="race" aria-label="مثال توضيحي لنتائج تحدي الفرق">
+    <small>مثال توضيحي</small>
+    <div class="row"><div><span><i class="tm" style="background:#F59E0B">١</i>فريق الصقور</span><span>٤٠٠</span></div><div class="bar"><i style="--w:90%;background:linear-gradient(90deg,#FFC93C,#FF9F1C)"></i></div></div>
+    <div class="row"><div><span><i class="tm" style="background:#EF4444">٢</i>فريق النمور</span><span>٣٥٠</span></div><div class="bar"><i style="--w:78%;background:linear-gradient(90deg,#FF8A7A,#FF6B5B)"></i></div></div>
+    <div class="row"><div><span><i class="tm" style="background:#16A34A">٣</i>فريق النخيل</span><span>٣٠٠</span></div><div class="bar"><i style="--w:66%;background:linear-gradient(90deg,#4ADE80,#22C55E)"></i></div></div>
+    <div class="row"><div><span><i class="tm" style="background:#0EA5E9">٤</i>فريق الذيب</span><span>٢٠٠</span></div><div class="bar"><i style="--w:46%;background:linear-gradient(90deg,#67E8F9,#2EC4F1)"></i></div></div>
   </div>
 </div></div></section>
 
-<section class="sec" style="padding-top:10px"><div class="wrap">
-  <div class="sec-h"><h2>ثلاث خطوات وتلعب</h2></div>
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><span class="eyebrow">٥ · كيف يشتغل؟</span><h2>ثلاث خطوات وتلعب</h2></div>
   <div class="how">
     <div class="card rv"><span class="n">١</span><b>الصف والفصل</b><p>من الروضة إلى ثالث متوسط، الفصل الأول أو الثاني أو الاثنين.</p></div>
-    <div class="card rv"><span class="n">٢</span><b>المادة</b><p>رياضيات، علوم، لغتي، أو إنجليزي، ودرس واحد أو كل الدروس.</p></div>
-    <div class="card rv"><span class="n">٣</span><b>اللعبة</b><p>اختار من ١١ لعبة، وكلها تاخذ أسئلتها من نفس المنهج.</p></div>
+    <div class="card rv"><span class="n">٢</span><b>المادة والدرس</b><p>رياضيات أو إنجليزي، ودرس واحد تراجعه أو كل الدروس.</p></div>
+    <div class="card rv"><span class="n">٣</span><b>اللعبة</b><p>اختار من <span class="gN"></span> ألعاب، وكلها تاخذ أسئلتها من نفس الدرس.</p></div>
   </div>
-  <div class="card betabox rv">
-    <p>هذي نسخة تجريبية مجانية. جربوها وقولوا لنا وش عجبكم ووش نزيد.</p>
-    <a class="btn green" href="#pick">جرّب الحين</a>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><span class="eyebrow">٦ · إنجازات الطلاب</span><h2>نقاط ومستويات وشارات</h2><p>مع حساب ولي الأمر، كل لعبة تنحسب: يجمع نقاط، يطلع مستوى، ويفتح شارات.</p></div>
+  <div class="ach">
+    <div class="badges" id="badges"></div>
+    <div class="card lv rv">
+      <div class="row"><span id="lvM"></span><div><b style="font:400 26px var(--disp)">٣٠ مستوى</b><div class="dm-muted" style="font-weight:700">من «مبتدئ» إلى «أسطورة»</div></div></div>
+      <div><div style="display:flex;justify-content:space-between" class="xp"><span>مستوى ٤</span><span>٤٢٠ / ٦٠٠ ⭐</span></div><div class="dm-bar" style="margin-top:6px"><i style="width:70%;--c:var(--sun)"></i></div></div>
+      <ul style="margin:0;padding:0 18px 0 0;color:var(--dm-ink-2);font-weight:700;line-height:2">
+        <li>كل جواب صح = ١٠ نقاط، والجولة الكاملة عليها مكافأة</li>
+        <li>مهام يومية وأسبوعية</li>
+        <li>عدّاد الأيام ورا بعض 🔥</li>
+      </ul>
+      <small class="dm-muted" style="font-weight:600">الشريط فوق مثال توضيحي.</small>
+    </div>
   </div>
+</div></section>
+
+<section class="sec" id="parents" style="padding-top:0"><div class="wrap par">
+  <div>
+    <span class="eyebrow">٧ · لأولياء الأمور</span>
+    <h2 style="font-size:var(--dm-fs-2xl);margin-top:8px">تعرف مستوى طفلك في ثواني</h2>
+    <ul>
+      <li><i>✓</i>وقت التعلم ونسبة الإجابات الصحيحة كل أسبوع</li>
+      <li><i>✓</i>وين متفوّق، ووين يحتاج مراجعة — درس درس</li>
+      <li><i>✓</i>توصيات واضحة وأهداف أسبوعية تحددها أنت</li>
+      <li><i>✓</i>حساب واحد لكل العيال، بدون بيانات شخصية عن الطفل</li>
+    </ul>
+    <div class="ctas"><a class="btn big violet" href="/parent-preview/">شوف معاينة اللوحة</a><a class="btn big white" href="account/">سجّل حساب ولي أمر</a></div>
+  </div>
+  <a class="mock rv" href="/parent-preview/" aria-label="معاينة لوحة ولي الأمر" style="text-decoration:none;color:inherit">
+    <div class="hd"><span id="mockM"></span><div><b>أحمد · خامس ابتدائي</b><div class="dm-muted" style="font-size:13px;font-weight:700">مثال ببيانات تجريبية</div></div></div>
+    <div class="k"><div><b>١٤٨</b>دقيقة هالأسبوع</div><div><b>٨٥٪</b>إجابات صحيحة</div><div><b>🔥 ٧</b>أيام ورا بعض</div></div>
+    <div class="bars"><i style="height:70%"></i><i style="height:10%"></i><i style="height:40%"></i><i style="height:85%"></i><i style="height:88%"></i><i style="height:60%"></i><i style="height:92%"></i></div>
+  </a>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="wrap">
+  <div class="cta rv"><span id="ctaM"></span><div><h2>جاهز للمغامرة؟</h2><p>نسخة تجريبية مجانية — جرّبوها وقولوا لنا رأيكم.</p></div><a class="btn big green" href="#pick">ابدأ الحين</a></div>
 </div></section>
 </main>
 
-<footer class="foot"><div class="wrap"><span>نكسورا تك · الدمام</span><span>نكسورا تعلّم — نسخة تجريبية</span></div></footer>
+<footer class="foot"><div class="wrap"><span>درس ومرح · الدمام</span><span><a href="/parent-preview/">لوحة ولي الأمر</a> · <a href="account/">حسابي</a> · <a href="/about/">من نحن</a> · <a href="/privacy/">الخصوصية</a> · <a href="/terms/">الشروط</a> · <a href="/contact/">تواصل</a></span><span>نسخة تجريبية</span></div></footer>
 
 <script type="module">
-import { GAMES, cardHTML } from './shared/game-list.js?v=9';
-import { art } from './shared/art.js?v=9';
-import { STAGES, SEMS, gradeName, getSel, setSel } from './shared/curriculum.js?v=9';
+import { GAMES, CATS, cardHTML } from './shared/game-list.js?v=25';
+import { art } from './shared/art.js?v=25';
+import { mascot } from './shared/mascot.js?v=21';
+import { STAGES, SEMS, gradeName, getSel, setSel, gradeSubjects, unitInfo } from './shared/curriculum.js?v=21';
 const $ = id => document.getElementById(id);
-fetch('shared/falcon.svg').then(r => r.text()).then(t => $('logoFalcon').innerHTML = t.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')).catch(() => {});
+const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('logoM').innerHTML = mascot('idle', { size: 44, static: true });
+$('heroM').innerHTML = mascot('hi', { size: 250, static: reduce });
+$('worldM').innerHTML = mascot('think', { size: 200, static: reduce });
+$('lvM').innerHTML = mascot('cheer', { size: 86, static: reduce });
+$('mockM').innerHTML = mascot('idle', { size: 46, static: true });
+$('ctaM').innerHTML = mascot('cheer', { size: 120, static: reduce });
 
-// hero collage
-const pick = ['falcon', 'teams', 'balloons', 'pearls', 'runner'];
-$('collage').insertAdjacentHTML('beforeend', pick.map((id, i) => `<div class="tile t${i + 1}">${art(id, './')}<span>${GAMES.find(g => g.id === id).t}</span></div>`).join(''));
-const col = $('collage');
-addEventListener('pointermove', e => { if (matchMedia('(pointer:fine)').matches){ const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5; col.style.transform = `perspective(900px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`; } });
+// المشهد: أربع ألعاب حول صقّور
+['falcon', 'balloons', 'camel', 'runner'].forEach((id, i) => $('scene').insertAdjacentHTML('beforeend', `<div class="tile t${i + 1}">${art(id, './')}</div>`));
 
-// showcase (twice, for a seamless loop); the cards send you to step 1 first
-const cards = GAMES.map(g => cardHTML(g, '', art(g.id, './')).replace(`href="${g.href}"`, 'href="#pick"')).join('');
-$('track').innerHTML = cards + cards;
+// أرقام حقيقية فقط (من محرك المناهج وقائمة الألعاب)
+let lessons = 0, grades = 0; const subj = new Set(), per = { math: 0, english: 0 };
+for (const s of STAGES) for (const g of s.grades){ grades++; for (const k of gradeSubjects(g)){ subj.add(k); const n = unitInfo(g, k).length; lessons += n; per[k] = (per[k] || 0) + n; } }
+$('stats').innerHTML = [[GAMES.length, 'ألعاب'], [grades, 'صفوف'], [subj.size, 'مادتين'], [lessons, 'درس'], ['+١٧٠٠', 'مقطع صوتي']].map(([n, t]) => `<div><b>${typeof n === 'number' ? ar(n) : n}</b>${t}</div>`).join('');
+document.querySelectorAll('.gN').forEach(e => e.textContent = ar(GAMES.length));
+$('gEye').textContent = `٢ · ${ar(GAMES.length)} ألعاب`;
+$('mCount').textContent = `${ar(per.math)} درس`; $('eCount').textContent = `${ar(per.english)} درس`;
 
-// step 1: stage → grade → semester
+// الألعاب + الفلاتر (البطاقة تفتح اللعبة مباشرة على صفك المحفوظ)
+$('gamesGrid').innerHTML = GAMES.map(g => cardHTML(g, '', art(g.id, './'))).join('');
+let cat = 'all';
+$('filters').innerHTML = Object.entries(CATS).map(([k, t]) => `<button role="tab" data-c="${k}" class="${k === cat ? 'on' : ''}" aria-selected="${k === cat}">${t}</button>`).join('');
+$('filters').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c;
+  $('filters').querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+  let d = 0; $('gamesGrid').querySelectorAll('.gcard').forEach(c => { const on = cat === 'all' || c.dataset.cat.split(' ').includes(cat); c.classList.toggle('hide', !on); if (on){ c.style.animation = 'none'; c.offsetHeight; c.style.animation = ''; c.style.animationDelay = (d++ * 40) + 'ms'; } });
+};
+
+// الشارات (نفس شارات النظام الحقيقية)
+const MED = (c, sym) => `<svg class="md" viewBox="0 0 60 60"><path d="M20 4h20l-4 14H24z" fill="${c}" opacity=".55"/><circle cx="30" cy="36" r="20" fill="${c}"/><circle cx="30" cy="36" r="15" fill="#fff" opacity=".28"/><text x="30" y="43" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="Baloo Bhaijaan 2,sans-serif">${sym}</text></svg>`;
+const B = [['#0E7C7B','١','أول لعبة','أول ما تخلّص لعبة'],['#16A34A','✓','جولة كاملة','كل الإجابات صح'],['#2F6FEB','١٠','١٠ ألعاب','خلّص ١٠ ألعاب'],['#EA6A2A','٣','٣ أيام','٣ أيام ورا بعض'],['#E5484D','٧','أسبوع كامل','٧ أيام ورا بعض'],['#0EA5E9','+','بطل الأرقام','١٠٠ جواب صح رياضيات'],['#F59E0B','A','بطل الإنجليزي','١٠٠ جواب صح إنجليزي'],['#E58A3C','٥','مستوى ٥','وصل المستوى الخامس']];
+$('badges').innerHTML = B.map(([c, s, t, d]) => `<div class="bd rv">${MED(c, s)}${t}<small>${d}</small></div>`).join('');
+
+// الخطوة ١: المرحلة ← الصف ← الفصل
 const sel = getSel();
-const STAGE_UI = {k:{em:'🧸', t:'الروضة', d:'عدّ وألوان وحروف'}, p:{em:'🎒', t:'الابتدائي', d:'من أول إلى سادس'}, m:{em:'🎓', t:'المتوسط', d:'من أول إلى ثالث'}};
+const STAGE_ART = {
+  k:`<svg class="em" viewBox="0 0 60 60"><rect x="6" y="6" width="48" height="48" rx="16" fill="#FFE3EE"/><circle cx="22" cy="22" r="7" fill="#FF6B9A"/><rect x="31" y="15" width="14" height="14" rx="3" fill="#FFC93C"/><path d="M16 46l8-12 8 12z" fill="#2EC4F1"/><circle cx="40" cy="40" r="6" fill="#3DD68C"/></svg>`,
+  p:`<svg class="em" viewBox="0 0 60 60"><rect x="6" y="6" width="48" height="48" rx="16" fill="#E8F0FF"/><path d="M18 22a12 12 0 0 1 24 0v22a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z" fill="#2F6FEB"/><rect x="22" y="30" width="16" height="10" rx="3" fill="#FFC93C"/><path d="M24 22a6 6 0 0 1 12 0" stroke="#fff" stroke-width="3" fill="none"/></svg>`,
+  m:`<svg class="em" viewBox="0 0 60 60"><rect x="6" y="6" width="48" height="48" rx="16" fill="#DDF2EE"/><path d="M30 14l20 9-20 9-20-9z" fill="#0E7C7B"/><path d="M18 28v9c0 4 6 7 12 7s12-3 12-7v-9l-12 5z" fill="#14A3A1"/><path d="M48 23v12" stroke="#FFC93C" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="37" r="3" fill="#FFC93C"/></svg>`
+};
+const STAGE_UI = {k:{t:'الروضة', d:'عدّ وألوان وحروف'}, p:{t:'الابتدائي', d:'من أول إلى سادس'}, m:{t:'المتوسط', d:'من أول إلى ثالث'}};
 const ORD = ['أول','ثاني','ثالث','رابع','خامس','سادس'];
 function render(){
   const st = STAGES.find(s => s.id === sel.grade[0]);
-  $('stages').innerHTML = STAGES.map(s => `<button type="button" class="stage ${s.id === st.id ? 'on' : ''}" data-st="${s.id}"><span class="em">${STAGE_UI[s.id].em}</span><span><b>${STAGE_UI[s.id].t}</b><small>${STAGE_UI[s.id].d}</small></span></button>`).join('');
+  $('stages').innerHTML = STAGES.map(s => `<button type="button" class="stage ${s.id === st.id ? 'on' : ''}" data-st="${s.id}" aria-pressed="${s.id === st.id}">${STAGE_ART[s.id]}<span><b>${STAGE_UI[s.id].t}</b><small>${STAGE_UI[s.id].d}</small></span></button>`).join('');
   const multi = st.grades.length > 1;
   $('gLbl').style.display = $('grades').style.display = multi ? '' : 'none';
-  $('grades').innerHTML = st.grades.map(g => `<button type="button" class="grade ${g === sel.grade ? 'on' : ''}" data-g="${g}"><b>${'١٢٣٤٥٦'[+g[1] - 1]}</b><small>${ORD[+g[1] - 1]}</small></button>`).join('');
+  $('grades').innerHTML = st.grades.map(g => `<button type="button" class="grade ${g === sel.grade ? 'on' : ''}" data-g="${g}" aria-pressed="${g === sel.grade}"><b>${'١٢٣٤٥٦'[+g[1] - 1]}</b><small>${ORD[+g[1] - 1]}</small></button>`).join('');
   $('semBox').style.display = sel.grade === 'k1' ? 'none' : '';
-  $('sems').innerHTML = [1, 2, 0].map(m => `<button type="button" class="sem ${m === sel.sem ? 'on' : ''}" data-sem="${m}">${m === 1 ? 'الفصل الأول' : m === 2 ? 'الفصل الثاني' : 'الفصلين'}</button>`).join('');
+  $('sems').innerHTML = [1, 2, 0].map(m => `<button type="button" class="sem ${m === sel.sem ? 'on' : ''}" data-sem="${m}" aria-pressed="${m === sel.sem}">${m === 1 ? 'الفصل الأول' : m === 2 ? 'الفصل الثاني' : 'الفصلين'}</button>`).join('');
   $('now').innerHTML = `اخترت: <b>${gradeName(sel.grade)}${sel.grade !== 'k1' ? ' · ' + (sel.sem ? SEMS[sel.sem].replace('الفصل الدراسي ', 'الفصل ') : 'الفصلين') : ''}</b>`;
   document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const s = STAGES.find(x => x.id === b.dataset.st); if (sel.grade[0] !== s.id){ sel.grade = s.grades[0]; sel.unit = -1; if (s.id === 'k') sel.sem = 0; } save(); });
   document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { sel.grade = b.dataset.g; sel.unit = -1; save(); });
   document.querySelectorAll('[data-sem]').forEach(b => b.onclick = () => { sel.sem = +b.dataset.sem; sel.unit = -1; save(); });
 }
-const save = () => { if (sel.grade === 'k1' && sel.subject === 'arabic') sel.subject = 'math'; setSel(sel); render(); };
+const save = () => { setSel(sel); render(); };
 render(); setSel(sel);
 
-// reveal on scroll
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.08});
 document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+// قائمة الجوال
+{ const nav = document.querySelector('header.nav'), btn = document.getElementById('menuBtn');
+  const close = () => { nav.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
+  btn.onclick = () => { const o = nav.classList.toggle('open'); btn.setAttribute('aria-expanded', o); };
+  document.querySelectorAll('#mainNav a').forEach(a => a.addEventListener('click', close));
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); }
 </script>
 </body>
 </html>
