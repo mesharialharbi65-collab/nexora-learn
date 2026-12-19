@@ -7,7 +7,7 @@ import * as A from './art.js?v=9';
 import ISOL from './iso-layout.js?v=3';
 import IA from './iso-art.js?v=3';
 import '/play/shared/wallet.js?v=2';   // window.dmWallet: نقاط رياضيات/إنجليزي مشتركة مع عالم الجزر
-import { initCity } from './city.js?v=1';
+import { initCity } from './city.js?v=2';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
@@ -746,7 +746,9 @@ function play({ id, gen, rush, title, icon, anchor, onQ, snd }) {
 const SV = { seed: '<svg viewBox="0 0 24 24"><path d="M6 20c0-8 4-14 12-16-1 8-6 14-12 16z" fill="#9BD27A"/><path d="M6 20c3-5 6-8 10-11"/></svg>', crate: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2" fill="#E0A458"/><path d="M3 12h18M8 15h8"/></svg>' };
 async function plant(p) {
   const i = S.plots.indexOf(p);
-  const r = await play({ id: 'patchwork', gen: 'math.mul.arrays', snd: 'plant', title: 'كيس البذور', icon: SV.seed, anchor: (() => { const fb = fieldBox(); return { x: fb.x0, y: fb.y0 - 30, w: fb.x1 - fb.x0, h: fb.y1 - fb.y0 + 30 }; })(),
+  // ديرتي = مكان البناء والصرف: الأسئلة كلها في الجزر. هنا الزرع مباشر
+  if (CITY) p._next = { rows: 2 + Math.floor(Math.random() * 3), cols: 3 + Math.floor(Math.random() * 3) };
+  const r = CITY ? { ok: false, free: true } : await play({ id: 'patchwork', gen: 'math.mul.arrays', snd: 'plant', title: 'كيس البذور', icon: SV.seed, anchor: (() => { const fb = fieldBox(); return { x: fb.x0, y: fb.y0 - 30, w: fb.x1 - fb.x0, h: fb.y1 - fb.y0 + 30 }; })(),
     onQ: q => { const rr = Math.max(1, Math.min(4, q.render.rows)), cc = Math.max(1, Math.min(6, q.render.cols)); ghost = q.mode === 'inverse' ? { i, rows: rr, pile: Math.min(30, q.render.rows * q.render.cols) } : { i, rows: rr, cols: cc }; p._next = { rows: rr, cols: cc }; } });
   if (r.cancelled) return;
   p.state = 'growing'; p.at = Date.now(); p.dur = S.gold > 0 ? 1000 : growDur(); p.g = 0; Object.assign(p, p._next); delete p._next;
@@ -782,7 +784,7 @@ const canFill = o => o && Object.entries(o.need).every(([k, n]) => (S.inv[k] || 
 async function deliver(i) {
   const o = S.orders[i]; if (!o || !canFill(o)) return;
   const v = VILL[i];
-  const r = await play({ id: 'pack', gen: 'en.plural.s_es', rush: o.rush, snd: 'crate', title: o.rush ? 'طلب مستعجل: ملصق الصندوق' : 'ملصق الصندوق', icon: SV.crate, anchor: { x: v.x - 40, y: v.y - 110, w: 80, h: 120 } });
+  const r = CITY ? { ok: false, free: true } : await play({ id: 'pack', gen: 'en.plural.s_es', rush: o.rush, snd: 'crate', title: o.rush ? 'طلب مستعجل: ملصق الصندوق' : 'ملصق الصندوق', icon: SV.crate, anchor: { x: v.x - 40, y: v.y - 110, w: 80, h: 120 } });
   if (r.cancelled) return;
   for (const [k, n] of Object.entries(o.need)) S.inv[k] -= n;
   const coins = o.coins + (S.tier >= 4 ? TIERS[3].bonus : 0);
@@ -806,6 +808,7 @@ function buyMissing(i) {
   toast(`صقّور جاب لك الناقص بـ ${ar(cost)} عملة`); refreshAll(); save();
 }
 function reward(r, x, y) {
+  if (r.free) { S.xp += 3; return; }
   S.xp += r.ok ? 6 : 3;
   if (r.ok) { S.stars++; bump('stStars'); pop(x, y - 20, '+' + ar(1), 'star'); cheer('cheer'); }
 }
@@ -878,7 +881,20 @@ function ICON_iron() { return '<svg viewBox="0 0 24 24"><path d="M3 17l3-9h12l3 
 function ICON_coin() { return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#FFC93C"/></svg>'; }
 function ICON_wood() { return '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" fill="#B7773F"/><ellipse cx="19" cy="12" rx="2.5" ry="4" fill="#E0B07A"/></svg>'; }
 let boardOpen = false;
+const ST_EVERY = { mine: 20000, saw: 20000, scale: 30000 }, ST_CAP = 4;
+const stLoads = key => { S.st = S.st || {}; const t0 = S.st[key] || (S.st[key] = Date.now() - ST_EVERY[key]); return Math.min(ST_CAP, Math.floor((Date.now() - t0) / ST_EVERY[key])); };
+function stationCollect(key) {
+  const n = stLoads(key), pos = STATION[key], from = { x: pos.x, y: pos.y - 50 };
+  if (!n) { const left = Math.ceil((ST_EVERY[key] - (Date.now() - S.st[key])) / 1000); squash(key); sfx('tap.pop');
+    return toast(`${key === 'mine' ? 'المنجم' : key === 'saw' ? 'المنشرة' : 'الميزان'} يشتغل… ارجع بعد ${ar(left)} ثانية`); }
+  S.st[key] = Date.now(); buzz(12); kick(key); squash(key);
+  if (key === 'mine') { const k = 2 * n; S.inv.iron += k; S.inv.stone = (S.inv.stone || 0) + k; burst('chip', pos.x, pos.y - 40, 8, { v: 150, up: 80, c: '#C9B59A' }); fly('iron', from, BARN_IN, 3, () => { sfx('reward.iron'); pop(BARN.x, BARN.y - 150, '+' + ar(k), 'iron'); }); }
+  if (key === 'saw') { const k = 2 * n; S.inv.wood += k; burst('dust', pos.x, pos.y - 44, 8, { v: 90, up: 40, g: 80, life: 900 }); fly('wood', from, BARN_IN, 3, () => { sfx('reward.wood'); pop(BARN.x, BARN.y - 150, '+' + ar(k), 'wood'); }); }
+  if (key === 'scale') { const k = 3 * n; burst('spark', pos.x, pos.y - 66, 6, { v: 120, up: 70 }); fly('coin', from, () => elWorld($('stCoins').offsetParent ? $('stCoins') : $('stStars')), 3, () => { sfx('reward.coin'); S.coins += k; bump('stCoins'); refreshAll(); save(); }); pop(pos.x, pos.y - 90, '+' + ar(k), 'coin'); }
+  S.xp += 2; after(key);
+}
 async function station(key) {
+  if (CITY) return stationCollect(key);
   if (boardOpen || !$('prompt').hidden) return;
   boardOpen = true; closeDrawer();
   const pos = STATION[key];
@@ -931,7 +947,9 @@ $('btnUp').onclick = upgrade;
 // ---------- daily quest + streak (bonus only — play is never locked) ----------
 function questCheck() {
   const Q = S.quest;
-  if (Q.day !== dayKey()) Object.assign(Q, { day: dayKey(), plant: 0, deliver: 0, answers: 0, done: false });
+  if (Q.day !== dayKey()) Object.assign(Q, { day: dayKey(), plant: 0, deliver: 0, answers: 0, done: false, base: null });
+  // في المدينة: «جاوب ١٠» = اجمع ١٠ نقاط اليوم من أسئلة الجزر
+  if (CITY && window.dmWallet) { const e = window.dmWallet.get().earned || {}, tot = (e.math || 0) + (e.english || 0); if (Q.base == null) Q.base = tot; Q.answers = Math.max(Q.answers, tot - Q.base); }
   if (!Q.done && Q.plant >= 3 && Q.deliver >= 2 && Q.answers >= 10) {
     Q.done = true; S.stars += 3; bump('stStars');
     const yest = dayKey(Date.now() - 864e5), two = dayKey(Date.now() - 2 * 864e5);
@@ -960,6 +978,8 @@ function nextGlow() {
       return { text: k === 'mine' ? 'التطوير يبي حديد — روح منجم صقّور' : k === 'saw' ? 'التطوير يبي خشب — روح منشرة صقّور' : 'تبي عملات؟ جرّب ميزان صقّور', at: { x: p.x, y: p.y, r: 60 } }; } }
   const g = S.plots.filter(p => p.state === 'growing').sort((a, b) => (a.at + a.dur) - (b.at + b.dur))[0];
   if (g) return { text: 'القمح يكبر… زيّن ديرتك وأنت تنتظر', at: { x: g.x + g.w / 2, y: g.y + g.h / 2, r: 60 } };
+  if (CITY) { const k = ['mine', 'saw', 'scale'].find(k => stLoads(k) >= 2); if (k) { const p = STATION[k]; return { text: k === 'mine' ? 'المنجم طلّع حديد وحجر — اضغطه واجمع' : k === 'saw' ? 'المنشرة جهّزت خشب — اضغطها واجمع' : 'الميزان جمع لك عملات — اضغطه', at: { x: p.x, y: p.y, r: 60 } }; }
+    return { text: 'تبي تبني أكثر؟ روح الجزر، جاوب أسئلة واجمع نقاط وارجع', at: null }; }
   return { text: 'كمّل طلبات أهل الديرة', at: null };
 }
 
@@ -992,7 +1012,7 @@ function refreshAll() {
   $('ordList').querySelectorAll('[data-b]').forEach(b => b.onclick = () => buyMissing(+b.dataset.b));
   $('ordList').querySelectorAll('.need.short').forEach(b => b.onclick = () => { closeDrawer(); launchFor(b.dataset.k); });
   const Q = S.quest;
-  $('quest').innerHTML = `<div class="store" aria-label="المخزن">${['wheat', 'egg', 'iron', 'wood'].map(k => `<span title="${NAMES[k]}">${ICON[k]}${ar(S.inv[k] || 0)}</span>`).join('')}</div>مهمة اليوم ${Q.done ? '✓' : '(مكافأة نجوم)'}<div class="q"><span class="${Q.plant >= 3 ? 'done' : ''}">ازرع ${ar(Math.min(Q.plant, 3))}/٣</span><span class="${Q.deliver >= 2 ? 'done' : ''}">سلّم ${ar(Math.min(Q.deliver, 2))}/٢</span><span class="${Q.answers >= 10 ? 'done' : ''}">جاوب ${ar(Math.min(Q.answers, 10))}/١٠</span></div>`;
+  $('quest').innerHTML = `<div class="store" aria-label="المخزن">${['wheat', 'egg', 'iron', 'wood'].map(k => `<span title="${NAMES[k]}">${ICON[k]}${ar(S.inv[k] || 0)}</span>`).join('')}</div>مهمة اليوم ${Q.done ? '✓' : '(مكافأة نجوم)'}<div class="q"><span class="${Q.plant >= 3 ? 'done' : ''}">ازرع ${ar(Math.min(Q.plant, 3))}/٣</span><span class="${Q.deliver >= 2 ? 'done' : ''}">سلّم ${ar(Math.min(Q.deliver, 2))}/٢</span><span class="${Q.answers >= 10 ? 'done' : ''}">${CITY ? 'نقاط من الجزر' : 'جاوب'} ${ar(Math.min(Q.answers, 10))}/١٠</span></div>`;
 }
 function showOrder(i) { if (phone()) openDrawer(); const el = $('ordList').querySelector(`[data-i="${i}"]`); el && el.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); if (canFill(S.orders[i]) && !phone()) deliver(i); }
 const openDrawer = () => { document.body.classList.add('drawer'); $('orders').classList.add('open'); $('ordTab').setAttribute('aria-expanded', 'true'); };
@@ -1018,13 +1038,13 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
     $('btnOrders').onclick = () => CITY.openOrders();
     const todBtn = $('btnTod'), setTodIc = m => { todBtn.querySelector('i').textContent = { auto: '🕰️', day: '☀️', sunset: '🌇', night: '🌙' }[m]; };
     setTodIc(CITY.tod()); todBtn.onclick = () => setTodIc(CITY.cycleTod());
-    addEventListener('dm-wallet', () => refreshAll()); addEventListener('storage', e => { if (e.key === 'dm_wallet') refreshAll(); });
+    addEventListener('dm-wallet', () => { questCheck(); refreshAll(); }); addEventListener('storage', e => { if (e.key === 'dm_wallet') { questCheck(); refreshAll(); } });
   }
   for (let i = 0; i < 3; i++) if (S.orders[i] === undefined || S.orders[i] === null) S.orders[i] = newOrder();
   questCheck();
   SYNC = createSync({ getS: () => S, replaceS, save, toast, onChange: () => { requestAnimationFrame(resize); MENU && MENU.render(); } });
   SYNC.render(); SYNC.pull(); syncRule();
-  MENU = initMenu({ S, GRADES, save, setGrade, openMap: openIslandMap, openParent: openParentView, sync: SYNC, toast,
+  MENU = initMenu({ S, GRADES, save, setGrade, openMap: () => CITY ? (location.href = '/world/#map') : openIslandMap(), openParent: openParentView, sync: SYNC, toast,
     setSound: on => { S.settings.sound = on; try { AU && AU.setMuted(!on); } catch (e) {} if (on) sfx('tap.pop'); save(); },
     setVoice: on => { S.settings.voice = on; if (!on && V) V.stop(); save(); },
     setHaptics: on => { S.settings.haptics = on; if (on) buzz(15); save(); },
@@ -1034,7 +1054,7 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
   addEventListener('storage', e => { if (e.key === 'dm_kid' || /auth-token/.test(e.key || '')) SYNC.render(); });
   document.addEventListener('visibilitychange', () => { if (replacing) return; if (document.hidden) { clearTimeout(saveT); S.qe = QE.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (x) {} SYNC.push(); } else { SYNC.pull(); SYNC.render(); } });
   resize(); refreshAll(); save(true);
-  if (location.hash === '#map') openIslandMap();
+  if (location.hash === '#map' && !CITY) openIslandMap();
   if (CITY) CITY.arrive();
   addEventListener('resize', () => { resize(); if (!$('prompt').hidden && promptAPI) placePrompt(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });

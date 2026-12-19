@@ -1,7 +1,7 @@
 import os
 import asyncio, json
 from playwright.async_api import async_playwright
-U='http://127.0.0.1:8765/play/slice/?test=1'
+U='http://127.0.0.1:8765/play/slice/?test=1&classic=1'
 TAP = """(w)=>{const st=document.getElementById('stage').getBoundingClientRect();const s=window.__slice.toScreen(w.x,w.y);const cv=document.getElementById('cv');const o={clientX:s.x+st.left,clientY:s.y+st.top,pointerId:1,bubbles:true};cv.dispatchEvent(new PointerEvent('pointerdown',o));cv.dispatchEvent(new PointerEvent('pointerup',o));return 1}"""
 async def run(b, rm):
     ctx = await b.new_context(viewport={'width':1440,'height':900}, reduced_motion='reduce' if rm else 'no-preference')

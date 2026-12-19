@@ -1,7 +1,7 @@
 import os
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8765/play/slice/?test=1'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8765/play/slice/?test=1&classic=1'
 PROFILES = [('phone', 375, 812, True), ('phone-land', 812, 375, True), ('tablet', 820, 1180, True), ('desktop', 1440, 900, False)]
 CHECK = r"""
 () => {

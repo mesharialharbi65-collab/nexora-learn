@@ -190,21 +190,12 @@ export function initCity(api) {
     const line = subs.map(k => `<span class="cc no">${SUBJ_IC[k]} ناقصك ${ar(short[k])} ${SUBJ_NAME[k]}</span>`).join('');
     openSheet(`<div class="saq"><img src="/world/a/saqqor_point-s.webp" alt=""><div><h2>تحتاج نقاط أكثر!</h2><p class="sub">${esc(why || '')}: عندك ${SUBJ_IC.math} ${ar(w.math)} و${SUBJ_IC.english} ${ar(w.english)}</p></div></div>
       <div class="cost">${line}</div>
-      <p class="note">اجمعها من ألعاب الجزر، وارجع هنا — ديرتك بتنتظرك والمبنى بيكون منوّر</p>
+      <p class="note">النقاط تنجمع من أسئلة الجزر بس — روح العب وارجع</p>
       <div class="gates">${subs.map(k => `<a class="btn ok big isl ${k}" href="${W().islandUrl(k, target, need)}" data-go="${k}">روح ${ISLAND_NAME[k]} ${SUBJ_IC[k]}</a>`).join('')}</div>
-      <button class="btn" id="cQuick">أو تحدّي سريع هنا (${SUBJ_IC[subs[0]]} +١ لكل إجابة صح)</button>`, s => {
+      <p class="note">كل إجابة صح في الجزيرة = نقطة. لما تجمع اللي تحتاجه، اضغط «ارجع لديرتي» وبتلقى المبنى ينتظرك</p>`, s => {
         on(s, '[data-go]', () => { W().setReturn(target, need); api.save(); });
-        s.querySelector('#cQuick').onclick = () => quick(subs[0], need, target, why);
       }, 'gate');
-    api.cheer('point'); api.say && api.say([{ t: 'تحتاج نقاط أكثر. روح الجزيرة أو جاوب هنا' }]);
-  }
-  async function quick(subj, need, target, why) {
-    closeSheet();
-    const r = await api.play({ id: 'dirati-quick', gen: GEN[subj], snd: 'plant', title: 'تحدّي صقّور السريع', icon: '', anchor: null });
-    if (r && r.cancelled) return;
-    const sh = W().short(need);
-    if (!sh.math && !sh.english) { api.toast('صار عندك كفاية! ابنِ الحين'); return reopen(target); }
-    gate(need, target, why);
+    api.cheer('point');
   }
   function reopen(target) {
     const [id, k] = String(target || '').split(':'); if (!LOT[id]) return;
@@ -246,16 +237,14 @@ export function initCity(api) {
       return `<div class="oc ${o.who === focusWho ? 'hi' : ''}"><div class="who"><span class="av" style="background:${r.c}"></span><b>${esc(r.n)}</b><small>${esc(r.role)}</small></div>
         <div class="need">${Object.entries(o.need).map(([k, n]) => `<span class="cc ${(S.inv[k] || 0) >= n ? 'ok' : 'no'}">${ITEMS[k].ic} ${ar(Math.min(S.inv[k] || 0, n))}/${ar(n)} ${ITEMS[k].n}</span>`).join('')}</div>
         <div class="rew">🪙 ${ar(o.coins)} · ⭐ ${ar(o.xp)} خبرة${o.bonus ? ` · ${SUBJ_IC[o.bonus]} +١ هدية` : ''}</div>
-        <div class="row"><button class="btn ok" data-d="${i}" ${ok ? '' : 'disabled'}>سلّم (${SUBJ_IC[r.subj]} سؤال)</button>${o.swap ? `<button class="btn" data-w="${i}">بدّل الطلب</button>` : ''}</div></div>`; };
-    openSheet(`<h2>📋 طلبات أهل الديرة</h2><p class="sub">جهّز الطلب، وسلّمه بسؤال صغير</p><div class="grid">${C.orders.map(card).join('')}</div>`,
+        <div class="row"><button class="btn ok" data-d="${i}" ${ok ? '' : 'disabled'}>سلّم</button>${o.swap ? `<button class="btn" data-w="${i}">بدّل الطلب</button>` : ''}</div></div>`; };
+    openSheet(`<h2>📋 طلبات أهل الديرة</h2><p class="sub">جهّز اللي يبونه من مبانيك وسلّمه</p><div class="grid">${C.orders.map(card).join('')}</div>`,
       s => { on(s, '[data-d]', d => deliver(+d.d)); on(s, '[data-w]', d => { const o = C.orders[+d.w]; C.orders[+d.w] = { ...newOrder([o.who]), swap: 0 }; api.save(); ordersSheet(); }); const h = s.querySelector('.oc.hi'); h && h.scrollIntoView({ block: 'nearest' }); });
   }
   async function deliver(i) {
     const o = C.orders[i]; if (!o || !haveAll(o.need)) return;
     const r = ROSTER.find(x => x.id === o.who); closeSheet();
     const wk = walkers.find(w => w.r.id === o.who), at = wk ? wk.p : api.saqPos();
-    const res = await api.play({ id: 'dirati-order', gen: GEN[r.subj], snd: 'crate', title: `طلب ${r.n}`, icon: '', anchor: { x: at.x - 40, y: at.y - 110, w: 80, h: 120 } });
-    if (!res || res.cancelled) return;
     take(o.need); const xp = Math.round(o.xp * (1 + 0.1 * tierOf('clinic')));
     S.xp += xp; S.coins += o.coins; api.bump('stCoins');
     if (o.bonus) W().add(o.bonus, 1, 'order');
