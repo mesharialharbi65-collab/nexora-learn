@@ -1,7 +1,7 @@
 // درس ومرح — ديرتي: طبقة المدينة (الأرض الواسعة فقط، ?classic=1 ما يتغيّر).
 // أراضي ومباني بثلاث مستويات · إنتاج سريع بدون مؤقتات مملة · نقاط رياضيات/إنجليزي من المحفظة المشتركة ·
 // بوابة صقّور لما تنقص النقاط (روح الجزيرة أو تحدي سريع هنا) · طلبات أهل الديرة · ناس تمشي وحيوانات · نهار/غروب/ليل.
-import { ITEMS, VALUE, BUILDINGS, TIER_NAMES, tierSpeed, tierBonus, cityLevel, LEVEL_XP, price, materials, expandMaterials, ROSTER } from './data/diratiCatalog.js?v=2';
+import { ITEMS, VALUE, BUILDINGS, TIER_NAMES, tierSpeed, tierBonus, cityLevel, LEVEL_XP, price, materials, expandMaterials, ROSTER } from './data/diratiCatalog.js?v=3';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -14,7 +14,7 @@ const TOD = ['auto', 'day', 'sunset', 'night'], TOD_NAME = { auto: 'حسب ال�
 // ---------- رسم البكسل: أهل الديرة والحيوانات (art/pix/*.png من tools/artkit/pix.py) ----------
 const PIX = { people: null, animals: null, meta: null };
 (() => { const load = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
-  fetch('art/pix/pix.json?v=1').then(r => r.json()).then(m => Promise.all([load('art/pix/people.png?v=1'), load('art/pix/animals.png?v=1')]).then(([a, b]) => { PIX.meta = m; PIX.people = a; PIX.animals = b; })).catch(() => {}); })();
+  fetch('art/pix/pix.json?v=2').then(r => r.json()).then(m => Promise.all([load('art/pix/people.png?v=1'), load('art/pix/animals.png?v=1')]).then(([a, b]) => { PIX.meta = m; PIX.people = a; PIX.animals = b; })).catch(() => {}); })();
 const PS = 1.9;                       // world units per pixel
 const pixShadow = (c, rx) => { c.fillStyle = 'rgba(40,26,12,.28)'; c.beginPath(); c.ellipse(0, 0, rx, rx * 0.32, 0, 0, 7); c.fill(); };
 function drawPerson(c, id, col, s = PS) {

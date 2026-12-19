@@ -7,7 +7,7 @@ import * as A from './art.js?v=9';
 import ISOL from './iso-layout.js?v=3';
 import IA from './iso-art.js?v=3';
 import '/play/shared/wallet.js?v=2';   // window.dmWallet: نقاط رياضيات/إنجليزي مشتركة مع عالم الجزر
-import { initCity } from './city.js?v=3';
+import { initCity } from './city.js?v=4';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
@@ -335,7 +335,6 @@ function sceneItems(now, t) {
   }
   if (ISO && CITY) {   // pixel animals
     const p = camelPos(), jl = camel.jump > 0 ? Math.sin(camel.jump * Math.PI) * 18 : 0, cf = RM || camel.wait > 0 ? 1 : Math.floor(t * 6) % 4;
-    D.push(CITY.pixAnimal('camel', 'camel', cf, p.x, p.y - jl, camel.dir < 0, p.y));
     hens.forEach((h, i) => { const p2 = ISOP(h.gx, h.gy), pk = h.peck > 0.2 && h.peck < 0.8, f = RM ? 1 : Math.floor(t * 7 + i) % 4;
       D.push(CITY.pixAnimal('hen' + i, pk ? 'hen_peck' : 'hen', f, p2.x, p2.y, h.flip, p2.y)); });
   }
@@ -646,7 +645,7 @@ function tap(w) {
   const pr = saqPos(performance.now());
   if (near(w, pr, 40, 90)) return greet();
   if (Math.abs(w.x - chick.x) < 22 && w.y < chick.y + 10 && w.y > chick.y - 40) { chickTap(); if (S.coop.egg || (!S.coop.fedAt && S.inv.wheat > 0)) coopTap(); return; }
-  if (ISO) { const cp = camelPos(); if (Math.abs(w.x - cp.x) < 40 && w.y < cp.y + 10 && w.y > cp.y - 95) return camelTap();
+  if (ISO) {   // (the walking camel was removed from the town)
     for (const h of hens) { const hp = ISOP(h.gx, h.gy); if (Math.abs(w.x - hp.x) < 20 && w.y < hp.y + 8 && w.y > hp.y - 38) { h.peck = 0.001; sfx('chicken.cluck'); buzz(8); burst('feather', hp.x, hp.y - 14, 3, { v: 60, up: 40, life: 900 }); return; } }
     if (CITY && CITY.tap(w)) return; }
   const p = plotAt(w);
@@ -1034,7 +1033,7 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
   await Promise.all([loadGens(), A.loadAssets(), pickRenderer()]);
   syncPlots();
   if (ISO) {
-    [['مناهل', '#8E2F45'], ['مشاري', '#C8302E'], ['نوره', '#3D7DD8']].forEach(([n, c], i) => { const v = VILL[i]; v.n = n; v.c = c;
+    [['منيره', '#8E2F45'], ['مشاري', '#C8302E'], ['نوره', '#3D7DD8']].forEach(([n, c], i) => { const v = VILL[i]; v.n = n; v.c = c;
       Object.defineProperty(v, 'x', { get: () => (CITY && CITY.walkerPos(VILL_ID[i]) || STALL).x }); Object.defineProperty(v, 'y', { get: () => (CITY && CITY.walkerPos(VILL_ID[i]) || STALL).y }); });
     CITY = initCity({ S, L: ISOL, ISOP, A, IA, BX, ar, RM, toast, reserved: VILL_ID,
       onWalker: id => { const i = VILL_ID.indexOf(id); if (i < 0 || !S.orders[i]) return false; showOrder(i); return true; },

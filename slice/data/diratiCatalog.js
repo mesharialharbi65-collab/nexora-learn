@@ -75,7 +75,7 @@ export const expandMaterials = big => big ? { wood: 3, stone: 3 } : { wood: 2, s
 
 // ---------- أهل الديرة: كلهم يتمشّون (رسم بكسل: art/pix/people.png، الصف = ترتيبهم هنا) ----------
 export const ROSTER = [
-  { id: 'manahel', n: 'مناهل', c: '#8E2F45', subj: 'math', likes: ['wheat', 'egg', 'flour', 'water', 'dates'], hi: 'Hello!' },
+  { id: 'manahel', n: 'منيره', c: '#8E2F45', subj: 'math', likes: ['wheat', 'egg', 'flour', 'water', 'dates'], hi: 'Hello!' },
   { id: 'mashari', n: 'مشاري', c: '#C8302E', subj: 'math', likes: ['iron', 'lumber', 'chair', 'coffee', 'garment'], hi: 'Salam!' },
   { id: 'sara', n: 'ساره', c: '#F27BA6', subj: 'english', likes: ['notebook', 'book', 'juice', 'kleeja', 'bread'], hi: 'Hi!' },
   { id: 'aljohara', n: 'الجوهره', c: '#9C8BD8', subj: 'english', likes: ['flour', 'water', 'dates', 'milk', 'egg'], hi: 'Good morning!' },
