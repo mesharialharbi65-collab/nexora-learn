@@ -536,7 +536,7 @@ let flightSeq = 0;
 // iso sky life: three slow clouds high over the land and, now and then, a small flock of birds
 function skyLife(t, put) {
   if (RM) return;
-  for (let i = 0; i < 3; i++) put('cloud', ((t * (9 + i * 3) + i * 900) % 2900) - 250, 380 + i * 330, 1.6 + (i % 2) * 0.5, 0.55);
+  for (let i = 0; i < 3; i++) put('cloud', ((t * (9 + i * 3) + i * 900) % 2900) - 250, 380 + i * 330, 1.8 + (i % 2) * 0.5, 0.22);
   const cyc = t % 38; if (cyc < 16) { const u = cyc / 16; for (let k = 0; k < 5; k++) put('bird', -150 + u * 2700 + Math.abs(k - 2) * -26, 520 + Math.floor(t / 38) % 3 * 160 + (k - 2) * 14 + Math.sin(t * 3 + k) * 4, Math.sin(t * 14 + k) > 0 ? 1 : -1, 0.85); }
 }
 function drawBird(c, x, y, f) { c.save(); c.translate(x, y); c.strokeStyle = '#2A1708'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-9, f > 0 ? -4 : 3); c.quadraticCurveTo(-4, f > 0 ? -7 : 1, 0, 0); c.quadraticCurveTo(4, f > 0 ? -7 : 1, 9, f > 0 ? -4 : 3); c.stroke(); c.restore(); }
