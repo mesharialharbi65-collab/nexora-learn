@@ -32,14 +32,16 @@ bpy.ops.mesh.primitive_plane_add(size=400); catcher = bpy.context.active_object;
 cache, meta = {}, {}
 
 for n in names:
-    if n in SKIP or not os.path.exists(os.path.join(GLB, n + '.glb')): continue
+    src, rot = n, None
+    if ':' in n: n, src, rot = n.split(':'); rot = float(rot)          # out_name:glb:yaw  (e.g. camel_dn:camel:-90)
+    if n in SKIP or not os.path.exists(os.path.join(GLB, src + '.glb')): continue
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, n + '.glb'))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, src + '.glb'))
     new = [o for o in bpy.data.objects if o not in before]
     root = bpy.data.objects.new('root_' + n, None); sc.collection.objects.link(root)
     for o in new:
         if o.parent is None: o.parent = root
-    root.rotation_euler = (0, 0, math.radians(45 if n in FACE else 0))
+    root.rotation_euler = (0, 0, math.radians(rot if rot is not None else 45 if n in FACE else 0))
     bpy.context.view_layer.update()
     paint.restyle(new, cache)
     front = n in FRONT
@@ -65,4 +67,5 @@ for n in names:
     sc.render.filepath = os.path.join(OUT, n + '.png'); bpy.ops.render.render(write_still=True)
     meta[n] = m; print('SPRITE', n, m['w'], m['h'])
     for o in new + [root]: bpy.data.objects.remove(o, do_unlink=True)
-json.dump(meta, open(os.path.join(OUT, 'meta.json' if len(sys.argv) <= 3 else 'meta_%d.json' % os.getpid()), 'w'))
+mp = os.path.join(OUT, 'meta.json'); old = json.load(open(mp)) if os.path.exists(mp) else {}
+old.update(meta); json.dump(old, open(mp, 'w'))

@@ -3,9 +3,9 @@
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
 import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
 import { GameShell, REGISTRY } from './shell.js?v=1';
-import * as A from './art.js?v=8';
-import ISOL from './iso-layout.js?v=1';
-import IA from './iso-art.js?v=1';
+import * as A from './art.js?v=9';
+import ISOL from './iso-layout.js?v=2';
+import IA from './iso-art.js?v=2';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
@@ -141,6 +141,9 @@ SCN.pots = ISO ? [] : [[628, 318, 0.6, 1], [540, 712, 0.7, 1], [676, 706, 0.65, 
 SCN.fences = ISO ? [] : [[598, 670, 672, 664], [724, 658, 786, 650], [390, 708, 470, 712]];   // the low fence at the island's front (Saqqour likes to sit on it)
 if (!ISO) for (const [x, y] of [[110, 610], [1118, 520], [720, 712], [330, 700], [960, 648]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
 const chick = { x: COOP.x - 30, y: COOP.y + (ISO ? 48 : 34), vx: 18, flip: false, peckAt: 2, peck: 0, blinkAt: 1.5, jump: 0 };
+const camel = { g: 0.15, dir: 1, wait: 0, bob: 0, jump: 0 };                                    // iso: walks the entrance path
+const hens = ISO ? [{ gx: 32, gy: 22, tx: 32, ty: 22, flip: false, peck: 0, t: 1 }, { gx: 39, gy: 17, tx: 39, ty: 17, flip: true, peck: 0, t: 2.5 }] : [];
+const birds = { t0: 0, y: 0, dir: 1 };
 const saqLife = { blinkAt: 2.5, blink: 0, tilt: 0, tiltTo: 0, tiltAt: 4, hopAt: 14, moveAt: 40, fly: null };
 
 // ---------- canvas + camera ----------
@@ -244,6 +247,13 @@ function simulate(now, dt, t) {
   fx.parts = fx.parts.filter(p => { const k = (now - p.t0) / p.life; if (k >= 1) return false; p.k = k; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.985; p.rot += p.vr * dt; return true; });
   fx.pops = fx.pops.filter(p => (p.k = (now - p.t0) / 1200) < 1);
   chickTick(t, dt);
+  if (ISO && !RM) {
+    if (camel.wait > 0) camel.wait -= dt; else { camel.g += camel.dir * dt * 0.022; if (camel.g > 1 || camel.g < 0) { camel.g = Math.max(0, Math.min(1, camel.g)); camel.dir *= -1; camel.wait = 3 + Math.random() * 4; } }
+    camel.bob = camel.wait > 0 ? 0 : Math.abs(Math.sin(t * 5)) * 2; if (camel.jump > 0) { camel.jump += dt * 2.4; if (camel.jump >= 1) camel.jump = 0; }
+    for (const h of hens) { h.t -= dt; if (h.peck > 0) { h.peck += dt * 2; if (h.peck >= 1) h.peck = 0; }
+      if (h.t <= 0) { h.tx = 30.5 + Math.random() * 10; h.ty = 15 + Math.random() * 9.5; h.t = 2 + Math.random() * 4; if (Math.random() < 0.5) h.peck = 0.001; }
+      const dx = h.tx - h.gx, dy = h.ty - h.gy, d = Math.hypot(dx, dy); if (d > 0.05) { const v = Math.min(d, dt * 1.6); h.gx += dx / d * v; h.gy += dy / d * v; h.flip = (dx + dy) < 0; } }
+  }
   saqTick(t, dt, now);
   if (fx.saqHop > 0) { fx.saqHop += dt * 1.8; if (fx.saqHop >= 1) fx.saqHop = 0; }
   if (now - fx.poseT > 2200 && !saqLife.fly) fx.saqPose = 'idle';
@@ -308,6 +318,22 @@ function sceneItems(now, t) {
     D.push({ z: P.y - P.ry, d2: () => A.pond(cx, P.x, P.y, P.rx, P.ry, t, RM, sp),
       px: V => V.obj('pond', 'objs', `pond:${q}:${Math.round(sp * 10)}`, [-P.rx - 14, -P.ry - 40, P.rx + 14, P.ry + 12], c => A.pond(c, 0, 0, P.rx, P.ry, q / 12, RM, sp), { x: P.x, y: P.y, z: P.y - P.ry }) }); }
   SCN.pots.forEach(([x, y, s2, sp], i) => D.push({ z: y, d2: () => A.pot(cx, x, y, s2, sp), px: sprite('pot' + i, 'pot', [-22 * s2, -54 * s2, 22 * s2, 4], c => A.pot(c, 0, 0, s2, sp), { x, y }, [x, y + 1, 14 * s2, 4 * s2, 0.2]) }));
+  if (ISO && S.tier >= 2) {   // a white picket fence round the field: front, left and right, with a gate in front
+    const F = ISOL.field, cols = Math.max(...S.plots.map(p => Math.round((p.gx - F.x) / F.step))) + 1, hs = F.size / 2;
+    const xL = F.x - hs - 0.9, xR = F.x + (cols - 1) * F.step + hs + 0.9, yF = F.y - F.step - hs - 1.1, yB = F.y + hs - 1;
+    const run = (k, a, b, fixed, along) => { const n = Math.max(1, Math.round((b - a) / 4)); for (let i = 0; i < n; i++) { const u = a + (b - a) * (i + 0.5) / n;
+      if (along === 'x' && Math.abs(u - (F.x + (cols - 1) * F.step / 2)) < 2.2) continue;
+      const P = along === 'x' ? ISOP(u, fixed) : ISOP(fixed, u), sc = (b - a) / n / 4, id = 'fz' + k + i;
+      D.push({ z: P.y, d2: () => A.sprite(cx, along === 'x' ? 'picket_x' : 'picket_y', P.x, P.y, sc), px: V => V.obj(id, 'objs', 'pk' + along + sc.toFixed(2), BX(along === 'x' ? 'picket_x' : 'picket_y', [-30, -40, 30, 10], sc), c => A.sprite(c, along === 'x' ? 'picket_x' : 'picket_y', 0, 0, sc), { x: P.x, y: P.y, z: P.y }) }); } };
+    run('f', xL, xR, yF, 'x'); run('l', yF, yB, xL, 'y'); run('r', yF, yB, xR, 'y');
+  }
+  if (ISO) {
+    const p = camelPos(), key = camel.dir < 0 ? 'camel_dn' : 'camel_up', jl = camel.jump > 0 ? Math.sin(camel.jump * Math.PI) * 18 : 0;
+    D.push({ z: p.y, d2: () => A.sprite(cx, key, p.x, p.y - camel.bob - jl, 1), px: V => V.obj('camel', 'objs', key, BX(key, [-50, -110, 50, 20]), c => A.sprite(c, key, 0, 0, 1), { x: p.x, y: p.y - camel.bob - jl, z: p.y }) });
+    hens.forEach((h, i) => { const p2 = ISOP(h.gx, h.gy), k2 = h.peck > 0.2 && h.peck < 0.8 ? 'chicken_peck' : 'chicken';
+      D.push({ z: p2.y, d2: () => { cx.save(); cx.translate(p2.x, p2.y); if (h.flip) cx.scale(-1, 1); A.sprite(cx, k2, 0, 0, 0.9); cx.restore(); },
+        px: V => V.obj('hen' + i, 'objs', k2, BX(k2, [-20, -40, 20, 8], 0.9), c => A.sprite(c, k2, 0, 0, 0.9), { x: p2.x, y: p2.y, sx: h.flip ? -1 : 1, z: p2.y }) }); });
+  }
   // the storehouse (المخزن) and the coop
   { const w = wobW('barn', now), sq = fx.squash.barn, lq = S.tier >= 3 && !RM ? Math.floor(t * 6) % 12 : 0;
     D.push({ z: BARN.y, d2: () => wob('barn', BARN.x, BARN.y, now, () => A.barn(cx, BARN.x, BARN.y, BARN.s, sq, S.tier, t)),
@@ -348,6 +374,8 @@ function sceneItems(now, t) {
       px: V => { V.shadow('mill', MILL.x, MILL.y + 4, 42 * MILL.s, 10 * MILL.s, 0.22);
         V.obj('mill', 'objs', 'mill', BX('windmill', [-34, -150, 34, 8]), c => A.windmill(c, 0, 0, MILL.s, 0, true, 'body'), { x: MILL.x, y: MILL.y, sx: 1 + w, sy: 1 - w });
         V.obj('sails', 'objs', 'sails', BX('windmill_sails', [-70, -70, 70, 70], MILL.s), c => A.windmill(c, 0, 0, MILL.s, 0, true, 'sails'), { x: MILL.x + A.PIV.mill[0] * MILL.s, y: MILL.y + A.PIV.mill[1] * MILL.s * (1 - w), rot: RM ? 0.3 : t * 0.9, z: MILL.y + 0.5 }); } }); }
+  if (S.tier >= 4 && ISO) { const q = RM ? 0 : Math.floor(t * 6) % 12, pv = IA.pivot.market, x1 = STALL.x + pv[0], y1 = STALL.y + pv[1] + 4, x0 = x1 - 11.2 * EX.x, y0 = y1 - 11.2 * EX.y;
+    D.push({ z: STALL.y + 1, d2: () => A.bunting(cx, x0, y0, x1, y1, t), px: V => V.obj('bunting', 'objs', 'bunt:' + q, [x0 - x1 - 8, Math.min(y0, y1) - y1 - 12, 8, Math.max(y0, y1) - y1 + 40], c => A.bunting(c, x0 - x1, y0 - y1, 0, 0, q / 6), { x: x1, y: y1, z: STALL.y + 1 }) }); }
   if (S.tier >= 4 && !ISO) { const q = RM ? 0 : Math.floor(t * 6) % 12;
     D.push({ z: STALL.y - 120, d2: () => A.bunting(cx, STALL.x - 100, STALL.y - 104, STALL.x + 100, STALL.y - 104, t),
       px: V => V.obj('bunting', 'objs', 'bunt:' + q, [-106, -112, 106, -60], c => A.bunting(c, -100, -104, 100, -104, q / 6), { x: STALL.x, y: STALL.y, z: STALL.y - 120 }) }); }
@@ -394,6 +422,7 @@ function draw2d(now, t) {
   if (glow) A.glowTarget(cx, glow.x, glow.y, glow.r, t);
   sceneItems(now, t).sort((a, b) => a.z - b.z).forEach(o => o.d2());
   for (const f of fx.flights) if (f.on && f.x != null) { cx.save(); cx.translate(f.x, f.y); cx.scale(1 / f.sq, f.sq); A.icon(cx, f.kind, 0, 0, 1.4); cx.restore(); }
+  if (ISO) skyLife(t, (k, x, y, s, a) => { cx.save(); cx.globalAlpha = a; if (k === 'cloud') A.cloud(cx, x, y, s, 0.9); else drawBird(cx, x, y, s); cx.restore(); });
   for (const p of fx.puffs) A.puff(cx, p.x, p.y, p.k);
   for (const p of fx.parts) A.particle(cx, p, p.k);
   for (const p of fx.pops) A.popup(cx, p.x, p.y, p.txt, p.k, p.kind);
@@ -410,7 +439,7 @@ const PATHS = fb => [
 // island, cliff, shore and cobblestone paths (fields, canals, buildings and everything else still draw on top)
 const GROUND_RECT = [30, 190, 1140, 640];
 function groundOn(c) {
-  if (ISO) { A.drawGround(c, [0, 0, ISOL.world[0], ISOL.world[1]]); return; }   // the painted land already has its paths, fences and trees
+  if (ISO) { A.drawTiles(c, IA.ground); return; }   // the painted land already has its paths, fences and trees
   if (A.hasImg('island')) A.drawGround(c, GROUND_RECT); else A.island(c, ISL.cx, ISL.cy, ISL.rx, ISL.ry);
   const fb = fieldBox();   // the paths follow the field as it grows, so they stay procedural over the painted ground
   for (const p of PATHS(fb)) A.cobble(c, p, 30);
@@ -471,7 +500,7 @@ function drawPixi(now, t) {
     const sh = V.shadow.bind(V); V.shadow = (slot, ...a) => (slot === 'saq' || /^[fpqo]\d/.test(slot)) ? sh(slot, ...a) : null; V._iso = true; }
   if (ISO) {
     V.rect('sky', 'bg', 0, 0, cssW, cssH, 0x4E8B36, 1);
-    const im = A.img('island'); if (im) V.image('ground', 'ground', im.img || im, 0, 0, ISOL.world[0], ISOL.world[1]);
+    for (const [k, tx, ty, tw, th] of IA.ground) { const im = A.img(k); if (im) V.image('g:' + k, 'ground', im.img || im, tx, ty, tw, th); }
     if (!RM) for (let i = 0; i < 2; i++) V.inst('cshadow' + i, 'ground', 'cshadow', [-150, -40, 150, 40], c => { c.fillStyle = '#123'; c.beginPath(); c.ellipse(0, 0, 150, 40, 0, 0, 7); c.fill(); }, { x: ((t * 14 + i * 1300) % 2800) - 200, y: 620 + i * 380, sx: 1.5, sy: 1.5, alpha: 0.07 });
   } else {
   // sky (re-drawn every 2 s; time of day moves slowly) + far islands + clouds, in screen space
@@ -495,6 +524,8 @@ function drawPixi(now, t) {
   fx.flights.forEach((f, i) => { if (!f.on || f.x == null) return; const id = f.id || (f.id = 'f' + (++flightSeq));
     V.shadow(id, f.gx, f.gy + 6, 10 * (1 - f.lift / 300), 4, 0.12);
     V.inst(id, 'fx', 'icon:' + f.kind, [-20, -20, 20, 20], c => A.icon(c, f.kind, 0, 0, 1.4), { x: f.x, y: f.y, sx: 1 / f.sq, sy: f.sq }); });
+  if (ISO) { let n = 0; skyLife(t, (k, x, y, s, a) => { n++; if (k === 'cloud') V.inst('scl' + n, 'fx', 'cloud:1.6', [-120, -60, 120, 60], c => A.cloud(c, 0, 0, 1.6, 0.9), { x, y, sx: s / 1.6, sy: s / 1.6, alpha: a });
+    else V.inst('bird' + n, 'fx', 'bird:' + (s > 0 ? 1 : 0), [-12, -8, 12, 8], c => drawBird(c, 0, 0, s > 0 ? 1 : -1), { x, y, alpha: a }); }); }
   fx.puffs.forEach(p => { const id = p.id || (p.id = 'p' + (++flightSeq)); V.inst(id, 'fx', 'puff', [-26, -18, 26, 12], c => A.puff(c, 0, 0, 0.35), { x: p.x, y: p.y, sx: 0.6 + p.k * 1.1, sy: 0.6 + p.k * 0.9, alpha: 1 - p.k }); });
   fx.parts.forEach(p => { const id = p.id || (p.id = 'q' + (++flightSeq)); V.inst(id, 'fx', `pt:${p.kind}:${p.c || ''}`, PART_BOX, c => A.particle(c, { kind: p.kind, c: p.c, x: 0, y: 0, rot: 0 }, 0.3), { x: p.x, y: p.y, rot: p.rot, alpha: 1 - Math.max(0, p.k - 0.6) / 0.4 }); });
   fx.pops.forEach(p => { const id = p.id || (p.id = 'o' + (++flightSeq)); V.obj(id, 'fx', `pop:${p.txt}:${p.kind}`, [-90, -24, 90, 20], c => A.popup(c, 0, 0, p.txt, 0, p.kind), { x: p.x, y: p.y - 30 * p.k, alpha: 1 - Math.max(0, p.k - 0.6) / 0.4 }); });
@@ -502,6 +533,13 @@ function drawPixi(now, t) {
   V.end();
 }
 let flightSeq = 0;
+// iso sky life: three slow clouds high over the land and, now and then, a small flock of birds
+function skyLife(t, put) {
+  if (RM) return;
+  for (let i = 0; i < 3; i++) put('cloud', ((t * (9 + i * 3) + i * 900) % 2900) - 250, 380 + i * 330, 1.6 + (i % 2) * 0.5, 0.55);
+  const cyc = t % 38; if (cyc < 16) { const u = cyc / 16; for (let k = 0; k < 5; k++) put('bird', -150 + u * 2700 + Math.abs(k - 2) * -26, 520 + Math.floor(t / 38) % 3 * 160 + (k - 2) * 14 + Math.sin(t * 3 + k) * 4, Math.sin(t * 14 + k) > 0 ? 1 : -1, 0.85); }
+}
+function drawBird(c, x, y, f) { c.save(); c.translate(x, y); c.strokeStyle = '#2A1708'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-9, f > 0 ? -4 : 3); c.quadraticCurveTo(-4, f > 0 ? -7 : 1, 0, 0); c.quadraticCurveTo(4, f > 0 ? -7 : 1, 9, f > 0 ? -4 : 3); c.stroke(); c.restore(); }
 const BARN_IN = { x: BARN.x, y: BARN.y - 40 };
 function chickTick(t, dt) {
   if (chick.jump > 0) { chick.jump += dt * 2.6; if (chick.jump >= 1) chick.jump = 0; }
@@ -512,6 +550,8 @@ function chickTick(t, dt) {
   if (t > chick.peckAt) { chick.peck = 0.001; chick.peckAt = t + 2.5 + Math.random() * 4; return; }
   chick.x += chick.vx * dt; if (chick.x > COOP.x + 50 || chick.x < COOP.x - 55) { chick.vx *= -1; chick.flip = chick.vx < 0; }
 }
+const camelPos = () => { const p = ISOP(-10, -76 + camel.g * 50); return p; };
+function camelTap() { if (!RM) camel.jump = 0.001; sfx('tap.pop'); buzz(8); const p = camelPos(); burst('dust', p.x, p.y, 5, { v: 50, up: 30, life: 700 }); }
 function saqTick(t, dt, now) {
   const L = saqLife;
   L.blink = Math.max(0, L.blink - dt);
@@ -595,6 +635,8 @@ function tap(w) {
   const pr = saqPos(performance.now());
   if (near(w, pr, 40, 90)) return greet();
   if (Math.abs(w.x - chick.x) < 22 && w.y < chick.y + 10 && w.y > chick.y - 40) { chickTap(); if (S.coop.egg || (!S.coop.fedAt && S.inv.wheat > 0)) coopTap(); return; }
+  if (ISO) { const cp = camelPos(); if (Math.abs(w.x - cp.x) < 40 && w.y < cp.y + 10 && w.y > cp.y - 95) return camelTap();
+    for (const h of hens) { const hp = ISOP(h.gx, h.gy); if (Math.abs(w.x - hp.x) < 20 && w.y < hp.y + 8 && w.y > hp.y - 38) { h.peck = 0.001; sfx('chicken.cluck'); buzz(8); burst('feather', hp.x, hp.y - 14, 3, { v: 60, up: 40, life: 900 }); return; } } }
   const p = plotAt(w);
   if (p) {
     if (p.state === 'empty') return plant(p);

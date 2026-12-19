@@ -25,8 +25,29 @@ for name, m in meta.items():
     if 'pivot' in m: art['pivot'][key] = [round((m['pivot'][0] - m['o'][0]) / PXW, 1), round((m['pivot'][1] - m['o'][1]) / PXW, 1)]
 # the painted land
 g = Image.open(sys.argv[3] if len(sys.argv) > 3 else '/home/claude/gd/iso/ground.png').convert('RGB')
-g.save(os.path.join(OUT, 'ground.webp'), 'WEBP', quality=80, method=6)
-man['sprites']['island'] = {'src': 'art/iso/ground.webp', 'size': L['world']}
+# clean-up: tiny black specks on the light cobblestones (renderer artefacts where path strips meet) are filled from their surroundings
+import numpy as np, cv2
+a = np.asarray(g).copy(); lum = a.astype(np.int32).sum(2)
+local = cv2.blur(lum.astype(np.float32), (25, 25))
+raw = ((lum < 110) & (local > 470)).astype(np.uint8)
+n, lab, st, _ = cv2.connectedComponentsWithStats(raw, 8)
+mask = np.zeros_like(raw)
+for k in range(1, n):
+    if 3 <= st[k, cv2.CC_STAT_AREA] <= 400: mask[lab == k] = 255
+mask = cv2.dilate(mask, np.ones((5, 5), np.uint8))
+print('specks filled:', int((mask > 0).sum()))
+a = cv2.inpaint(a, mask, 6, cv2.INPAINT_TELEA); g = Image.fromarray(a)
+# split into 2×2 tiles (each ≤ 1600 px, safe on old phones' texture limits); 2 px overlap hides seams
+gk = g.width / L['world'][0]; art['ground'] = []
+for f in os.listdir(OUT):
+    if f.startswith('ground'): os.remove(os.path.join(OUT, f))
+for j in range(2):
+    for i in range(2):
+        x0, y0 = g.width * i // 2, g.height * j // 2; x1, y1 = g.width * (i + 1) // 2, g.height * (j + 1) // 2
+        a0, b0, a1, b1 = max(0, x0 - 2), max(0, y0 - 2), min(g.width, x1 + 2), min(g.height, y1 + 2)
+        key = 'gtile%d' % (j * 2 + i); g.crop((a0, b0, a1, b1)).save(os.path.join(OUT, key + '.webp'), 'WEBP', quality=80, method=6)
+        man['sprites'][key] = {'src': 'art/iso/%s.webp' % key, 'size': [round((a1 - a0) / gk, 2), round((b1 - b0) / gk, 2)]}
+        art['ground'].append([key, round(a0 / gk, 2), round(b0 / gk, 2), round((a1 - a0) / gk, 2), round((b1 - b0) / gk, 2)])
 # Saqqour's perches: roof ridges / the cap of the windmill / a fence post, in world units (same order as the classic PERCH)
 def at(k, piv=None, up=0):
     x, y = S(*L[k]) if isinstance(k, str) else S(*k)

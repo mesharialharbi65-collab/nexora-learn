@@ -286,11 +286,76 @@
     0.5007
    ]
   },
-  "island": {
-   "src": "art/iso/ground.webp",
+  "camel_dn": {
+   "src": "art/iso/camel_dn.webp",
    "size": [
-    2400,
-    1700
+    84.5,
+    99.5
+   ],
+   "anchor": [
+    0.4012,
+    0.5871
+   ]
+  },
+  "camel_up": {
+   "src": "art/iso/camel_up.webp",
+   "size": [
+    87.5,
+    103.0
+   ],
+   "anchor": [
+    0.3474,
+    0.6494
+   ]
+  },
+  "picket_x": {
+   "src": "art/iso/picket_x.webp",
+   "size": [
+    45.5,
+    43.0
+   ],
+   "anchor": [
+    0.4283,
+    0.5843
+   ]
+  },
+  "picket_y": {
+   "src": "art/iso/picket_y.webp",
+   "size": [
+    45.5,
+    43.0
+   ],
+   "anchor": [
+    0.4283,
+    0.5843
+   ]
+  },
+  "gtile0": {
+   "src": "art/iso/gtile0.webp",
+   "size": [
+    1201.6,
+    851.2
+   ]
+  },
+  "gtile1": {
+   "src": "art/iso/gtile1.webp",
+   "size": [
+    1201.6,
+    851.2
+   ]
+  },
+  "gtile2": {
+   "src": "art/iso/gtile2.webp",
+   "size": [
+    1201.6,
+    852.0
+   ]
+  },
+  "gtile3": {
+   "src": "art/iso/gtile3.webp",
+   "size": [
+    1201.6,
+    852.0
    ]
   }
  }

@@ -887,7 +887,7 @@ func m_bench2(o: Node3D) -> void:
 	box(o, Vector3(3.2, 0.9, 0.2), M(Color("#F4EFE6"), "wood", 0.6), Vector3(0, 1.6, -0.45), Vector3.ZERO, 0.06)
 	for px in [-1.3, 1.3]: box(o, Vector3(0.2, 1.0, 0.8), M(Color("#E6DED0")), Vector3(px, 0.5, 0), Vector3.ZERO, 0.05)
 
-var EXTRA := ["tree_a", "tree_b", "pine", "picket", "hedge", "bed9", "wheat_0", "wheat_1", "wheat_2", "flowerbed", "hay", "barrel", "bench2"]
+var EXTRA := ["picket_y", "camel", "tree_a", "tree_b", "pine", "picket", "hedge", "bed9", "wheat_0", "wheat_1", "wheat_2", "flowerbed", "hay", "barrel", "bench2"]
 func export_glbs() -> void:
 	var piv := {}
 	var names: Array = BUILDS.keys() + EXTRA
@@ -905,3 +905,25 @@ func export_glbs() -> void:
 		doc.write_to_filesystem(gs, "/home/claude/gd/iso/glb/" + n + ".glb")
 	var f := FileAccess.open("/home/claude/gd/iso/glb/pivots.json", FileAccess.WRITE); f.store_string(JSON.stringify(piv)); f.close()
 	print("exported ", names.size())
+
+func m_picket_y(o: Node3D) -> void: picket(o, Vector3(0, 0, -2), Vector3(0, 0, 2))
+func m_camel(o: Node3D) -> void:
+	var fur := M(Color("#C99A5B"), "fine", 1.2); var fur2 := M(Color("#B5854A"), "fine", 1.2)
+	sph(o, 1.6, fur, Vector3(0, 3.4, 0), Vector3(1.55, 0.85, 0.8))
+	sph(o, 0.95, fur2, Vector3(-0.2, 4.4, 0), Vector3(1.0, 0.9, 0.8))
+	for p in [Vector3(1.6, 0, 0.5), Vector3(1.6, 0, -0.5), Vector3(-1.6, 0, 0.5), Vector3(-1.6, 0, -0.5)]:
+		cyl(o, 0.18, 0.24, 2.8, fur2, p + Vector3(0, 1.4, 0), Vector3.ZERO, 12)
+		sph(o, 0.26, M(Color("#7A5A3A")), p + Vector3(0, 0.1, 0), Vector3(1.2, 0.5, 1.2), 10)
+	var nk := node(o, Vector3(2.1, 3.6, 0), Vector3(0, 0, -35))
+	cyl(nk, 0.32, 0.45, 2.4, fur, Vector3(0, 1.1, 0), Vector3.ZERO, 14)
+	var hd := node(o, Vector3(3.05, 5.15, 0))
+	sph(hd, 0.5, fur, Vector3.ZERO, Vector3(1.5, 0.8, 0.8))
+	for sz in [-1, 1]:
+		sph(hd, 0.09, M(DARK, "", 1, 0.3), Vector3(0.25, 0.18, sz * 0.32), Vector3.ONE, 8)
+		sph(hd, 0.14, fur2, Vector3(-0.35, 0.42, sz * 0.25), Vector3(0.6, 1.2, 0.6), 8)
+	# a bright Sadu saddle blanket with tassels
+	box(o, Vector3(1.9, 0.35, 1.9), M(Color("#C8302E"), "fine", 1.0), Vector3(-0.2, 4.9, 0), Vector3.ZERO, 0.15)
+	for k in 4: box(o, Vector3(0.25, 0.37, 1.95), M([Color("#F2BE3C"), Color("#1F2A44"), Color("#FFFFFF"), Color("#2E9C9A")][k]), Vector3(-0.85 + k * 0.42, 4.92, 0), Vector3.ZERO, 0.08)
+	for sz in [-1, 1]:
+		box(o, Vector3(1.6, 1.3, 0.12), M(Color("#C8302E"), "fine", 1.0), Vector3(-0.2, 4.3, sz * 0.95), Vector3.ZERO, 0.05)
+		for k in 4: sph(o, 0.12, M(Color("#F2BE3C")), Vector3(-0.8 + k * 0.4, 3.6, sz * 0.98), Vector3(1, 1.5, 1), 8)

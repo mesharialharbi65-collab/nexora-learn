@@ -28,7 +28,7 @@ export const FLAGS = { shadows: true };
 // ---- art drop-in: art/manifest.json (optional). Single files and/or TexturePacker-style atlases (JSON "hash" or "array").
 //   { "sprites": { "plot": "art/plot.webp", "market": { "src": "art/market.webp", "size": [170,130] } },
 //     "atlases": [ "art/village.json" ] }                  ← frame names in the atlas = slot keys (e.g. "barn", "saqqor_idle")
-export const ISO = new URLSearchParams(location.search).get('iso') === '1';   // Hay Day-style wide land (preview)
+export const ISO = new URLSearchParams(location.search).get('classic') !== '1';   // Hay Day-style wide land (default); ?classic=1 = the island
 export const MANIFEST = ISO ? 'art/iso/manifest.json' : 'art/manifest.json';
 export const ANCHOR = {};   // slot → [ax, ay] fractions of the sprite (default bottom-centre; centre for spriteC parts)
 // where moving parts attach, in world units at scale 1 (iso sets these from its renders)
@@ -55,6 +55,7 @@ export async function loadAssets() {
 }
 export const hasImg = k => !!IMG[k];
 export function drawGround(x, [gx, gy, gw, gh]) { const im = IMG.island; if (im) drawIm(x, im, gx, gy, gw, gh); }
+export function drawTiles(x, tiles) { for (const [k, tx, ty, tw, th] of tiles) { const im = IMG[k]; if (im) drawIm(x, im, tx, ty, tw, th); } }
 export const img = k => IMG[k];
 function drawIm(x, im, dx, dy, dw, dh) { if (im.img) x.drawImage(im.img, im.sx, im.sy, im.sw, im.sh, dx, dy, dw, dh); else x.drawImage(im, dx, dy, dw, dh); }
 // draws a final sprite if one was supplied for this slot; returns false so the procedural drawing runs otherwise

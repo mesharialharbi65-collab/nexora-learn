@@ -39,18 +39,28 @@ def obj_from_bm(name, bm, m):
 bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=4, y_segments=4, size=480)
 g = obj_from_bm('ground', bm, paint.node_mat('ground', None, ground=True))
 
-def chaikin(pts, it=3):
+def tight(pts, r=2.0):
+    # add points r metres either side of every corner so the smoothing only rounds the corner itself
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        a, b, c = Vector(pts[i - 1]), Vector(pts[i]), Vector(pts[i + 1])
+        out += [tuple(b + (a - b).normalized() * min(r, (a - b).length / 3)), tuple(b), tuple(b + (c - b).normalized() * min(r, (c - b).length / 3))]
+    out.append(pts[-1]); return [(p[0], p[1]) for p in out]
+def chaikin(pts, it=3, sharp=False):
+    if sharp: pts = tight(pts)
     for _ in range(it):
         out = [pts[0]]
         for a, b in zip(pts, pts[1:]): out += [(a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75)]
         out.append(pts[-1]); pts = out
     return pts
-def ribbon(name, pts, width, z, m, smooth=True, wfn=None):
-    pts = chaikin(pts) if smooth else pts
+def ribbon(name, pts, width, z, m, smooth=True, wfn=None, sharp=False):
+    pts = chaikin(pts, sharp=sharp) if smooth else pts
     bm = bmesh.new(); prev = None
     for i, p in enumerate(pts):
-        a = Vector(pts[max(0, i - 1)]); b = Vector(pts[min(len(pts) - 1, i + 1)]); d = (b - a).normalized(); nrm = Vector((-d.y, d.x))
-        ww = (wfn(i / max(1, len(pts) - 1)) if wfn else 1) * width / 2
+        P = Vector(p); A = Vector(pts[max(0, i - 1)]); B = Vector(pts[min(len(pts) - 1, i + 1)])
+        d1 = (P - A).normalized() if (P - A).length > 1e-6 else (B - P).normalized(); d2 = (B - P).normalized() if (B - P).length > 1e-6 else d1
+        n1 = Vector((-d1.y, d1.x)); n2 = Vector((-d2.y, d2.x)); mt = (n1 + n2); mt = mt.normalized() if mt.length > 1e-6 else n1
+        ww = (wfn(i / max(1, len(pts) - 1)) if wfn else 1) * width / 2 / max(0.35, mt.dot(n1)); nrm = mt      # mitred join: never folds
         v1 = bm.verts.new((p[0] + nrm.x * ww, p[1] + nrm.y * ww, z)); v2 = bm.verts.new((p[0] - nrm.x * ww, p[1] - nrm.y * ww, z))
         if prev: bm.faces.new((prev[0], prev[1], v2, v1))
         prev = (v1, v2)
@@ -83,7 +93,7 @@ def cobble_mat():
 dirt = cobble_mat()
 all_paths = L['paths'] + [L['ring']]
 for i, p in enumerate(all_paths):
-    o, pts = ribbon('path%d' % i, p, 3.4, 0.03 + i * 0.012, dirt)
+    o, pts = ribbon('path%d' % i, p, 3.4, 0.03 + i * 0.05, dirt, sharp=True)
 
 # ---------------------------------------------------------------- props from the Godot models (collection instances)
 def prop(n, face=0):
