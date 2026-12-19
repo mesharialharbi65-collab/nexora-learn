@@ -2,9 +2,9 @@
 // 1) a recorded clip in audio/en/<id>.mp3 if the manifest lists it (studio-quality, same voice everywhere)
 // 2) otherwise the clearest American voice the device has (Edge "Aria/Jenny Natural", Chrome "Google US English", iPhone "Samantha")
 // Every call says exactly the text it is given — an option says itself, never the answer.
-import * as A from './nx-audio.js?v=25';
+import * as A from './nx-audio.js?v=26';
 import { clipId } from './sg1.js?v=21';
-import { clipUrl } from './voice.js?v=25';
+import { clipUrl } from './voice.js?v=26';
 
 let manifest = new Set(), base = '../audio/en';
 const buffers = new Map();
@@ -67,6 +67,8 @@ export async function say(text, o = {}){
       s.connect(A.voiceOut()); s.start(); live = s; s.onended = end; return;
     }catch(e){}
   }
+  // only the recorded American teacher: no computer voice (a line without a recording stays silent)
+  if (!window.dmAllowDeviceVoice){ setTimeout(end, 250); return; }
   if (!('speechSynthesis' in window)){ end(); return; }
   if (!voice) pick();
   const u = new SpeechSynthesisUtterance(text.replace(/’/g, "'"));

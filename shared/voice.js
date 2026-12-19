@@ -1,7 +1,7 @@
 // درس ومرح — reads a question and then its options out loud.
 // Each piece uses a recorded human clip when there is one (audio/v/, audio/en/, audio/), otherwise the device voice.
 // A spoken line is a list of segments:  {t:'text'} recorded text · {k:'key'} short phrase · {n:12.5} number · {p:300} pause (ms)
-import * as A from './nx-audio.js?v=25';
+import * as A from './nx-audio.js?v=26';
 import { clipId as enClipId } from './sg1.js?v=21';
 import { speakAr, arVoice } from './speech.js?v=21';
 
@@ -110,6 +110,9 @@ function resolve(s){
   }
   return [];
 }
+// true when every piece of this segment plays a recorded human clip (no device voice)
+export async function whenReady(){ await (ready || init()); }
+export function recorded(seg){ const r = [seg.mark !== undefined || seg.p ? seg : resolve(seg)].flat(Infinity); return r.every(x => x.url || x.p || x.mark !== undefined); }
 // a number clip name → digits for the device voice
 function cWord(c){
   const m = c.match(/^(n|t|wt|h|hw|k|kw)(\d+)$/); if (!m) return c;
@@ -134,7 +137,7 @@ function ttsVoice(lang){
 }
 function speakTTS(text, lang, my){
   return new Promise(res => {
-    if (!('speechSynthesis' in window) || my !== token) return res();
+    if (!window.dmAllowDeviceVoice || !('speechSynthesis' in window) || my !== token) return res();   // recorded teachers only: no computer voice
     const u = new SpeechSynthesisUtterance(text); const v = ttsVoice(lang);
     u.lang = lang === 'en' ? 'en-US' : 'ar-SA'; if (v) u.voice = v; u.rate = lang === 'en' ? .9 : .95;
     let done = false; const fin = () => { if (!done){ done = true; res(); } };

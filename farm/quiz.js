@@ -1,8 +1,8 @@
 // الديرة — مجلس التعلّم: جولة ٥ أسئلة من منهج الطفل داخل الديرة نفسها.
 // النتيجة تنرسل مثل أي لعبة (submit_game_v2) وتطلع نجوم، والنجوم تتحول لخشب وحجر وعملات في لوحة التعلّم.
 import { questions, getSel, setSel, gradeName, gradeSubjects, STAGES, SUBJECTS } from '/play/shared/curriculum.js?v=21';
-import * as V from '/play/shared/voice.js?v=25';
-import * as A from '/play/shared/nx-audio.js?v=25';
+import * as V from '/play/shared/voice.js?v=26';
+import * as A from '/play/shared/nx-audio.js?v=26';
 
 const N = 5, GAME = 'farm';
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);

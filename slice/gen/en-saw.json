@@ -1,21 +1,102 @@
 {
-  "id": "en.saw.plural",
-  "subject": "english",
-  "skill": "منشرة صقّور — اكتشف الكلمة الغلط (إنجليزي)",
-  "render": { "kind": "words" },
-  "pools": {
-    "s": ["cat", "dog", "pen", "egg", "book", "bag", "cup", "hat", "apple", "chair"],
-    "es": ["box", "bus", "fox", "dish", "watch", "glass", "brush", "dress"]
+ "id": "en.saw.plural",
+ "subject": "english",
+ "skill": "منشرة صقّور — اكتشف الكلمة الغلط (إنجليزي)",
+ "render": {
+  "kind": "words"
+ },
+ "pools": {
+  "s": [
+   "cat",
+   "dog",
+   "pen",
+   "egg",
+   "book",
+   "bag",
+   "cup",
+   "hat",
+   "apple",
+   "chair"
+  ],
+  "es": [
+   "box",
+   "bus",
+   "fox",
+   "dish",
+   "watch",
+   "glass",
+   "brush",
+   "dress"
+  ]
+ },
+ "params": {
+  "rule": {
+   "pick": [
+    "s",
+    "es"
+   ]
   },
-  "params": {
-    "rule": { "pick": ["s", "es"] }, "w": { "fromPool": "rule" },
-    "n": { "pick": ["two", "three", "four", "five"] },
-    "frame": { "pick": [0, 1, 2] },
-    "other": { "switch": "rule", "cases": { "s": "es", "es": "s" } }
+  "w": {
+   "fromPool": "rule"
   },
-  "byGrade": { "k1": { "rule": { "pick": ["s"] } }, "p1": { "rule": { "pick": ["s"] } } },
-  "modes": {
-    "error_spot": { "w": 1, "prompt": "صقّور كتب جملة على اللوح. لو فيه كلمة غلط انشرها، ولو الجملة صح اضغط «كلها صح»", "say": [{ "t": "صقّور كتب جملة. فيه كلمة غلط؟" }], "answer": "{w}{rule}", "distractors": ["{w}{other}"] }
+  "n": {
+   "pick": [
+    "two",
+    "three",
+    "four",
+    "five"
+   ]
   },
-  "hint": "شوف آخر الكلمة: s أو x أو sh أو ch ناخذ es، وغيرها ناخذ s بس."
+  "frame": {
+   "pick": [
+    0,
+    1,
+    2
+   ]
+  },
+  "other": {
+   "switch": "rule",
+   "cases": {
+    "s": "es",
+    "es": "s"
+   }
+  }
+ },
+ "byGrade": {
+  "k1": {
+   "rule": {
+    "pick": [
+     "s"
+    ]
+   }
+  },
+  "p1": {
+   "rule": {
+    "pick": [
+     "s"
+    ]
+   }
+  }
+ },
+ "modes": {
+  "error_spot": {
+   "w": 1,
+   "prompt": "صقّور كتب جملة على اللوح. لو فيه كلمة غلط انشرها، ولو الجملة صح اضغط «كلها صح»",
+   "say": [
+    {
+     "t": "صقّور كتب جملة. فيه كلمة غلط؟"
+    }
+   ],
+   "answer": "{w}{rule}",
+   "distractors": [
+    "{w}{other}"
+   ],
+   "voice": [
+    {
+     "t": "{w}"
+    }
+   ]
+  }
+ },
+ "hint": "شوف آخر الكلمة: s أو x أو sh أو ch ناخذ es، وغيرها ناخذ s بس."
 }

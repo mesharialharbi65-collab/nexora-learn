@@ -156,7 +156,9 @@ export class QuestionEngine {
       options = shuffle([right, ...shuffle(ds).slice(0, 3)]);
       answer = options.indexOf(right);
     }
-    const sayT = Array.isArray(M.say) ? M.say.map(s => s.t ? { t: fill(s.t, p) } : s) : [{ t: fill(M.say || M.prompt, p) }];
+    // spoken with recorded human clips: fixed phrases ({k}), numbers ({n}: a param or expression) and recorded words ({t})
+    const sayT = M.voice ? M.voice.map(s => s.n !== undefined ? { n: Number(value(s.n, p)) } : s.t ? { t: fill(s.t, p) } : s).filter(s => s.n === undefined || Number.isFinite(s.n))
+      : Array.isArray(M.say) ? M.say.map(s => s.t ? { t: fill(s.t, p) } : s) : [{ t: fill(M.say || M.prompt, p) }];
     const sig = this.sig(gen.id, mode, p0);
     this.st.hist.push(sig); if (this.st.hist.length > WINDOW) this.st.hist.shift();
     this.st.lastModes.push(mode); if (this.st.lastModes.length > 4) this.st.lastModes.shift();

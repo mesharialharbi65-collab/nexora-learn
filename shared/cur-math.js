@@ -1,6 +1,6 @@
 // درس ومرح — الرياضيات: مولّدات أسئلة لكل صف (ابتدائي ١-٦، متوسط ١-٣)
 // كل مولّد يرجع: {text, ans, speech, clips?, neg?}  — الجواب محسوب بالكود فيكون صحيح دائمًا
-import { numClips, questionClips } from './nx-audio.js?v=17';
+import { numClips, questionClips } from './nx-audio.js?v=26';
 
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[R(0, a.length - 1)];

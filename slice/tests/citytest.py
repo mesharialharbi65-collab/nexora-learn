@@ -46,7 +46,7 @@ async def main():
         await pg.locator('#city [data-b="water_tower"]').click(); await pg.wait_for_timeout(400)
         href = await E("()=>document.querySelector('#city a.isl.math').getAttribute('href')")
         await pg.locator('#city a.isl.math').click(); await pg.wait_for_load_state('domcontentloaded'); await pg.wait_for_timeout(1200)
-        if not await E("()=>!!window.dmWallet"): await pg.add_script_tag(url=BASE + '/play/shared/wallet.js?v=1'); await pg.wait_for_timeout(300)
+        if not await E("()=>!!window.dmWallet"): await pg.add_script_tag(url=BASE + '/play/shared/wallet.js?v=2'); await pg.wait_for_timeout(300)
         ret = await E("()=>window.dmWallet.getReturn()")
         check('return trip saved on the island', bool(ret) and ret['target'] == 's2:water_tower', ret)
         check('island page is the math region', '#region-math' in pg.url, pg.url)

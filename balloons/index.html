@@ -52,8 +52,8 @@
   .big{font-size:22px;font-weight:800}
 </style>
 <script src="/play/shared/clarity.js" async></script>
-<script type="module" src="/play/shared/dm.js?v=28"></script>
-<script src="/play/shared/backnav.js?v=2" defer></script>
+<script type="module" src="/play/shared/dm.js?v=29"></script>
+<script src="/play/shared/backnav.js?v=3" defer></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -101,10 +101,10 @@
 </div>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=25';
+import * as A from '../shared/nx-audio.js?v=26';
 import { playQuestion, fmt } from '../shared/curriculum.js?v=21';
 import { mountPicker } from '../shared/picker.js?v=25';
-import * as V from '../shared/voice.js?v=25';
+import * as V from '../shared/voice.js?v=26';
 const vq = q => q.vq;
 // text answers (any subject): split into lines that fit a width
 function fitLines(ctx, text, maxW, size, weight, maxLines = 3){

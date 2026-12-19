@@ -365,3 +365,55 @@ body.city #btnOrders, body.city #btnTod { display: flex !important; }
 .csheet a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .csheet a.isl.math { background: #9FD0FF; } .csheet a.isl.english { background: #FFB8CF; }
 body.city-open #callout { opacity: 0; pointer-events: none; }
+
+/* ---------- خطوط أكبر للأطفال (ديسمبر ٢٠٢٦) ---------- */
+#pText { font-size: clamp(20px, 2.3vw, 25px); line-height: 1.5; }
+#pOpts button { font-size: clamp(21px, 2.5vw, 27px); }
+#pHint p { font-size: 17px; }
+#prompt h2, #board h2 { font-size: 24px; }
+#callout p { font-size: clamp(16px, 1.7vw, 18px); line-height: 1.45; }
+.tool { font-size: 15px; }
+#decoTray button { font-size: 15px; }
+.title small { font-size: 14px; }
+.st { font-size: 17px; }
+#ordTab .goal { font-size: 15px; }
+#quest { font-size: 15px; }
+.ord .tag { font-size: 13px; }
+.need { font-size: 16px; }
+.btn { font-size: 17px; }
+#toast { font-size: 17px; }
+.btext { font-size: clamp(18px, 2vw, 21px); }
+.plank { font-size: clamp(19px, 2vw, 22px); }
+.scale text { font-size: 15px; }
+.scale text.big { font-size: 19px; }
+#menu .mi { font-size: 17px; }
+#menu .mi small, #menu .acct small, #menu .kt { font-size: 14px; }
+#menu .acct .btn, #menu .links { font-size: 15px; }
+.legend { font-size: 15px; }
+.sp { font-size: 13px; }
+.lpop b { font-size: 18px; }
+.lpop small, .lpop .ps, .soonb, .ih small { font-size: 14px; }
+#parent table { font-size: 16px; }
+#parent footer { font-size: 15px; }
+.csheet h2 { font-size: 24px; }
+.csheet .sub { font-size: 16px; }
+.csheet .note { font-size: 15px; }
+.csheet small { font-size: 15px; }
+.csheet .tag { font-size: 13px; }
+.csheet .cc { font-size: 15px; }
+.csheet .rc span { font-size: 19px; }
+.csheet .bh b, .csheet .who b { font-size: 18px; }
+@media (max-width: 767px) { .st { font-size: 15px; } .title small { font-size: 13px; } }
+.tool { width: 70px; height: 64px; }
+@media (max-width: 440px) {
+  #hud { gap: 5px; padding: 6px 8px; }
+  #hud .hb { min-width: 44px; min-height: 44px; padding: 2px 8px; }
+  #hud .hb.nav span { display: none; }
+  #hud .title { display: none; }
+  #stStreak { display: none; }
+  .stats { gap: 4px; }
+  .st { padding: 2px 6px; gap: 3px; min-height: 34px; }
+  .st .ic { width: 16px; height: 16px; }
+  .st.wl i { font-size: 15px; }
+  .tool { width: 64px; height: 60px; font-size: 14px; }
+}

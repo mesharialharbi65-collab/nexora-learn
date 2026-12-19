@@ -74,8 +74,8 @@
 .reading{outline:4px solid var(--blue)!important}
 </style>
 <script src="/play/shared/clarity.js" async></script>
-<script type="module" src="/play/shared/dm.js?v=28"></script>
-<script src="/play/shared/backnav.js?v=2" defer></script>
+<script type="module" src="/play/shared/dm.js?v=29"></script>
+<script src="/play/shared/backnav.js?v=3" defer></script>
 </head>
 <body>
 <header>
@@ -120,7 +120,7 @@
 </main>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=25';
+import * as A from '../shared/nx-audio.js?v=26';
 const $ = id => document.getElementById(id), ar = n => A.ar(n).replace('.', '٫');
 A.loadVoice('../audio');
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -257,7 +257,7 @@ import('../shared/picker.js?v=25').then(({ mountPicker }) => import('../shared/c
     const q = QS[i]; $('lqN').textContent = `سؤال ${ar(i + 1)} من ${ar(QS.length)}`; $('lqQ').textContent = q.q;
     $('lqR').className = 'result'; $('lqNext').style.display = 'none';
     $('lqO').innerHTML = q.o.map((o, k) => `<button data-k="${k}">${o}</button>`).join('');
-    import('../shared/voice.js?v=25').then(V => { window.__V = V; V.readQ(q, {onOption: i => $('lqO').querySelectorAll('button').forEach((b, j) => b.classList.toggle('reading', j === i))}); });
+    import('../shared/voice.js?v=26').then(V => { window.__V = V; V.readQ(q, {onOption: i => $('lqO').querySelectorAll('button').forEach((b, j) => b.classList.toggle('reading', j === i))}); });
     $('lqO').querySelectorAll('button').forEach(b => b.onclick = () => {
       if ($('lqNext').style.display !== 'none') return; window.__V && window.__V.stop(); $('lqO').querySelectorAll('.reading').forEach(x => x.classList.remove('reading'));
       const k = +b.dataset.k, ok = k === q.a; if (ok) right++;

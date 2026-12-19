@@ -1,206 +1,235 @@
 {
-  "id": "en.plural.s_es",
-  "subject": "english",
-  "skill": "Plural: -s / -es",
-  "grades": [
-    "k1",
-    "p1",
-    "p2",
-    "p3",
-    "p4",
-    "p5",
-    "p6",
-    "m1",
-    "m2",
-    "m3"
+ "id": "en.plural.s_es",
+ "subject": "english",
+ "skill": "Plural: -s / -es",
+ "grades": [
+  "k1",
+  "p1",
+  "p2",
+  "p3",
+  "p4",
+  "p5",
+  "p6",
+  "m1",
+  "m2",
+  "m3"
+ ],
+ "render": {
+  "kind": "crate",
+  "label": "{w}"
+ },
+ "pools": {
+  "s": [
+   "cat",
+   "dog",
+   "pen",
+   "egg",
+   "book",
+   "bag",
+   "cup",
+   "hat",
+   "apple",
+   "chair"
   ],
-  "render": {
-    "kind": "crate",
-    "label": "{w}"
-  },
-  "pools": {
-    "s": [
-      "cat",
-      "dog",
-      "pen",
-      "egg",
-      "book",
-      "bag",
-      "cup",
-      "hat",
-      "apple",
-      "chair"
-    ],
-    "es": [
-      "box",
-      "bus",
-      "fox",
-      "dish",
-      "watch",
-      "glass",
-      "brush",
-      "lunch",
-      "dress",
-      "class"
-    ]
-  },
-  "params": {
-    "rule": {
-      "pick": [
-        "s",
-        "es"
-      ]
-    },
-    "w": {
-      "fromPool": "rule"
-    },
-    "n": {
-      "pick": [
-        2,
-        3,
-        4,
-        5
-      ]
-    },
-    "other": {
-      "switch": "rule",
-      "cases": {
-        "s": "es",
-        "es": "s"
-      }
-    }
-  },
-  "byGrade": {
-    "k1": {
-      "rule": {
-        "pick": [
-          "s"
-        ]
-      },
-      "modes": [
-        "forward"
-      ]
-    },
-    "p1": {
-      "rule": {
-        "pick": [
-          "s"
-        ]
-      },
-      "modes": [
-        "forward",
-        "inverse"
-      ]
-    },
-    "p2": {
-      "modes": [
-        "forward",
-        "inverse"
-      ]
-    },
-    "p3": {
-      "modes": [
-        "forward",
-        "inverse",
-        "error_spot",
-        "exam_mirror"
-      ]
-    }
-  },
-  "modes": {
-    "forward": {
-      "w": 4,
-      "prompt": "اكتب على الصندوق: one {w} → {n} ___",
-      "say": [
-        {
-          "t": "one {w}, {n} …?"
-        },
-        {
-          "p": 250
-        },
-        {
-          "t": "اختر الكلمة الصح"
-        }
-      ],
-      "answer": "{w}{rule}",
-      "distractors": [
-        "{w}",
-        "{w}{other}"
-      ]
-    },
-    "inverse": {
-      "w": 3,
-      "prompt": "الصندوق مكتوب عليه «{n} {w}{rule}». وش الكلمة لو كانت حبة وحدة؟",
-      "say": [
-        {
-          "t": "{w}{rule}"
-        },
-        {
-          "p": 300
-        },
-        {
-          "t": "وش هي لو كانت وحدة؟"
-        }
-      ],
-      "answer": "{w}",
-      "distractors": [
-        "{w}{rule}",
-        "{w}{other}"
-      ]
-    },
-    "error_spot": {
-      "w": 2,
-      "prompt": "صقّور كتب على الصندوق: «{n} {claim}». كتابته صح؟",
-      "say": [
-        {
-          "t": "{n} {claim}"
-        },
-        {
-          "p": 300
-        },
-        {
-          "t": "صقّور كتبها كذا. صح؟"
-        }
-      ],
-      "answer": "{w}{rule}",
-      "distractors": [
-        "{w}{other}",
-        "{w}"
-      ]
-    },
-    "exam_mirror": {
-      "w": 1,
-      "exam": true,
-      "prompt": "Choose the correct plural: {w} → ?",
-      "say": [
-        {
-          "t": "Choose the correct plural of {w}"
-        }
-      ],
-      "answer": "{w}{rule}",
-      "distractors": [
-        "{w}{other}",
-        "{w}"
-      ]
-    }
-  },
-  "hint": "إذا الكلمة تنتهي بـ s أو x أو sh أو ch نضيف es — وغيرها نضيف s بس.",
-  "curated": [
-    {
-      "mode": "forward",
-      "params": {
-        "rule": "s",
-        "w": "cat",
-        "n": 2
-      }
-    },
-    {
-      "mode": "forward",
-      "params": {
-        "rule": "es",
-        "w": "box",
-        "n": 3
-      }
-    }
+  "es": [
+   "box",
+   "bus",
+   "fox",
+   "dish",
+   "watch",
+   "glass",
+   "brush",
+   "lunch",
+   "dress",
+   "class"
   ]
+ },
+ "params": {
+  "rule": {
+   "pick": [
+    "s",
+    "es"
+   ]
+  },
+  "w": {
+   "fromPool": "rule"
+  },
+  "n": {
+   "pick": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "other": {
+   "switch": "rule",
+   "cases": {
+    "s": "es",
+    "es": "s"
+   }
+  }
+ },
+ "byGrade": {
+  "k1": {
+   "rule": {
+    "pick": [
+     "s"
+    ]
+   },
+   "modes": [
+    "forward"
+   ]
+  },
+  "p1": {
+   "rule": {
+    "pick": [
+     "s"
+    ]
+   },
+   "modes": [
+    "forward",
+    "inverse"
+   ]
+  },
+  "p2": {
+   "modes": [
+    "forward",
+    "inverse"
+   ]
+  },
+  "p3": {
+   "modes": [
+    "forward",
+    "inverse",
+    "error_spot",
+    "exam_mirror"
+   ]
+  }
+ },
+ "modes": {
+  "forward": {
+   "w": 4,
+   "prompt": "اكتب على الصندوق: one {w} → {n} ___",
+   "say": [
+    {
+     "t": "one {w}, {n} …?"
+    },
+    {
+     "p": 250
+    },
+    {
+     "t": "اختر الكلمة الصح"
+    }
+   ],
+   "answer": "{w}{rule}",
+   "distractors": [
+    "{w}",
+    "{w}{other}"
+   ],
+   "voice": [
+    {
+     "t": "one"
+    },
+    {
+     "t": "{w}"
+    },
+    {
+     "p": 300
+    },
+    {
+     "t": "كمّل الجملة صح"
+    }
+   ]
+  },
+  "inverse": {
+   "w": 3,
+   "prompt": "الصندوق مكتوب عليه «{n} {w}{rule}». وش الكلمة لو كانت حبة وحدة؟",
+   "say": [
+    {
+     "t": "{w}{rule}"
+    },
+    {
+     "p": 300
+    },
+    {
+     "t": "وش هي لو كانت وحدة؟"
+    }
+   ],
+   "answer": "{w}",
+   "distractors": [
+    "{w}{rule}",
+    "{w}{other}"
+   ],
+   "voice": [
+    {
+     "t": "{w}{rule}"
+    }
+   ]
+  },
+  "error_spot": {
+   "w": 2,
+   "prompt": "صقّور كتب على الصندوق: «{n} {claim}». كتابته صح؟",
+   "say": [
+    {
+     "t": "{n} {claim}"
+    },
+    {
+     "p": 300
+    },
+    {
+     "t": "صقّور كتبها كذا. صح؟"
+    }
+   ],
+   "answer": "{w}{rule}",
+   "distractors": [
+    "{w}{other}",
+    "{w}"
+   ],
+   "voice": [
+    {
+     "t": "{w}"
+    }
+   ]
+  },
+  "exam_mirror": {
+   "w": 1,
+   "exam": true,
+   "prompt": "Choose the correct plural: {w} → ?",
+   "say": [
+    {
+     "t": "Choose the correct plural of {w}"
+    }
+   ],
+   "answer": "{w}{rule}",
+   "distractors": [
+    "{w}{other}",
+    "{w}"
+   ],
+   "voice": [
+    {
+     "t": "{w}"
+    }
+   ]
+  }
+ },
+ "hint": "إذا الكلمة تنتهي بـ s أو x أو sh أو ch نضيف es — وغيرها نضيف s بس.",
+ "curated": [
+  {
+   "mode": "forward",
+   "params": {
+    "rule": "s",
+    "w": "cat",
+    "n": 2
+   }
+  },
+  {
+   "mode": "forward",
+   "params": {
+    "rule": "es",
+    "w": "box",
+    "n": 3
+   }
+  }
+ ]
 }

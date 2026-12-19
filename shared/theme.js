@@ -73,7 +73,7 @@
   const bub = D.createElement('div'); bub.className = 'dmt-bub'; bub.setAttribute('role', 'status');
   const img = saq.firstChild;
   let t1, t2, last = 0;
-  const say = (txt, ms = 1700, html) => { if (html) bub.innerHTML = html; else bub.textContent = txt; bub.classList.add('on'); clearTimeout(t1); if (ms) t1 = setTimeout(() => bub.classList.remove('on'), ms); };
+  const say = (txt, ms = 1700, html) => { bub.classList.toggle('menu', !!html); if (html) bub.innerHTML = html; else bub.textContent = txt; bub.classList.add('on'); clearTimeout(t1); if (ms) t1 = setTimeout(() => bub.classList.remove('on'), ms); };
   const pose = (p, cls, ms = 1900) => {
     img.src = `${A}saqqor_${p}-s.webp`; saq.classList.remove('j', 'd'); void saq.offsetWidth; if (cls) saq.classList.add(cls);
     clearTimeout(t2); t2 = setTimeout(() => { img.src = `${A}saqqor_idle-s.webp`; }, ms);
@@ -120,8 +120,19 @@
       } else if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType === 1) fix(n); });
     }
   });
+  // صقّور يقعد داخل الشريط السفلي (مكان المرافق) عشان ما يغطّي الأسئلة والأجوبة
+  const dockCss = () => { if (D.getElementById('dmtDock')) return; const st = D.createElement('style'); st.id = 'dmtDock'; st.textContent =
+    'html.dmt-docked #nxBuddy{display:none!important}html.dmt-docked #nxBar .sp{align-items:center;align-self:center;gap:6px;min-width:0;position:relative}' +
+    'html.dmt-docked #nxBar .dmt-saq{position:relative!important;left:auto!important;bottom:auto!important;width:46px!important;flex:none;filter:none;animation:none!important}' +
+    'html.dmt-docked #nxBar .dmt-bub{position:static!important;transform:none!important;max-width:min(38vw,230px);font-size:15px;line-height:1.25;padding:3px 9px;border-radius:12px;box-shadow:none;display:none;opacity:1}' +
+    'html.dmt-docked #nxBar .dmt-bub.on{display:block}' +
+    'html.dmt-docked #nxBar .dmt-bub.menu{position:absolute!important;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%)!important;max-width:min(90vw,300px);box-shadow:0 6px 16px rgba(0,0,0,.35)}' +
+    '@media (max-width:420px){html.dmt-docked #nxBar #nxReplay{min-width:48px!important;font-size:0!important}html.dmt-docked #nxBar #nxReplay *{font-size:20px}html.dmt-docked #nxBar #nxExit span{display:none}}';
+    D.head.appendChild(st); };
+  const dock = () => { const sp = D.querySelector('#nxBar .sp'); if (!sp) return false; if (saq.parentNode !== sp) { dockCss(); sp.appendChild(saq); sp.appendChild(bub); H.classList.add('dmt-docked'); } return true; };
   const start = () => {
     D.body.appendChild(saq); D.body.appendChild(bub); fix(D);
+    let tries = 0; const dt = setInterval(() => { if (dock() || ++tries > 20) clearInterval(dt); }, 250);
     mo.observe(D.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     setTimeout(() => { pose('wave', 'j', 2200); say('يلا! أنا معك 💪'); }, 900);
   };

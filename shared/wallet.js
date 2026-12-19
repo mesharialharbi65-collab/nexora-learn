@@ -57,14 +57,16 @@
       '.dm-wal a.go.ready{background:#7CD67A;animation:dmwal 1.2s ease-in-out infinite}' +
       '.dm-wal a.go:focus-visible{outline:3px solid #2A1708;outline-offset:2px}' +
       '.dm-wal .plus{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);background:#2A1708;color:#FFF8EA;border-radius:12px;padding:4px 10px;font-size:14px;opacity:0;transition:opacity .3s,bottom .6s}.dm-wal .plus.on{opacity:1;bottom:66px}' +
+      'html.dm-wal-on body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}' +
       '@keyframes dmwal{50%{transform:scale(1.06)}}@media (prefers-reduced-motion:reduce){.dm-wal a.go.ready{animation:none}}';
     document.head.appendChild(s);
   }
   function render() {
     if (inSlice || framed || !document.body) return;
     var r = getReturn(), w = get();
-    if (!r && !onWorld) { if (el) { el.remove(); el = null; } return; }
+    if (!r) { if (el) { el.remove(); el = null; } document.documentElement.classList.remove('dm-wal-on'); return; }   // shows only on the trip back to ديرتي
     css();
+    document.documentElement.classList.add('dm-wal-on');
     if (!el) { el = document.createElement('div'); el.className = 'dm-wal'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
     var chips = '<span class="chip m" title="نقاط الرياضيات">🔢 ' + ar(w.math) + '</span><span class="chip e" title="نقاط الإنجليزي">🔤 ' + ar(w.english) + '</span>';
     var go = '';

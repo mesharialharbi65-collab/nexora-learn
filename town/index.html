@@ -54,7 +54,7 @@ main{max-width:860px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 #fm{height:69px;display:inline-block}#next{min-height:98px}#tabs{min-height:56px}#grid:empty{aspect-ratio:8/6}
 </style>
 <script src="/play/shared/clarity.js" async></script>
-<script src="/play/shared/backnav.js?v=2" defer></script>
+<script src="/play/shared/backnav.js?v=3" defer></script>
 </head>
 <body>
 <main>
@@ -71,7 +71,7 @@ main{max-width:860px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px)
 import { svg } from '../shared/town-art.js?v=25';
 import { falcon } from '../shared/mascot.js?v=21';
 import { localState } from '../shared/path.js?v=21';
-import * as A from '../shared/nx-audio.js?v=25';
+import * as A from '../shared/nx-audio.js?v=26';
 const $ = id => document.getElementById(id), ar = A.ar;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 $('fm').innerHTML = falcon({ pose: 'idle', size: 64, static: true });
@@ -135,7 +135,7 @@ function save(){
 }
 STATE = guestState(); render();
 try{
-  dm = await import('/play/shared/dm.js?v=28'); kid = dm.currentKid();
+  dm = await import('/play/shared/dm.js?v=29'); kid = dm.currentKid();
   if (kid && dm.sb && await dm.session()){
     const r = await dm.sb.rpc('town_state', { p_student: kid.id });
     if (r.data){ guest = false; STATE = r.data; render(); }

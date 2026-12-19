@@ -1,12 +1,12 @@
 // درس ومرح — ديرتي (vertical slice)
 // 1 crop (wheat) · 1 animal (chicken) · 3 villager orders · math + English generators · local save · parent view.
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
-import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
+import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=3';
 import { GameShell, REGISTRY } from './shell.js?v=1';
 import * as A from './art.js?v=9';
 import ISOL from './iso-layout.js?v=3';
 import IA from './iso-art.js?v=3';
-import '/play/shared/wallet.js?v=1';   // window.dmWallet: نقاط رياضيات/إنجليزي مشتركة مع عالم الجزر
+import '/play/shared/wallet.js?v=2';   // window.dmWallet: نقاط رياضيات/إنجليزي مشتركة مع عالم الجزر
 import { initCity } from './city.js?v=1';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
@@ -86,11 +86,12 @@ function replaceS(next) { replacing = true; clearTimeout(saveT); try { localStor
 
 // ---------- audio (existing site engine; the slice still works silently offline) ----------
 let V = null, AU = null;
-import('/play/shared/voice.js?v=25').then(m => { V = m; V.init('/play/audio'); }).catch(() => {});
-import('/play/shared/nx-audio.js?v=25').then(m => { AU = m; AUD.initAudio(m); if (S.settings.sound === false) m.setMuted(true); }).catch(() => {});
+import('/play/shared/voice.js?v=26').then(m => { V = m; V.init('/play/audio'); }).catch(() => {});
+import('/play/shared/nx-audio.js?v=26').then(m => { AU = m; AUD.initAudio(m); if (S.settings.sound === false) m.setMuted(true); }).catch(() => {});
 addEventListener('pointerdown', () => { try { AU && AU.unlock(); } catch (e) {} }, { once: true });
 const sfx = n => AUD.sfx(n);   // named sound slots: audio.js (final files plug in there)
-const say = segs => { try { V && V.play(segs); } catch (e) {} };
+// only the teacher's recorded voice: a line without a recording stays silent (no computer voice)
+const say = segs => { if (!V || !segs) return; V.whenReady().then(() => { const k = segs.filter(x => V.recorded(x)); if (k.some(x => !x.p)) V.play(k); }).catch(() => {}); };
 
 // ---------- engine ----------
 let QE;

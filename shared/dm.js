@@ -1,7 +1,7 @@
 // درس ومرح — الحسابات والتقدم: يربط أي لعبة بحساب ولي الأمر وملف الطفل.
 // النقاط والمستويات والشارات والمهام كلها تنحسب على السيرفر (Supabase)، الجهاز يرسل النتيجة بس.
-import './theme.js?v=27';
-import './wallet.js?v=1';   // window.dmWallet: نقاط رياضيات/إنجليزي يصرفها الطفل في ديرتي
+import './theme.js?v=28';
+import './wallet.js?v=2';   // window.dmWallet: نقاط رياضيات/إنجليزي يصرفها الطفل في ديرتي
 import { getSel, unitTitles } from './curriculum.js?v=21';
 import { showResults } from './results.js?v=21';
 // المكتبة تنحمّل بدون ما توقف الألعاب لو تعطّل الاتصال

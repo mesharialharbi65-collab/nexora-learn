@@ -68,7 +68,7 @@ main{max-width:760px;margin:-30px auto 0;padding:0 14px 120px;position:relative}
 @media (prefers-reduced-motion:reduce){.stop.cur .node,.sheet .in{animation:none}}
 #gr{min-height:27px}.ph .row{min-height:112px;align-content:flex-start}@media(min-width:700px){.ph .row{min-height:52px}}.seg{min-height:52px}#subj,#sem{min-width:150px}#logoM{display:inline-block;width:40px;height:36px}#next{min-height:250px}#next .skel{height:250px}
 </style>
-<script src="/play/shared/backnav.js?v=2" defer></script>
+<script src="/play/shared/backnav.js?v=3" defer></script>
 </head>
 <body>
 <header class="nav dark"><div class="wrap">
@@ -164,7 +164,7 @@ $('sheet').onclick = e => { if (e.target.id === 'sheet') close(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 render();
 // طفل مسجّل؟ نجيب حالته من السيرفر
-(async () => { try{ const dm = await import('/play/shared/dm.js?v=28'); const kid = dm.currentKid(); if (!kid || !dm.sb) return;
+(async () => { try{ const dm = await import('/play/shared/dm.js?v=29'); const kid = dm.currentKid(); if (!kid || !dm.sb) return;
   const s = await dm.session(); if (!s) return;
   const r = await dm.sb.rpc('lesson_states', { p_student: kid.id }); if (r.data){ server = r.data; loggedIn = true; render(); } }catch(e){} })();
 </script>

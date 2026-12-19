@@ -115,7 +115,7 @@ export function speak(list, text, onEnd, _retry){
     setTimeout(fin, (t - ctx.currentTime) * 1000 + 80);
     return;
   }
-  if ('speechSynthesis' in window && text){
+  if (window.dmAllowDeviceVoice && 'speechSynthesis' in window && text){   // recorded Saudi teacher only: no computer voice
     const u = new SpeechSynthesisUtterance(text);
     u.lang = deviceVoice ? deviceVoice.lang : 'ar-SA'; if (deviceVoice) u.voice = deviceVoice; u.rate = 0.9;
     u.onend = fin; u.onerror = fin; setTimeout(fin, 7000);

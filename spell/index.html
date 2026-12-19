@@ -86,8 +86,8 @@ button{font-family:inherit;cursor:pointer}
 .pop{animation:pop .4s}
 </style>
 <script src="/play/shared/clarity.js" async></script>
-<script type="module" src="/play/shared/dm.js?v=28"></script>
-<script src="/play/shared/backnav.js?v=2" defer></script>
+<script type="module" src="/play/shared/dm.js?v=29"></script>
+<script src="/play/shared/backnav.js?v=3" defer></script>
 </head>
 <body>
 <section class="view on" id="home">
@@ -122,10 +122,10 @@ button{font-family:inherit;cursor:pointer}
 </section>
 
 <script type="module">
-import * as A from '../shared/nx-audio.js?v=25';
-import * as EN from '../shared/en-voice.js?v=21';
+import * as A from '../shared/nx-audio.js?v=26';
+import * as EN from '../shared/en-voice.js?v=22';
 import { UNITS, COURSE_KEY, COURSE_NAME, GENERIC } from '../shared/en-course.js?v=21';
-import * as V from '../shared/voice.js?v=25';
+import * as V from '../shared/voice.js?v=26';
 import { mountCourseButton } from '../shared/picker.js?v=25';
 import { pic, confetti, burst, arNum, shuffle } from '../shared/sg-ui.js?v=21';
 queueMicrotask(() => mountCourseButton(document.getElementById('course'), COURSE_NAME));
