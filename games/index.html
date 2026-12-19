@@ -72,8 +72,8 @@
 .accLink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:999px;background:rgba(255,201,60,.18);border:2px solid rgba(255,201,60,.6);color:#fff;font-weight:800;text-decoration:none;margin-top:8px}
 </style>
 <script src="/play/shared/clarity.js" async></script>
-<script type="module" src="/play/shared/dm.js?v=27"></script>
-<script src="/play/shared/backnav.js?v=1" defer></script>
+<script type="module" src="/play/shared/dm.js?v=28"></script>
+<script src="/play/shared/backnav.js?v=2" defer></script>
 </head>
 <body>
 <header class="nav dark"><div class="wrap">
@@ -122,7 +122,7 @@ $('who').textContent = gradeName(sel.grade) + (sel.grade !== 'k1' ? ' · ' + (se
 
 // تقدّم الطفل (إذا مسجّل): الدروس اللي أتقنها أو تحتاج مراجعة
 let prog = null;
-(async () => { try { const dm = await import('/play/shared/dm.js?v=27'); const kid = dm.currentKid(); if (!kid) return; const r = await dm.sb.rpc('lesson_states', { p_student: kid.id }); if (r.data){ prog = r.data; renderLessons(); } } catch(e){} })();
+(async () => { try { const dm = await import('/play/shared/dm.js?v=28'); const kid = dm.currentKid(); if (!kid) return; const r = await dm.sb.rpc('lesson_states', { p_student: kid.id }); if (r.data){ prog = r.data; renderLessons(); } } catch(e){} })();
 const lessonState = t => { if (!prog) return ''; const x = prog.find(p => p.lesson === t && p.subject === sel.subject);
   if (!x) return '<span>لم يبدأ</span>'; if (x.state === 'mastered') return `<span class="ok">🏆 متقن ${ar(x.accuracy)}٪</span>`; if (x.state === 'review') return `<span class="warn">↻ راجعه ${ar(x.accuracy)}٪</span>`; return `<span>📈 ${ar(x.accuracy)}٪ · ${ar(x.answers)} جواب</span>`; };
 

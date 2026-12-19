@@ -26,7 +26,8 @@ func _init() -> void:
 	await setup()
 	var todo: Array = args if args.size() > 0 and args[0] != "all" else BUILDS.keys()
 	for n in todo:
-		if n == "glbs": await export_glbs()
+		if n == "city": await export_city()
+		elif n == "glbs": await export_glbs()
 		elif n == "scene": await render_scene()
 		elif n == "island": await render_island()
 		else: await render(n)
@@ -543,6 +544,7 @@ func villager(o: Node3D, robe: Color, kind: int) -> void:
 		torus(hd, 0.95, 1.2, M(DARK.darkened(0.3)), Vector3(0, 0.85, -0.1), Vector3(-12, 0, 0))
 		for sx in [-1, 1]: box(hd, Vector3(0.7, 2.2, 0.6), M(Color("#F7F2EA"), "fine"), Vector3(sx * 1.05, -0.9, -0.2), Vector3(0, 0, sx * -8), 0.25)
 		box(hd, Vector3(1.3, 0.35, 0.35), M(Color("#5A3A28")), Vector3(0, -0.75, 0.98), Vector3.ZERO, 0.15)
+	elif kind == 9: pass
 	else:           # نورة: blue dress, dark hair with a yellow bow, carries a notebook
 		sph(hd, 1.22, M(Color("#3B2418"), "fine"), Vector3(0, 0.22, -0.22), Vector3(1.03, 1.0, 0.95))
 		sph(hd, 0.55, M(Color("#3B2418")), Vector3(0, 0.25, -1.25))
@@ -927,3 +929,279 @@ func m_camel(o: Node3D) -> void:
 	for sz in [-1, 1]:
 		box(o, Vector3(1.6, 1.3, 0.12), M(Color("#C8302E"), "fine", 1.0), Vector3(-0.2, 4.3, sz * 0.95), Vector3.ZERO, 0.05)
 		for k in 4: sph(o, 0.12, M(Color("#F2BE3C")), Vector3(-0.8 + k * 0.4, 3.6, sz * 0.98), Vector3(1, 1.5, 1), 8)
+
+# ---------------------------------------------------------------- city buildings (3 tiers each) for the wide land
+const WHITE := Color("#FBF7EE"); const NAVY := Color("#1F2A44"); const RED := Color("#D23B3B"); const GREEN := Color("#3E9B47")
+func najdi(o: Node3D, w: float, d: float, y: float, col := CREAM) -> void:
+	box(o, Vector3(w + 0.3, 0.45, d + 0.3), M(col), Vector3(0, y, 0), Vector3.ZERO, 0.12)
+	var n := int(w / 0.9)
+	for i in n:
+		for sz in [-1, 1]: prism(o, Vector3(0.62, 0.7, 0.22), M(col), Vector3(-w / 2 + (i + 0.5) * w / n, y + 0.55, sz * d / 2))
+	var m := int(d / 0.9)
+	for i in m:
+		for sx in [-1, 1]: prism(o, Vector3(0.62, 0.7, 0.22), M(col), Vector3(sx * w / 2, y + 0.55, -d / 2 + (i + 0.5) * d / m), Vector3(0, 90, 0))
+func gable(o: Node3D, w: float, d: float, y: float, c1: Color, c2: Color) -> void:
+	var ang := 32.0; var half := d / 2 + 0.6; var rh := half * tan(deg_to_rad(ang)); var L := half / cos(deg_to_rad(ang))
+	prism(o, Vector3(d, rh, w - 0.3), M(SAND, "fine"), Vector3(0, y + rh / 2, 0), Vector3(0, 90, 0))
+	tiles(o, w + 1.0, L, ang, Vector3(0, y + rh, 0), true, c1, c2, 4); tiles(o, w + 1.0, L, ang, Vector3(0, y + rh, 0), false, c1, c2, 4)
+	cyl(o, 0.22, 0.22, w + 1.1, M(c2), Vector3(0, y + rh + 0.12, 0), Vector3(0, 0, 90))
+func awning(o: Node3D, w: float, y: float, z: float, c1: Color, c2: Color, deep := 2.0) -> void:
+	var ang := 26.0; var d := Vector3(0, -sin(deg_to_rad(ang)), cos(deg_to_rad(ang))); var n := int(w / 0.9)
+	for k in n: box(o, Vector3(w / n + 0.02, 0.18, deep), M(c1 if k % 2 == 0 else c2, "fine", 0.9), Vector3(-w / 2 + (k + 0.5) * w / n, y, z) + d * deep / 2, Vector3(ang, 0, 0), 0.06)
+	for k in n: cyl(o, 0.36, 0.36, 0.14, M(c1 if k % 2 == 0 else c2), Vector3(-w / 2 + (k + 0.5) * w / n, y, z) + d * deep + Vector3(0, -0.2, 0.05), Vector3(90, 0, 0), 14)
+func shopbody(o: Node3D, w: float, d: float, h: float, wall: Color, trim: Color, door: Color, t: int, roof: String, rc1: Color, rc2: Color) -> float:
+	var z0 := -d / 2
+	box(o, Vector3(w + 0.6, 0.5, d + 0.6), M(STONE, "stone", 0.3), Vector3(0, 0.25, 0), Vector3.ZERO, 0.15)
+	box(o, Vector3(w, h, d), M(wall, "fine", 0.3), Vector3(0, 0.5 + h / 2, 0), Vector3.ZERO, 0.25)
+	box(o, Vector3(1.8, 2.9, 0.3), M(door, "wood", 0.6), Vector3(-w * 0.18, 0.5 + 1.45, d / 2 + 0.05), Vector3.ZERO, 0.1)
+	box(o, Vector3(2.3, 3.3, 0.22), M(trim), Vector3(-w * 0.18, 0.5 + 1.55, d / 2 + 0.01), Vector3.ZERO, 0.1)
+	window(o, Vector3(w * 0.24, 0.5 + h * 0.55, d / 2 + 0.05), 1.5, 1.5, t >= 2)
+	window(o, Vector3(w / 2 + 0.05, 0.5 + h * 0.55, 0), 1.3, 1.3, false); o.get_child(o.get_child_count() - 1)
+	var top := 0.5 + h
+	if roof == "najdi": najdi(o, w, d, top + 0.2, trim)
+	elif roof == "gable": gable(o, w, d, top, rc1, rc2)
+	elif roof == "dome":
+		najdi(o, w, d, top + 0.2, trim); sph(o, min(w, d) * 0.3, M(rc1, "fine"), Vector3(0, top + 0.4, 0), Vector3(1, 0.85, 1), 28); sph(o, 0.2, M(GOLD), Vector3(0, top + 0.4 + min(w, d) * 0.27, 0))
+	return top
+func sign_board(o: Node3D, pos: Vector3, col: Color) -> Node3D:
+	box(o, Vector3(2.6, 1.0, 0.25), M(WOOD, "wood", 0.6), pos, Vector3.ZERO, 0.1)
+	box(o, Vector3(2.3, 0.75, 0.28), M(col), pos + Vector3(0, 0, 0.02), Vector3.ZERO, 0.08)
+	return node(o, pos + Vector3(0, 0, 0.2))
+func dallah(o: Node3D, pos: Vector3, s := 1.0) -> void:
+	var n := node(o, pos, Vector3.ZERO, Vector3(s, s, s)); var br := M(BRASS, "", 1, 0.3, 0.7)
+	cyl(n, 0.25, 0.42, 0.7, br, Vector3(0, 0.35, 0)); cyl(n, 0.18, 0.25, 0.3, br, Vector3(0, 0.85, 0)); cone_top(n, Vector3(0, 1.1, 0), br)
+	cyl(n, 0.05, 0.1, 0.8, br, Vector3(0.45, 0.75, 0), Vector3(0, 0, -50), 8)
+func cone_top(n: Node3D, p: Vector3, m: Material) -> void: cyl(n, 0.0, 0.22, 0.35, m, p)
+func tier_bits(o: Node3D, w: float, d: float, top: float, t: int, ac1: Color, ac2: Color, wall: Color, trim: Color, roof: String) -> void:
+	if t >= 2:
+		awning(o, w * 0.55, 0.5 + 3.4, d / 2 + 0.1, ac1, ac2)
+		for sx in [-1, 1]: pot_at(o, Vector3(sx * (w / 2 - 0.6), 0.5, d / 2 + 0.9), 0.7, true, 40 + sx)
+		cyl(o, 0.08, 0.08, 1.2, M(DARK), Vector3(w * 0.05, 0.5 + 3.3, d / 2 + 0.5)); sph(o, 0.28, M(Color("#FFD36B"), "", 1, 0.4), Vector3(w * 0.05, 0.5 + 2.7, d / 2 + 0.5))
+	if t >= 3:
+		var w2 := w * 0.6; var d2 := d * 0.62
+		box(o, Vector3(w2, 3.2, d2), M(wall, "fine", 0.3), Vector3(-w * 0.12, top + 1.6, -d * 0.12), Vector3.ZERO, 0.25)
+		window(o, Vector3(-w * 0.12, top + 1.7, -d * 0.12 + d2 / 2 + 0.05), 1.2, 1.2, true)
+		najdi(o, w2, d2, top + 3.4, trim)
+		var fl := node(o, Vector3(w2 / 2 - w * 0.12 - 0.3, top + 3.6, -d * 0.12))
+		cyl(fl, 0.06, 0.06, 3.0, M(STONE2), Vector3(0, 1.5, 0)); box(fl, Vector3(1.4, 0.9, 0.06), M(GREEN), Vector3(0.75, 2.5, 0), Vector3.ZERO, 0.03)
+
+func b_shop(o: Node3D, t: int, wall: Color, trim: Color, door: Color, roof: String, rc1: Color, rc2: Color, ac1: Color, ac2: Color, w := 7.2, d := 6.0, h := 4.6) -> float:
+	var top := shopbody(o, w, d, h, wall, trim, door, t, roof, rc1, rc2)
+	tier_bits(o, w, d, top, t, ac1, ac2, wall, trim, roof)
+	return top
+
+func m_city(o: Node3D, key: String, t: int) -> void:
+	match key:
+		"bakery":
+			var top := b_shop(o, t, SAND, CREAM, WOOD2, "najdi", TERRA, TERRA2, CORAL, CREAM)
+			box(o, Vector3(1.1, 3.0, 1.1), M(SAND2, "stone", 0.5), Vector3(2.4, top + 1.0, -1.6), Vector3.ZERO, 0.15); box(o, Vector3(1.4, 0.3, 1.4), M(DARK), Vector3(2.4, top + 2.55, -1.6), Vector3.ZERO, 0.1)
+			sph(o, 1.3, M(Color("#D9A066"), "stone", 0.6), Vector3(-4.4, 0.5, 1.6), Vector3(1, 0.85, 1), 20); box(o, Vector3(0.7, 0.6, 0.2), M(DARK), Vector3(-4.4, 0.9, 2.75), Vector3.ZERO, 0.2)
+			var sb := sign_board(o, Vector3(1.8, 0.5 + 3.8, 3.15), CREAM); sph(sb, 0.3, M(Color("#D99A4E")), Vector3.ZERO, Vector3(1.8, 0.8, 0.6), 12)
+			for k in t + 1: sph(o, 0.28, M(Color("#D99A4E"), "fine"), Vector3(2.0 + k * 0.6, 1.25, 3.4), Vector3(1.6, 0.8, 0.9), 12)
+			box(o, Vector3(3.0, 0.8, 0.9), M(WOOD3, "wood", 0.6), Vector3(2.3, 0.9, 3.3), Vector3.ZERO, 0.1)
+		"sawmill":
+			box(o, Vector3(9.0, 0.4, 7.0), M(STONE, "stone", 0.3), Vector3(0, 0.2, 0), Vector3.ZERO, 0.15)
+			for px in [-4.0, 4.0]:
+				for pz in [-3.0, 3.0]: cyl(o, 0.22, 0.25, 5.0, M(WOOD, "wood", 0.6), Vector3(px, 2.7, pz))
+			gable(o, 9.4, 7.2, 5.2, Color("#7D8C99"), Color("#5E6B77"))
+			for k in 3 + t: cyl(o, 0.45, 0.45, 4.2, M(Color("#A8723F"), "wood", 0.4), Vector3(-2.5, 0.85 + (k % 3) * 0.85, -2.0 + (k / 3) * 0.95), Vector3(0, 0, 90))
+			box(o, Vector3(3.2, 1.0, 1.4), M(WOOD3, "wood", 0.5), Vector3(1.8, 1.0, 0.5), Vector3.ZERO, 0.1)
+			cyl(o, 0.7, 0.7, 0.08, M(Color("#C9D2D8"), "", 1, 0.3, 0.7), Vector3(1.8, 1.6, 0.5), Vector3(90, 0, 0), 24)
+			for k in t * 2: box(o, Vector3(3.0, 0.15, 0.6), M(Color("#E2B57E"), "wood", 0.5), Vector3(2.5, 0.45 + k * 0.17, 2.6), Vector3.ZERO, 0.03)
+			if t >= 3:
+				for k in 2:
+					var ch := node(o, Vector3(-3.4 + k * 1.4, 0.4, 3.6))
+					box(ch, Vector3(0.9, 0.15, 0.9), M(WOOD), Vector3(0, 0.9, 0), Vector3.ZERO, 0.04); box(ch, Vector3(0.9, 1.0, 0.12), M(WOOD), Vector3(0, 1.4, -0.4), Vector3.ZERO, 0.04)
+					for lx in [-0.35, 0.35]:
+						for lz in [-0.35, 0.35]: box(ch, Vector3(0.1, 0.9, 0.1), M(WOOD2), Vector3(lx, 0.45, lz), Vector3.ZERO, 0.03)
+		"loom":
+			b_shop(o, t, Color("#EED9B8"), WHITE, TEAL, "najdi", TERRA, TERRA2, TEAL, CREAM)
+			var lm := node(o, Vector3(2.0, 0.5, 4.0))
+			for px in [-1.0, 1.0]: box(lm, Vector3(0.18, 2.2, 0.18), M(WOOD2), Vector3(px, 1.1, 0), Vector3.ZERO, 0.04)
+			box(lm, Vector3(2.3, 0.18, 0.18), M(WOOD2), Vector3(0, 2.2, 0), Vector3.ZERO, 0.04)
+			for k in 5: box(lm, Vector3(1.8, 0.3, 0.06), M([Color("#C8302E"), NAVY, Color("#F2BE3C"), WHITE, TEAL][k]), Vector3(0, 0.6 + k * 0.3, 0), Vector3.ZERO, 0.02)
+			for k in t + 1: cyl(o, 0.3, 0.3, 1.6, M([Color("#C8302E"), TEAL, GOLD, NAVY][k % 4]), Vector3(-4.3, 0.85 + k * 0.62, 1.2), Vector3(90, 0, 0), 14)
+		"dairy":
+			b_shop(o, t, WHITE, Color("#5DA9E9"), Color("#2F6FB0"), "gable", Color("#5DA9E9"), Color("#2F6FB0"), Color("#5DA9E9"), WHITE)
+			for k in 2 + t: cyl(o, 0.32, 0.38, 1.0, M(Color("#D8DEE4"), "", 1, 0.3, 0.6), Vector3(-4.2 + (k % 3) * 0.75, 1.0, 2.2 + (k / 3) * 0.8))
+			for k in t: cyl(o, 0.5, 0.5, 0.35, M(Color("#F5C542"), "fine"), Vector3(2.6 + k * 0.4, 1.35 + k * 0.36, 3.4))
+			box(o, Vector3(2.4, 0.8, 0.9), M(WOOD3, "wood", 0.6), Vector3(2.8, 0.9, 3.4), Vector3.ZERO, 0.1)
+		"roastery":
+			var top := b_shop(o, t, Color("#D9B07A"), CREAM, WOOD2, "najdi", TERRA, TERRA2, Color("#8C4A32"), CREAM)
+			cyl(o, 0.4, 0.45, 3.2, M(STONE2, "", 1, 0.5, 0.5), Vector3(2.6, top + 1.4, -1.8))
+			var sb := sign_board(o, Vector3(1.8, 0.5 + 3.8, 3.15), Color("#4B2E1F")); dallah(sb, Vector3(0, -0.35, 0), 0.6)
+			cyl(o, 0.9, 0.9, 1.6, M(Color("#3A3A3A"), "", 1, 0.4, 0.6), Vector3(-4.3, 1.3, 1.6), Vector3(0, 0, 90))
+			for k in t + 1: sph(o, 0.5, M(Color("#B88A5A"), "fine", 1.5), Vector3(-4.3 + k * 0.9, 0.9, 3.4), Vector3(1, 1.2, 0.9), 12)
+		"water_tower":
+			box(o, Vector3(5.0, 0.4, 5.0), M(STONE, "stone", 0.3), Vector3(0, 0.2, 0), Vector3.ZERO, 0.15)
+			if t == 1:
+				for px in [-1.6, 1.6]:
+					for pz in [-1.6, 1.6]: box(o, Vector3(0.35, 6.0, 0.35), M(WOOD, "wood", 0.6), Vector3(px, 3.2, pz), Vector3.ZERO, 0.08)
+				cyl(o, 2.0, 2.0, 2.6, M(WOOD3, "wood", 0.5), Vector3(0, 7.4, 0)); cyl(o, 0.0, 2.3, 1.0, M(TERRA), Vector3(0, 9.2, 0))
+			elif t == 2:
+				cyl(o, 0.9, 1.1, 8.0, M(WHITE, "fine"), Vector3(0, 4.4, 0)); cyl(o, 2.4, 2.4, 3.0, M(Color("#5DB8C9"), "", 1, 0.4, 0.3), Vector3(0, 9.6, 0))
+				torus(o, 2.2, 2.6, M(WHITE), Vector3(0, 8.1, 0)); cyl(o, 0.0, 2.5, 1.0, M(TEAL2), Vector3(0, 11.6, 0))
+			else:
+				cyl(o, 0.7, 1.0, 10.0, M(WHITE, "fine"), Vector3(0, 5.4, 0))
+				sph(o, 3.1, M(TEAL, "fine", 0.6), Vector3(0, 12.0, 0), Vector3(1, 0.62, 1), 32); sph(o, 1.0, M(WHITE), Vector3(0, 13.9, 0), Vector3(1, 0.5, 1), 16)
+				for k in 12: box(o, Vector3(0.12, 0.9, 0.12), M(WHITE), Vector3(cos(k * 0.52) * 3.05, 11.3, sin(k * 0.52) * 3.05), Vector3.ZERO, 0.03)
+			cyl(o, 0.12, 0.12, 2.6, M(Color("#5DA9E9"), "", 1, 0.3, 0.5), Vector3(1.6, 1.5, 2.0))
+		"cafe":
+			b_shop(o, t, Color("#F1D9B5"), WHITE, Color("#8C4A32"), "najdi", TERRA, TERRA2, Color("#C8302E"), CREAM)
+			for k in t + 1:
+				var tb := node(o, Vector3(-3.0 + k * 2.2, 0.5, 4.6))
+				cyl(tb, 0.6, 0.6, 0.12, M(WHITE), Vector3(0, 1.0, 0)); cyl(tb, 0.08, 0.08, 1.0, M(DARK), Vector3(0, 0.5, 0))
+				cyl(tb, 0.06, 0.06, 2.8, M(WOOD2), Vector3(0, 1.4, 0)); cyl(tb, 0.0, 1.5, 0.6, M([Color("#C8302E"), TEAL, GOLD][k % 3], "fine"), Vector3(0, 2.9, 0), Vector3.ZERO, 16)
+				for sx in [-1, 1]: box(tb, Vector3(0.6, 0.5, 0.6), M(Color("#C8302E")), Vector3(sx * 0.9, 0.25, 0), Vector3.ZERO, 0.2)
+			var sb := sign_board(o, Vector3(1.8, 0.5 + 3.8, 3.15), Color("#4B2E1F")); dallah(sb, Vector3(0, -0.35, 0), 0.6)
+		"library":
+			b_shop(o, t, Color("#E8D7BE"), WHITE, NAVY, "dome" if t >= 3 else "najdi", TEAL, TEAL2, NAVY, CREAM, 7.6, 6.2, 5.0)
+			var sb := sign_board(o, Vector3(1.8, 0.5 + 4.1, 3.25), WHITE)
+			for k in 3: box(sb, Vector3(0.9 - k * 0.15, 0.16, 0.5), M([Color("#C8302E"), TEAL, GOLD][k]), Vector3(0, -0.2 + k * 0.17, 0), Vector3.ZERO, 0.03)
+			var bn := node(o, Vector3(-3.2, 0.5, 4.3)); box(bn, Vector3(2.2, 0.2, 0.7), M(WOOD), Vector3(0, 0.7, 0), Vector3.ZERO, 0.05)
+			for k in t: box(bn, Vector3(0.5, 0.12, 0.35), M([Color("#C8302E"), TEAL, GOLD][k]), Vector3(-0.5 + k * 0.5, 0.86, 0), Vector3(0, k * 20, 0), 0.02)
+		"clinic":
+			b_shop(o, t, WHITE, Color("#3E9B47"), Color("#3E9B47"), "najdi", TERRA, TERRA2, Color("#3E9B47"), WHITE, 7.6, 6.2, 4.8)
+			var sb := sign_board(o, Vector3(1.8, 0.5 + 4.0, 3.25), WHITE)
+			torus(sb, 0.22, 0.4, M(RED), Vector3.ZERO, Vector3(90, 0, 0)); sph(sb, 0.3, M(WHITE), Vector3(0.18, 0, 0.05), Vector3(1, 1, 0.4), 12)
+			box(o, Vector3(1.6, 0.7, 0.9), M(Color("#E8EEF2")), Vector3(-4.3, 0.85, 3.0), Vector3.ZERO, 0.15)
+		"tailor":
+			b_shop(o, t, Color("#F0DCC8"), WHITE, Color("#B5468B"), "gable", Color("#B5468B"), Color("#8E3570"), Color("#B5468B"), CREAM)
+			var mq := node(o, Vector3(1.9, 0.5, 3.4)); cyl(mq, 0.05, 0.05, 1.2, M(DARK), Vector3(0, 0.6, 0)); sph(mq, 0.45, M([Color("#2E9C9A"), GOLD, CORAL][t - 1], "fine"), Vector3(0, 1.6, 0), Vector3(0.8, 1.4, 0.6), 14)
+			var sb := sign_board(o, Vector3(-1.4, 0.5 + 3.8, 3.15), WHITE)
+			for sx in [-1, 1]: torus(sb, 0.1, 0.18, M(DARK), Vector3(sx * 0.3, -0.12, 0), Vector3(90, 0, 0))
+			for k in t + 1: cyl(o, 0.25, 0.25, 1.4, M([Color("#C8302E"), TEAL, GOLD, Color("#9B59B6")][k % 4]), Vector3(-4.3, 0.75 + k * 0.52, 1.0), Vector3(90, 0, 0), 12)
+		"grocery":
+			b_shop(o, t, SAND, CREAM, TEAL, "najdi", TERRA, TERRA2, Color("#3E9B47"), CREAM)
+			awning(o, 6.0, 0.5 + 3.4, 3.1, Color("#3E9B47"), CREAM, 1.6)
+			var fruit := [Color("#F59B2B"), Color("#E5483A"), Color("#8CC63F"), Color("#7B3F2A")]
+			for k in t + 1:
+				box(o, Vector3(1.3, 0.7, 1.0), M(WOOD3, "wood", 0.6), Vector3(-3.0 + k * 1.5, 0.85, 4.0), Vector3.ZERO, 0.08)
+				for j in 4: sph(o, 0.28, M(fruit[(k + j) % 4], "", 1, 0.5), Vector3(-3.3 + k * 1.5 + (j % 2) * 0.55, 1.35, 3.8 + (j / 2) * 0.4), Vector3.ONE, 10)
+		"bus_stop":
+			box(o, Vector3(8.0, 0.4, 5.0), M(STONE, "stone", 0.3), Vector3(0, 0.2, 0), Vector3.ZERO, 0.15)
+			for px in [-2.4, 2.4]: box(o, Vector3(0.2, 3.0, 0.2), M(Color("#9AA7B4"), "", 1, 0.4, 0.5), Vector3(px, 1.9, -1.2), Vector3.ZERO, 0.05)
+			box(o, Vector3(5.6, 0.25, 2.2), M(TEAL, "fine"), Vector3(0, 3.4, -0.9), Vector3(8, 0, 0), 0.08)
+			box(o, Vector3(4.6, 2.0, 0.1), M(Color("#BFE3EA"), "", 1, 0.2), Vector3(0, 1.6, -1.9), Vector3.ZERO, 0.03)
+			box(o, Vector3(3.6, 0.25, 0.7), M(WOOD, "wood", 0.6), Vector3(0, 0.95, -1.3), Vector3.ZERO, 0.06)
+			cyl(o, 0.08, 0.08, 3.6, M(STONE2, "", 1, 0.4, 0.5), Vector3(3.4, 2.2, 1.0)); cyl(o, 0.5, 0.5, 0.1, M(Color("#2F6FB0")), Vector3(3.4, 3.9, 1.05), Vector3(90, 0, 0), 20)
+			if t >= 2:
+				var bus := node(o, Vector3(-0.6, 0.4, 2.2))
+				box(bus, Vector3(5.8, 2.2, 2.0), M(Color("#F2BE3C"), "fine"), Vector3(0, 1.5, 0), Vector3.ZERO, 0.4)
+				for k in 4: box(bus, Vector3(0.9, 0.7, 0.1), M(GLASS.darkened(0.2), "", 1, 0.3), Vector3(-2.0 + k * 1.2, 1.9, 1.02), Vector3.ZERO, 0.08)
+				for px in [-1.8, 1.8]:
+					for pz in [-1.0, 1.0]: cyl(bus, 0.42, 0.42, 0.3, M(DARK), Vector3(px, 0.42, pz), Vector3(90, 0, 0), 16)
+			if t >= 3:
+				box(o, Vector3(0.5, 5.0, 0.5), M(WHITE), Vector3(-3.6, 2.9, -1.6), Vector3.ZERO, 0.1); cyl(o, 0.55, 0.55, 0.2, M(WHITE), Vector3(-3.6, 5.6, -1.3), Vector3(90, 0, 0), 20); cyl(o, 0.45, 0.45, 0.22, M(NAVY), Vector3(-3.6, 5.6, -1.25), Vector3(90, 0, 0), 20)
+		"palm_grove":
+			box(o, Vector3(12.0, 0.3, 12.0), M(Color("#C89B62"), "soft", 0.5), Vector3(0, 0.15, 0), Vector3.ZERO, 0.3)
+			var pos := [Vector3(-3, 0, -3), Vector3(3, 0, -3), Vector3(-3, 0, 3), Vector3(3, 0, 3), Vector3(0, 0, 0), Vector3(-4.5, 0, 0), Vector3(4.5, 0, 0), Vector3(0, 0, -4.5), Vector3(0, 0, 4.5)]
+			for k in [4, 6, 9][t - 1]:
+				var pn := node(o, pos[k] , Vector3(0, k * 40, 0), Vector3(0.42, 0.42, 0.42)); m_palm(pn)
+				torus(o, 0.7, 1.2, M(Color("#8A5A34")), pos[k] + Vector3(0, 0.3, 0))
+			for k in t: box(o, Vector3(1.2, 0.7, 0.9), M(WOOD3, "wood", 0.6), Vector3(5.2, 0.65, 3.0 + k * 1.0), Vector3.ZERO, 0.08)
+		"pasture":
+			box(o, Vector3(12.4, 0.2, 12.4), M(Color("#8DC756"), "soft", 0.5), Vector3(0, 0.1, 0), Vector3.ZERO, 0.3)
+			for sd in [[Vector3(-6, 0, -6), Vector3(6, 0, -6)], [Vector3(6, 0, -6), Vector3(6, 0, 6)], [Vector3(-6, 0, -6), Vector3(-6, 0, 6)], [Vector3(-6, 0, 6), Vector3(-1.5, 0, 6)], [Vector3(1.5, 0, 6), Vector3(6, 0, 6)]]: rail(o, sd[0], sd[1])
+			var sh := node(o, Vector3(-3.2, 0, -3.2)); box(sh, Vector3(4.0, 3.0, 3.4), M(Color("#C9463A"), "wood", 0.5), Vector3(0, 1.6, 0), Vector3.ZERO, 0.15); gable(sh, 4.0, 3.4, 3.1, Color("#F4EFE6"), Color("#DDD3C2"))
+			box(o, Vector3(2.4, 0.6, 0.8), M(WOOD, "wood", 0.6), Vector3(2.6, 0.5, -3.6), Vector3.ZERO, 0.1)
+			if t >= 2: for k in 3: cyl(o, 0.9, 0.9, 1.8, M(GOLD.darkened(0.05), "fine", 1.2), Vector3(3.4, 0.9 + (k / 2) * 1.6, 2.0 + (k % 2) * 1.9), Vector3(0, 0, 90))
+			if t >= 3: cyl(o, 1.2, 1.2, 0.5, M(Color("#5DB8C9"), "", 1, 0.2), Vector3(-2.8, 0.45, 2.6), Vector3.ZERO, 24)
+		"cotton":
+			box(o, Vector3(12.0, 0.4, 12.0), M(SOIL, "soft", 0.6), Vector3(0, 0.2, 0), Vector3.ZERO, 0.3)
+			for r in [3, 4, 5][t - 1]:
+				for c in 6:
+					var p := Vector3(-4.4 + c * 1.75, 0.4, -4.4 + r * (9.0 / [3, 4, 5][t - 1]) )
+					lumpy(o, 0.55, M(LEAF, "fine", 1.2), p + Vector3(0, 0.45, 0), Vector3(1, 0.9, 1), 0.3, r * 10 + c, 10)
+					for j in 3: sph(o, 0.2, M(WHITE, "fine", 2.0), p + Vector3((j - 1) * 0.3, 0.95, (j % 2) * 0.2), Vector3.ONE, 8)
+			if t >= 2: for k in 2: box(o, Vector3(1.4, 1.2, 1.4), M(WHITE, "fine", 1.5), Vector3(5.4, 0.8 + k * 1.2, -4.2), Vector3.ZERO, 0.3)
+		"square":
+			box(o, Vector3(13.0, 0.3, 13.0), M(Color("#EDE6D6"), "stone", 0.25), Vector3(0, 0.15, 0), Vector3.ZERO, 0.2)
+			for sx in [-1, 1]:
+				var bn := node(o, Vector3(sx * 4.5, 0.3, -4.5)); m_bench2(bn)
+				var lp := node(o, Vector3(sx * 5.4, 0.3, 4.8)); cyl(lp, 0.12, 0.16, 4.2, M(DARK), Vector3(0, 2.1, 0)); sph(lp, 0.4, M(Color("#FFD36B"), "", 1, 0.4), Vector3(0, 4.4, 0))
+			if t >= 2:
+				cyl(o, 2.6, 2.8, 0.8, M(WHITE, "stone", 0.4), Vector3(0, 0.7, 0), Vector3.ZERO, 36); cyl(o, 2.3, 2.3, 0.05, M(Color("#4FB7D0"), "", 1, 0.1), Vector3(0, 1.08, 0), Vector3.ZERO, 36)
+				cyl(o, 0.3, 0.5, 2.0, M(WHITE), Vector3(0, 1.8, 0)); cyl(o, 1.0, 0.6, 0.35, M(WHITE), Vector3(0, 2.8, 0), Vector3.ZERO, 24)
+				for k in 6: sph(o, 0.12, M(Color("#BDEBF5"), "", 1, 0.1), Vector3(cos(k * 1.05) * 0.9, 2.5, sin(k * 1.05) * 0.9))
+			if t >= 3:
+				for p in [Vector3(-5, 0.3, 0), Vector3(5, 0.3, 0)]: var pn := node(o, p, Vector3(0, 30, 0), Vector3(0.45, 0.45, 0.45)); m_palm(pn)
+				for k in 8: box(o, Vector3(0.25, 0.25, 0.25), M([Color("#C8302E"), GOLD, TEAL, WHITE][k % 4]), Vector3(-6 + k * 1.7, 4.2 - abs(k - 3.5) * 0.15, 5.5), Vector3(0, 0, 45), 0.02)
+		"mill":
+			m_mill(o)
+			if t >= 2: for k in 3: sph(o, 0.55, M(Color("#E8D9B5"), "fine", 1.5), Vector3(-3.2 + k * 0.9, 0.6, 0.3), Vector3(1, 1.2, 0.9), 12)
+			if t >= 3: var fl := node(o, Vector3(0, 17.3, -3.3)); cyl(fl, 0.06, 0.06, 2.4, M(STONE2), Vector3(0, 1.2, 0)); box(fl, Vector3(1.4, 0.9, 0.06), M(GREEN), Vector3(0.75, 2.0, 0), Vector3.ZERO, 0.03)
+
+func rail(o: Node3D, a: Vector3, b: Vector3) -> void:
+	var d := b - a; var L := d.length(); var n := node(o, a, Vector3(0, rad_to_deg(atan2(d.x, d.z)), 0))
+	for i in int(L / 1.5) + 1: box(n, Vector3(0.22, 1.2, 0.22), M(WOOD, "wood", 0.6), Vector3(0, 0.6, i * L / int(L / 1.5)), Vector3.ZERO, 0.05)
+	for yy in [0.5, 1.0]: box(n, Vector3(0.1, 0.14, L), M(WOOD3, "wood", 0.6), Vector3(0, yy, L / 2), Vector3.ZERO, 0.04)
+
+# people with jobs, animals that roam, the for-sale sign
+func m_npc(o: Node3D, robe: Color, hat: String) -> void:
+	villager(o, robe, 9)
+	var hd := Vector3(0, 5.3, -0.4)
+	match hat:
+		"baker":
+			cyl(o, 1.05, 0.95, 1.1, M(WHITE, "fine"), hd + Vector3(0, 1.3, -0.1)); sph(o, 1.15, M(WHITE, "fine"), hd + Vector3(0, 1.95, -0.1), Vector3(1, 0.5, 1))
+			box(o, Vector3(2.0, 2.4, 0.25), M(WHITE), Vector3(0, 2.2, 0.75), Vector3(-6, 0, 0), 0.15)
+		"engineer":
+			sph(o, 1.25, M(Color("#F2BE3C"), "", 1, 0.4), hd + Vector3(0, 0.35, -0.1), Vector3(1, 0.75, 1)); box(o, Vector3(2.6, 0.12, 2.6), M(Color("#F2BE3C")), hd + Vector3(0, 0.25, 0.2), Vector3.ZERO, 0.05)
+			for k in 2: box(o, Vector3(2.4, 0.25, 0.1), M(Color("#FFE680")), Vector3(0, 2.2 + k * 0.9, 0.95), Vector3(-6, 0, 0), 0.05)
+			box(o, Vector3(0.25, 1.2, 0.25), M(STONE2, "", 1, 0.4, 0.5), Vector3(1.55, 2.0, 0.5), Vector3(0, 0, -20), 0.05)
+		"teacher":
+			sph(o, 1.28, M(Color("#F7F2EA"), "fine"), hd + Vector3(0, 0.25, -0.2), Vector3(1.04, 0.95, 1)); torus(o, 0.95, 1.2, M(DARK.darkened(0.3)), hd + Vector3(0, 0.85, -0.1), Vector3(-12, 0, 0))
+			for sx in [-1, 1]: torus(o, 0.2, 0.28, M(DARK), hd + Vector3(sx * 0.42, 0.05, 1.1), Vector3(90, 0, 0))
+			box(o, Vector3(1.2, 1.5, 0.3), M(Color("#2F6FB0")), Vector3(1.0, 2.4, 0.8), Vector3(0, -15, 0), 0.08)
+		"doctor":
+			sph(o, 1.32, M(Color("#3E9B47"), "fine"), hd + Vector3(0, 0.12, -0.18), Vector3(1.0, 1.02, 0.95)); box(o, Vector3(2.1, 1.4, 0.4), M(Color("#3E9B47")), hd + Vector3(0, -1.05, 0.2), Vector3(10, 0, 0), 0.3)
+			box(o, Vector3(2.3, 3.2, 0.25), M(WHITE), Vector3(0, 2.0, 0.85), Vector3(-6, 0, 0), 0.15)
+			torus(o, 0.35, 0.45, M(DARK), Vector3(0, 3.0, 0.95), Vector3(80, 0, 0))
+func m_npc_baker(o: Node3D) -> void: m_npc(o, Color("#C9A57A"), "baker")
+func m_npc_engineer(o: Node3D) -> void: m_npc(o, Color("#2F6FB0"), "engineer")
+func m_npc_teacher(o: Node3D) -> void: m_npc(o, Color("#5A4A8A"), "teacher")
+func m_npc_doctor(o: Node3D) -> void: m_npc(o, Color("#2E8C7A"), "doctor")
+func m_cat(o: Node3D) -> void:
+	var f := M(Color("#F0A04B"), "fine", 1.5)
+	sph(o, 0.8, f, Vector3(0, 0.9, 0), Vector3(1.4, 0.8, 0.8)); sph(o, 0.6, f, Vector3(1.1, 1.5, 0))
+	for sz in [-1, 1]: prism(o, Vector3(0.35, 0.45, 0.15), f, Vector3(1.15, 2.1, sz * 0.3)); sph(o, 0.08, M(DARK), Vector3(1.6, 1.6, sz * 0.22), Vector3.ONE, 8)
+	for p in [Vector3(0.7, 0.3, 0.35), Vector3(0.7, 0.3, -0.35), Vector3(-0.7, 0.3, 0.35), Vector3(-0.7, 0.3, -0.35)]: cyl(o, 0.13, 0.13, 0.6, f, p)
+	cyl(o, 0.1, 0.12, 1.3, f, Vector3(-1.3, 1.5, 0), Vector3(0, 0, 40), 8)
+func m_rabbit(o: Node3D) -> void:
+	var f := M(Color("#EDE6DA"), "fine", 1.5)
+	sph(o, 0.65, f, Vector3(0, 0.65, 0), Vector3(1.2, 0.9, 0.9)); sph(o, 0.45, f, Vector3(0.7, 1.2, 0))
+	for sz in [-1, 1]: sph(o, 0.18, f, Vector3(0.6, 1.95, sz * 0.15), Vector3(0.6, 2.2, 0.5), 8); sph(o, 0.06, M(DARK), Vector3(1.05, 1.3, sz * 0.18), Vector3.ONE, 6)
+	sph(o, 0.2, M(WHITE), Vector3(-0.75, 0.8, 0), Vector3.ONE, 8)
+func m_goat(o: Node3D) -> void:
+	var f := M(Color("#F4EFE6"), "fine", 1.2); var f2 := M(Color("#6B4A33"))
+	sph(o, 1.0, f, Vector3(0, 1.7, 0), Vector3(1.4, 0.8, 0.8)); sph(o, 0.5, f2, Vector3(1.5, 2.3, 0), Vector3(1.3, 0.9, 0.8))
+	for sz in [-1, 1]: cyl(o, 0.03, 0.1, 0.6, M(STONE2), Vector3(1.4, 2.8, sz * 0.2), Vector3(0, 0, 30), 6)
+	for p in [Vector3(0.9, 0.6, 0.4), Vector3(0.9, 0.6, -0.4), Vector3(-0.9, 0.6, 0.4), Vector3(-0.9, 0.6, -0.4)]: cyl(o, 0.13, 0.13, 1.2, f2, p)
+func m_sheep(o: Node3D) -> void:
+	var f := M(Color("#FBF8F1"), "fine", 2.0)
+	for k in 6: sph(o, 0.7, f, Vector3(-0.6 + (k % 3) * 0.6, 1.7 + (k / 3) * 0.3, (k % 2 - 0.5) * 0.4), Vector3.ONE, 12)
+	sph(o, 0.45, M(DARK.lightened(0.15)), Vector3(1.3, 1.9, 0), Vector3(1.2, 1, 0.9))
+	for p in [Vector3(0.7, 0.55, 0.35), Vector3(0.7, 0.55, -0.35), Vector3(-0.7, 0.55, 0.35), Vector3(-0.7, 0.55, -0.35)]: cyl(o, 0.12, 0.12, 1.1, M(DARK), p)
+func m_sale(o: Node3D) -> void:
+	cyl(o, 0.15, 0.15, 3.2, M(WOOD, "wood", 0.6), Vector3(0, 1.6, 0))
+	box(o, Vector3(2.4, 1.4, 0.18), M(WOOD3, "wood", 0.6), Vector3(0, 2.8, 0.15), Vector3.ZERO, 0.1)
+	box(o, Vector3(2.0, 0.35, 0.2), M(RED), Vector3(0, 2.8, 0.2), Vector3.ZERO, 0.05)
+	for p in [Vector3(-4, 0, -4), Vector3(4, 0, -4), Vector3(-4, 0, 4), Vector3(4, 0, 4)]: cyl(o, 0.1, 0.1, 1.0, M(WOOD2), p + Vector3(0, 0.5, 0))
+
+var CITY := ["bakery", "sawmill", "loom", "dairy", "roastery", "water_tower", "cafe", "library", "clinic", "tailor", "grocery", "bus_stop", "palm_grove", "pasture", "cotton", "square", "mill"]
+var PEOPLE := ["npc_baker", "npc_engineer", "npc_teacher", "npc_doctor", "cat", "rabbit", "goat", "sheep", "sale"]
+func export_city() -> void:
+	DirAccess.make_dir_recursive_absolute("/home/claude/gd/iso/glb")
+	var jobs := []
+	for k in CITY:
+		for t in [1, 2, 3]: jobs.append(["b_%s_%d" % [k, t], k, t])
+	for k in PEOPLE: jobs.append([k, "", 0])
+	for j in jobs:
+		for c in holder.get_children(): c.free()
+		var obj := Node3D.new(); holder.add_child(obj)
+		if j[2] == 0: call("m_" + j[0], obj)
+		else: m_city(obj, j[1], j[2])
+		await process_frame
+		var doc := GLTFDocument.new(); var gs := GLTFState.new()
+		doc.append_from_scene(obj, gs); doc.write_to_filesystem(gs, "/home/claude/gd/iso/glb/" + j[0] + ".glb")
+	print("city exported ", jobs.size())

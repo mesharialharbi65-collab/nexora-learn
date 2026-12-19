@@ -4,8 +4,10 @@
 import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
 import { GameShell, REGISTRY } from './shell.js?v=1';
 import * as A from './art.js?v=9';
-import ISOL from './iso-layout.js?v=2';
-import IA from './iso-art.js?v=2';
+import ISOL from './iso-layout.js?v=3';
+import IA from './iso-art.js?v=3';
+import '/play/shared/wallet.js?v=1';   // window.dmWallet: نقاط رياضيات/إنجليزي مشتركة مع عالم الجزر
+import { initCity } from './city.js?v=1';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
@@ -54,7 +56,7 @@ const dayKey = (d = Date.now()) => new Date(d + 3 * 36e5).toISOString().slice(0,
 // ---------- save (localStorage) + backend-ready sync hook ----------
 const KEY = 'dm_slice_v1';
 // cloud backup for a signed-in child: sync.js (banner + loop) → cloud.js (RPC village_load / village_save)
-let SYNC = null, MENU = null;
+let SYNC = null, MENU = null, CITY = null;
 export const Sync = { push() { if (SYNC) SYNC.schedule(); } };
 function fresh() {
   let sel = {}; try { sel = JSON.parse(localStorage.getItem('nx_sel')) || {}; } catch (e) {}
@@ -255,6 +257,7 @@ function simulate(now, dt, t) {
       const dx = h.tx - h.gx, dy = h.ty - h.gy, d = Math.hypot(dx, dy); if (d > 0.05) { const v = Math.min(d, dt * 1.6); h.gx += dx / d * v; h.gy += dy / d * v; h.flip = (dx + dy) < 0; } }
   }
   saqTick(t, dt, now);
+  if (CITY) CITY.tick(dt, t);
   if (fx.saqHop > 0) { fx.saqHop += dt * 1.8; if (fx.saqHop >= 1) fx.saqHop = 0; }
   if (now - fx.poseT > 2200 && !saqLife.fly) fx.saqPose = 'idle';
 }
@@ -369,7 +372,7 @@ function sceneItems(now, t) {
   { const w = wobW('stall', now);
     D.push({ z: STALL.y, d2: () => wob('stall', STALL.x, STALL.y, now, () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier)),
       px: sprite('stall', `stall:${S.tier}`, BX('market', [-122, -104, 122, 14]), c => A.stall(c, 0, 0, STALL.s, S.tier), { x: STALL.x, y: STALL.y, sx: 1 + w, sy: 1 - w }, [STALL.x, STALL.y + 4, 110 * STALL.s, 18 * STALL.s, 0.22]) }); }
-  if (S.tier >= 3) { const w = wobW('mill', now);
+  if (S.tier >= 3 && !ISO) { const w = wobW('mill', now);
     D.push({ z: MILL.y, d2: () => wob('mill', MILL.x, MILL.y, now, () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM)),
       px: V => { V.shadow('mill', MILL.x, MILL.y + 4, 42 * MILL.s, 10 * MILL.s, 0.22);
         V.obj('mill', 'objs', 'mill', BX('windmill', [-34, -150, 34, 8]), c => A.windmill(c, 0, 0, MILL.s, 0, true, 'body'), { x: MILL.x, y: MILL.y, sx: 1 + w, sy: 1 - w });
@@ -402,6 +405,7 @@ function sceneItems(now, t) {
     D.push({ z: sp.y + 400, d2: () => A.saqqor(cx, sp.x, sp.y, 0.85, pose, t, hop, RM, { blink: saqLife.blink > 0, tilt: saqLife.tilt }),
       px: V => { V.shadow('saq', sp.x, gy + 2, 22 * 0.85 * (1 - H.lift / 90) * (F ? 0.7 : 1), 6 * 0.85, F ? 0.12 : 0.24);
         V.obj('saq', 'objs', `saq:${pose}:${blink ? 1 : 0}`, [-44, -80, 44, 6], c => A.saqqor(c, 0, 0, 0.85, pose, 0, 0, true, { blink }), { x: sp.x, y: sp.y - H.lift, rot: RM ? 0 : saqLife.tilt, sx: 1 + H.sq - br, sy: 1 - H.sq + br, z: sp.y + 400 }); } }); }
+  if (CITY) for (const o of CITY.items(now, t)) D.push(o);
   return D;
 }
 // ---------- Canvas 2D renderer (fallback; also used with ?renderer=2d) ----------
@@ -426,7 +430,8 @@ function draw2d(now, t) {
   for (const p of fx.puffs) A.puff(cx, p.x, p.y, p.k);
   for (const p of fx.parts) A.particle(cx, p, p.k);
   for (const p of fx.pops) A.popup(cx, p.x, p.y, p.txt, p.k, p.kind);
-  const gold = goldOf(phase);
+  if (CITY) CITY.overlay2d(cx, cssW, cssH, t, () => cx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.ox, dpr * cam.oy));
+  const gold = CITY ? 0 : goldOf(phase);
   if (gold > 0) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = `rgba(255,150,60,${0.1 * gold})`; cx.fillRect(0, 0, cssW, cssH); }
 }
 const PATHS = fb => [
@@ -529,7 +534,8 @@ function drawPixi(now, t) {
   fx.puffs.forEach(p => { const id = p.id || (p.id = 'p' + (++flightSeq)); V.inst(id, 'fx', 'puff', [-26, -18, 26, 12], c => A.puff(c, 0, 0, 0.35), { x: p.x, y: p.y, sx: 0.6 + p.k * 1.1, sy: 0.6 + p.k * 0.9, alpha: 1 - p.k }); });
   fx.parts.forEach(p => { const id = p.id || (p.id = 'q' + (++flightSeq)); V.inst(id, 'fx', `pt:${p.kind}:${p.c || ''}`, PART_BOX, c => A.particle(c, { kind: p.kind, c: p.c, x: 0, y: 0, rot: 0 }, 0.3), { x: p.x, y: p.y, rot: p.rot, alpha: 1 - Math.max(0, p.k - 0.6) / 0.4 }); });
   fx.pops.forEach(p => { const id = p.id || (p.id = 'o' + (++flightSeq)); V.obj(id, 'fx', `pop:${p.txt}:${p.kind}`, [-90, -24, 90, 20], c => A.popup(c, 0, 0, p.txt, 0, p.kind), { x: p.x, y: p.y - 30 * p.k, alpha: 1 - Math.max(0, p.k - 0.6) / 0.4 }); });
-  const gold = goldOf(phase); if (gold > 0) V.rect('tint', 'fg', 0, 0, cssW, cssH, 0xFF963C, 0.1 * gold);
+  const gold = goldOf(phase); if (gold > 0 && !CITY) V.rect('tint', 'fg', 0, 0, cssW, cssH, 0xFF963C, 0.1 * gold);
+  if (CITY) CITY.overlayPixi(V, cssW, cssH, t);
   V.end();
 }
 let flightSeq = 0;
@@ -574,6 +580,7 @@ function flyPerch(i) {
   saqLife.fly = { a, b, t0: performance.now(), dur: 1100 };
 }
 function saqPos(now) {
+  const O = saqLife.orbit; if (O && now < O.end) { const a = (now - O.t0) / 650; return { x: O.x + Math.cos(a) * 90, y: O.y - 40 + Math.sin(a) * 34 }; }
   const F = saqLife.fly, pr = PERCH[S.perch] || PERCH[0];
   if (!F) return pr;
   const k = (now - F.t0) / F.dur;
@@ -636,7 +643,8 @@ function tap(w) {
   if (near(w, pr, 40, 90)) return greet();
   if (Math.abs(w.x - chick.x) < 22 && w.y < chick.y + 10 && w.y > chick.y - 40) { chickTap(); if (S.coop.egg || (!S.coop.fedAt && S.inv.wheat > 0)) coopTap(); return; }
   if (ISO) { const cp = camelPos(); if (Math.abs(w.x - cp.x) < 40 && w.y < cp.y + 10 && w.y > cp.y - 95) return camelTap();
-    for (const h of hens) { const hp = ISOP(h.gx, h.gy); if (Math.abs(w.x - hp.x) < 20 && w.y < hp.y + 8 && w.y > hp.y - 38) { h.peck = 0.001; sfx('chicken.cluck'); buzz(8); burst('feather', hp.x, hp.y - 14, 3, { v: 60, up: 40, life: 900 }); return; } } }
+    for (const h of hens) { const hp = ISOP(h.gx, h.gy); if (Math.abs(w.x - hp.x) < 20 && w.y < hp.y + 8 && w.y > hp.y - 38) { h.peck = 0.001; sfx('chicken.cluck'); buzz(8); burst('feather', hp.x, hp.y - 14, 3, { v: 60, up: 40, life: 900 }); return; } }
+    if (CITY && CITY.tap(w)) return; }
   const p = plotAt(w);
   if (p) {
     if (p.state === 'empty') return plant(p);
@@ -648,7 +656,7 @@ function tap(w) {
   if (HIT(w, SCALEP, 'scale', 62, 100)) { squash('scale'); return station('scale'); }
   if (HIT(w, SAW, 'sawbench', 72, 84)) { squash('saw'); return station('saw'); }
   for (let i = 0; i < VILL.length; i++) if (S.orders[i] && HIT(w, VILL[i], 'villager_' + i, 34, 110, 1.1)) { squash('vill' + i); return showOrder(i); }
-  if (HIT(w, BARN, 'barn', 95, 150)) { fx.squash.barn = 1; squash('barn'); sfx('tap.pop'); return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب`); }
+  if (HIT(w, BARN, 'barn', 95, 150)) { fx.squash.barn = 1; squash('barn'); sfx('tap.pop'); return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب` + (CITY ? CITY.store() : '')); }
   if (HIT(w, WELL, 'well', 40, 70)) { squash('well'); puff(WELL.x, WELL.y - 16); sfx('pond.splash'); return; }
   if (POND && ((w.x - POND.x) / (POND.rx + 8)) ** 2 + ((w.y - POND.y) / (POND.ry + 8)) ** 2 < 1) { kick('pond'); burst('dust', w.x, w.y, 0); sfx('pond.splash'); buzz(8); return; }
   for (let i = 0; i < SCN.palms.length; i++) { const [x, y, s2] = SCN.palms[i]; if (ISO ? HIT(w, { x, y }, 'palm', 0, 0, s2) : Math.hypot(w.x - x, (w.y - (y - 100 * s2)) * 1.3) < 60 * s2 || (Math.abs(w.x - x) < 14 && w.y < y && w.y > y - 100 * s2)) return palmTap(i); }
@@ -730,7 +738,7 @@ function play({ id, gen, rush, title, icon, anchor, onQ, snd }) {
       sfx(snd + '.open'); openPrompt(q, { title, icon, anchor, snd }, api);
     }
   });
-  return shell.start({ grade: S.grade });
+  return shell.start({ grade: S.grade }).then(r => { if (CITY && r && !r.cancelled) CITY.award(gen); return r; });
 }
 
 // ---------- actions ----------
@@ -811,11 +819,14 @@ function newOrder() {
   const rush = S.settings.rush && !S.orders.some(o => o && o.rush) && n % 3 === 0;
   return { id: 'o' + n, need, coins: rush ? coins * 2 : coins, rush };
 }
+const TIER_PTS = [null, { math: 1, english: 1 }, { math: 3, english: 3 }, { math: 5, english: 5 }];   // in the city: tier 2 / 3 / 4
 async function upgrade() {
   const T = TIERS[S.tier];
   if (!T) return toast('ديرتك وصلت أعلى مستوى في هذي النسخة');
   const miss = Object.entries(T.cost).filter(([k, n]) => (k === 'coins' ? S.coins : S.inv[k] || 0) < n);
   if (miss.length) { showUpgrade(T, miss); return; }
+  const pts = TIER_PTS[S.tier];
+  if (CITY && pts) { if (!window.dmWallet.has(pts)) return CITY.gate(pts, 'tier:' + (S.tier + 1), 'تطوير ديرتك إلى «' + T.n + '»'); window.dmWallet.spend(pts, 'تطوير الديرة'); }
   for (const [k, n] of Object.entries(T.cost)) { if (k === 'coins') S.coins -= n; else S.inv[k] -= n; }
   S.tier++; syncPlots(); S.perch = S.tier - 1; S.cap += 10;
   sfx('upgrade'); cheer('cheer'); buzz([20, 40, 20]); const fb = fieldBox();
@@ -836,6 +847,8 @@ function showUpgrade(T, miss) {
     else b.onclick = () => { closePrompt(); launchFor(k, true); };
     O.appendChild(b);
   }
+  const pts = CITY && TIER_PTS[S.tier];
+  if (pts) for (const k of ['math', 'english']) { const have = window.dmWallet.get()[k], b = document.createElement('button'); b.textContent = `${k === 'math' ? 'نقاط رياضيات' : 'نقاط إنجليزي'}: ${ar(Math.min(have, pts[k]))} / ${ar(pts[k])}`; if (have >= pts[k]) b.classList.add('ok'); else b.onclick = () => { closePrompt(); CITY.gate(pts, 'tier:' + (S.tier + 1), 'تطوير ديرتك'); }; O.appendChild(b); }
   document.body.classList.add('prompting'); $('callout').classList.add('hide');
   P.hidden = false; promptAPI = { cancel: closePrompt, q: { say: [] } }; { const fb = fieldBox(); placePrompt({ x: fb.x0, y: fb.y0, w: fb.x1 - fb.x0, h: fb.y1 - fb.y0 }); }
 }
@@ -880,7 +893,8 @@ async function station(key) {
   if (key === 'scale') { kick('scale'); squash('scale'); burst('spark', pos.x, pos.y - 66, 6, { v: 120, up: 70 }); }
   if (key === 'saw') { kick('saw'); squash('saw'); burst('dust', pos.x, pos.y - 44, 8, { v: 90, up: 40, g: 80, life: 900 }); }
   buzz(12);
-  if (key === 'mine') { const n = 3 + (r.ok ? 1 : 0); S.inv.iron += n; fly('iron', from, BARN_IN, 3, () => { sfx('reward.iron'); pop(BARN.x, BARN.y - 150, '+' + ar(n), 'iron'); }); }
+  if (CITY) CITY.award('math.' + key);
+  if (key === 'mine') { const n = 3 + (r.ok ? 1 : 0); S.inv.iron += n; if (ISO) S.inv.stone = (S.inv.stone || 0) + 2; fly('iron', from, BARN_IN, 3, () => { sfx('reward.iron'); pop(BARN.x, BARN.y - 150, '+' + ar(n), 'iron'); }); }
   if (key === 'saw') { const n = 3 + (r.ok ? 1 : 0); S.inv.wood += n; fly('wood', from, BARN_IN, 3, () => { sfx('reward.wood'); pop(BARN.x, BARN.y - 150, '+' + ar(n), 'wood'); }); }
   if (key === 'scale') { const n = 6 + (r.ok ? 2 : 0); fly('coin', from, () => elWorld($('stCoins').offsetParent ? $('stCoins') : $('stStars')), 4, () => { sfx('reward.coin'); S.coins += n; bump('stCoins'); refreshAll(); save(); }); pop(pos.x, pos.y - 90, '+' + ar(n), 'coin'); }
   reward(r, pos.x, pos.y - 60); after(key);
@@ -954,7 +968,8 @@ function refreshAll() {
   $('stCoins').querySelector('b').textContent = ar(S.coins);
   $('stStars').querySelector('b').textContent = ar(S.stars);
   $('stStreak').querySelector('b').textContent = ar(S.streak.n);
-  $('tierName').textContent = `${TIERS[S.tier - 1].n}، المخزن ${ar(invCount())}/${ar(S.cap)}`;
+  if (CITY) { const wl = window.dmWallet.get(); $('stMath').querySelector('b').textContent = ar(wl.math); $('stEng').querySelector('b').textContent = ar(wl.english); $('tierName').dataset.lvl = CITY.level(); }
+  $('tierName').textContent = CITY ? `${TIERS[S.tier - 1].n} · مستوى المدينة ${ar(CITY.level())}` : `${TIERS[S.tier - 1].n}، المخزن ${ar(invCount())}/${ar(S.cap)}`;
   const n = nextGlow(); glow = n.at; $('calloutText').textContent = n.text;
   $('callout').classList.toggle('hide', !$('prompt').hidden);
   $('btnUp').classList.toggle('ready', !!n.up);
@@ -994,6 +1009,16 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
 (async function boot() {
   await Promise.all([loadGens(), A.loadAssets(), pickRenderer()]);
   syncPlots();
+  if (ISO) {
+    CITY = initCity({ S, L: ISOL, ISOP, A, IA, BX, ar, RM, toast, save: () => save(), refresh: () => refreshAll(), sfx, buzz, cheer, squash, puff, burst, pop, bump, focus, say, dayKey,
+      play: o => play(o), saqPos: () => saqPos(performance.now()), saqCircle: (x, y, ms) => { const n = performance.now(); saqLife.orbit = { x, y, t0: n, end: n + ms }; },
+      ctx: () => cx, dpr: () => dpr, beforeSheet: () => { closeDrawer(); if (promptAPI) promptAPI.cancel(); MENU && MENU.close(); } });
+    document.body.classList.add('city');
+    $('btnOrders').onclick = () => CITY.openOrders();
+    const todBtn = $('btnTod'), setTodIc = m => { todBtn.querySelector('i').textContent = { auto: '🕰️', day: '☀️', sunset: '🌇', night: '🌙' }[m]; };
+    setTodIc(CITY.tod()); todBtn.onclick = () => setTodIc(CITY.cycleTod());
+    addEventListener('dm-wallet', () => refreshAll()); addEventListener('storage', e => { if (e.key === 'dm_wallet') refreshAll(); });
+  }
   for (let i = 0; i < 3; i++) if (S.orders[i] === undefined || S.orders[i] === null) S.orders[i] = newOrder();
   questCheck();
   SYNC = createSync({ getS: () => S, replaceS, save, toast, onChange: () => { requestAnimationFrame(resize); MENU && MENU.render(); } });
@@ -1009,10 +1034,11 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
   document.addEventListener('visibilitychange', () => { if (replacing) return; if (document.hidden) { clearTimeout(saveT); S.qe = QE.state(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (x) {} SYNC.push(); } else { SYNC.pull(); SYNC.render(); } });
   resize(); refreshAll(); save(true);
   if (location.hash === '#map') openIslandMap();
+  if (CITY) CITY.arrive();
   addEventListener('resize', () => { resize(); if (!$('prompt').hidden && promptAPI) placePrompt(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });
   requestAnimationFrame(frame);
   if (phone()) { updateCam(1); const n = nextGlow(); const fb = fieldBox(), tx = n.at ? n.at.x : fb.cx, ty = n.at ? n.at.y : fb.cy; if (ISO) focus((fb.cx + tx) / 2, (fb.cy + ty) / 2); else focus(tx, ty); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
-  if (TEST) window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; }, menu: () => MENU, renderer: () => PX ? 'pixi' : '2d', pixi: () => PX, world: { chick, POND, PALMS: SCN.palms, saq: () => saqPos(performance.now()), COOP }, fx };   // for automated layout checks
+  if (TEST) window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; }, menu: () => MENU, renderer: () => PX ? 'pixi' : '2d', pixi: () => PX, world: { chick, POND, PALMS: SCN.palms, saq: () => saqPos(performance.now()), COOP }, fx, city: () => CITY, wallet: () => window.dmWallet, upgrade, tap: (x, y) => tap({ x, y }) };   // for automated layout checks
 })();

@@ -1,5 +1,5 @@
 // درس ومرح — لوحة ولي الأمر الحقيقية (بيانات من السيرفر فقط)
-import { sb, setKid, currentKid } from '/play/shared/dm.js?v=27';
+import { sb, setKid, currentKid } from '/play/shared/dm.js?v=28';
 import { STAGES, gradeName, getSel, setSel, unitInfo } from '/play/shared/curriculum.js?v=21';
 import { recommend, stateOf } from '/play/shared/path.js?v=21';
 import { mascot } from '/play/shared/mascot.js?v=21';

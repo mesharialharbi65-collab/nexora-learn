@@ -323,3 +323,45 @@ body.menu-open #callout,body.menu-open #tools,body.menu-open #decoTray{visibilit
 #hud .hb.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:640px){#hud .hb.nav{width:44px;padding:0;justify-content:center}#hud .hb.nav span{display:none}}
 @media (min-width:641px){#hud .hb.nav span{display:inline}}
+
+/* ---------- المدينة (الأرض الواسعة): محفظة النقاط، أدوات، ورقة المدينة، بوابة صقّور ---------- */
+body.city #stMath, body.city #stEng, body.city #btnOrders, body.city #btnTod { display: inline-flex !important; }
+body.city #btnOrders, body.city #btnTod { display: flex !important; }
+.st.wl i { font-style: normal; font-size: 18px; line-height: 1; }
+.tool.ct i { font-style: normal; font-size: 22px; line-height: 1; }
+.csheet { position: fixed; z-index: 40; inset-inline: 0; bottom: 0; max-height: min(78vh, 640px); overflow: auto; background: var(--card); border: 3px solid var(--ink); border-bottom: 0;
+  border-radius: 22px 22px 0 0; box-shadow: 0 -6px 0 rgba(42,23,8,.15); padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); direction: rtl; }
+@media (min-width: 768px) { .csheet { inset-inline: auto; left: 50%; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: min(640px, calc(100vw - 40px)); border-radius: 22px; border-bottom: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink); } }
+.csheet h2 { margin: 0 0 4px; font-size: 22px; padding-inline-end: 52px; }
+.csheet h2 small { font-size: 15px; color: var(--ink2); }
+.csheet .sub { margin: 0 0 12px; color: var(--ink2); font-weight: 700; }
+.csheet .note { margin: 8px 0; color: var(--ink2); font-weight: 700; font-size: 14px; }
+.csheet .cx { position: absolute; inset-inline-end: 12px; top: 12px; width: 48px; height: 48px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+.csheet .cx svg { width: 22px; height: 22px; stroke: var(--ink); stroke-width: 3; fill: none; }
+.csheet .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.csheet .bc, .csheet .oc { background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 10px; box-shadow: 0 3px 0 var(--ink); display: flex; flex-direction: column; gap: 6px; }
+.csheet .bc.hi, .csheet .oc.hi { box-shadow: 0 3px 0 var(--ink), 0 0 0 5px #FFD65A; }
+.csheet .bc.lock { opacity: .6; }
+.csheet .bh, .csheet .who { display: flex; align-items: center; gap: 8px; }
+.csheet .who .av { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink); }
+.csheet .who small { color: var(--ink2); font-weight: 700; }
+.csheet .tag { margin-inline-start: auto; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 2px solid var(--ink); background: #E3F1FF; white-space: nowrap; }
+.csheet .tag.english { background: #FFE9F1; } .csheet .tag.blend { background: #FFF0C2; }
+.csheet .cost, .csheet .need { display: flex; flex-wrap: wrap; gap: 6px; }
+.csheet .cc { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 2px solid var(--ink); font-weight: 800; font-size: 14px; background: #E7F8EC; }
+.csheet .cc.no { background: #FFE3DC; }
+.csheet .prod, .csheet .up, .csheet .rc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fff; border: 3px solid var(--line); border-radius: 16px; padding: 8px 10px; margin: 8px 0; }
+.csheet .rc span { flex: 1; font-weight: 800; font-size: 17px; }
+.csheet .rc .btn, .csheet .prod .btn { flex: none; min-width: 96px; }
+.csheet .up { border-color: var(--sun); background: #FFFBEF; } .csheet .up .cost { flex-basis: 100%; }
+.csheet .row { display: flex; gap: 6px; }
+.csheet .rew { font-weight: 800; color: var(--ink2); }
+.csheet .btn.big { min-height: 56px; font-size: 18px; width: 100%; }
+.csheet .btn.ok { background: #7CD67A; }
+.csheet .btn:disabled { opacity: .5; }
+.csheet.gate .saq { display: flex; align-items: center; gap: 10px; }
+.csheet.gate .saq img { width: 76px; height: 76px; object-fit: contain; }
+.csheet.gate .gates { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.csheet a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.csheet a.isl.math { background: #9FD0FF; } .csheet a.isl.english { background: #FFB8CF; }
+body.city-open #callout { opacity: 0; pointer-events: none; }

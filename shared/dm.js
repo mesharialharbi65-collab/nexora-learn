@@ -1,6 +1,7 @@
 // درس ومرح — الحسابات والتقدم: يربط أي لعبة بحساب ولي الأمر وملف الطفل.
 // النقاط والمستويات والشارات والمهام كلها تنحسب على السيرفر (Supabase)، الجهاز يرسل النتيجة بس.
 import './theme.js?v=27';
+import './wallet.js?v=1';   // window.dmWallet: نقاط رياضيات/إنجليزي يصرفها الطفل في ديرتي
 import { getSel, unitTitles } from './curriculum.js?v=21';
 import { showResults } from './results.js?v=21';
 // المكتبة تنحمّل بدون ما توقف الألعاب لو تعطّل الاتصال
@@ -69,6 +70,8 @@ export async function report(o){
       x.a += total; x.c += correct; x.s += 1; x.last = Date.now(); LP[k] = x; localStorage.setItem('dm_lp', JSON.stringify(LP));
     }
     if (o.game) localStorage.setItem('dm_lastgame', o.game);
+    // كل إجابة صح = نقطة لمادتها في المحفظة المشتركة (ديرتي تبني بها)
+    if (window.dmWallet && correct > 0) window.dmWallet.add(subj, Math.min(15, correct), o.game);
     const st = total >= 5 ? (correct / total >= .9 ? 3 : correct / total >= .7 ? 2 : 1) : 1; view.townStars = st;
     localStorage.setItem('dm_stars', String((+localStorage.getItem('dm_stars') || 0) + st));
   }catch(e){}

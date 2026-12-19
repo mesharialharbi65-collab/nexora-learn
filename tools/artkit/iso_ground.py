@@ -94,6 +94,20 @@ dirt = cobble_mat()
 all_paths = L['paths'] + [L['ring']]
 for i, p in enumerate(all_paths):
     o, pts = ribbon('path%d' % i, p, 3.4, 0.03 + i * 0.05, dirt, sharp=True)
+# sidewalks to every building lot (narrower), the lot pads themselves and the town square
+for i, p in enumerate(L.get('walks', [])):
+    ribbon('walk%d' % i, p, 2.4, 0.03 + (len(all_paths) + i) * 0.05, dirt, sharp=True)
+def slab(name, x, y, h, z, m, r=1.2):
+    bm = bmesh.new(); ring = []
+    for cx, cy, a0 in [(h - r, h - r, 0), (-h + r, h - r, 90), (-h + r, -h + r, 180), (h - r, -h + r, 270)]:
+        for k in range(5):
+            a = math.radians(a0 + k * 22.5); ring.append(bm.verts.new((x + cx + math.cos(a) * r, y + cy + math.sin(a) * r, z)))
+    bm.faces.new(ring); return obj_from_bm(name, bm, m)
+padm = mat('lotpad', srgb('#D9C29A'), 0.95, 'plain'); edgem = mat('lotedge', srgb('#B89C74'), 0.95, 'plain')
+for lot in L.get('lots', []):
+    h = 6.4 if lot.get('big') else 4.8
+    slab('lote_' + lot['id'], lot['g'][0], lot['g'][1], h + 0.5, 0.02, edgem); slab('lot_' + lot['id'], lot['g'][0], lot['g'][1], h, 0.06, padm)
+if 'square' in L: slab('square_pad', L['square'][0], L['square'][1], 7.4, 0.04, edgem)
 
 # ---------------------------------------------------------------- props from the Godot models (collection instances)
 def prop(n, face=0):
@@ -230,11 +244,14 @@ for p in L['palms']: SPR.append(srect('palm', *p))
 f = L['field']
 for r in range(2):
     for c in range(4): SPR.append(srect('bed9', f['x'] + c * f['step'], f['y'] - r * f['step']))
+for lot in L.get('lots', []) + ([{'g': L['square'], 'big': True}] if 'square' in L else []):
+    h = 8.5 if lot.get('big') else 6.5; gx, gy = lot['g']; ax = S(gx - h, gy - h)[0]; bx = S(gx + h, gy + h)[0]; ay = S(gx - h, gy + h)[1]; by = S(gx + h, gy - h)[1]
+    SPR.append((ax, ay - 190, bx, by, ay - 190))      # room for the tallest building on the lot
 cx0, cy0 = S(*L['coop']); SPR.append((cx0 - 90, cy0 - 70, cx0 + 90, cy0 + 60, cy0 - 70))      # wandering hens
 sx0, sy0 = S(*L['barn']); SPR.append((sx0 - 200, sy0 - 260, sx0 + 220, sy0 - 120, sy0 - 260))   # Saqqour's roof perches / flights stay clear
 def path_d(x, y):
     best = 1e9
-    for p in all_paths + [[(-10, -78), (-10, -160)]] + [L['ring']]:
+    for p in all_paths + L.get('walks', []) + [[(-10, -78), (-10, -160)]] + [L['ring']]:
         for a, b in zip(p, p[1:]):
             A, B, P = Vector(a), Vector(b), Vector((x, y)); AB = B - A; t = max(0, min(1, (P - A).dot(AB) / max(1e-6, AB.length_squared)))
             best = min(best, (A + AB * t - P).length)

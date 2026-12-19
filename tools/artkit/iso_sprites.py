@@ -10,7 +10,8 @@ names = sys.argv[3:] or sorted(f[:-4] for f in os.listdir(GLB) if f.endswith('.g
 os.makedirs(OUT, exist_ok=True)
 PXM = 20.0                                  # pixels per metre (2 px per world unit)
 FACE = {'villager_0', 'villager_1', 'villager_2', 'chicken', 'chicken_blink', 'chicken_peck', 'windmill', 'windmill_sails', 'scale',
-        'scale_beam', 'sawbench', 'saw_blade', 'palm', 'pot', 'bush', 'rock', 'well'}
+        'scale_beam', 'sawbench', 'saw_blade', 'palm', 'pot', 'bush', 'rock', 'well',
+        'npc_baker', 'npc_engineer', 'npc_teacher', 'npc_doctor', 'cat', 'rabbit', 'goat', 'sheep'}
 PARTS = {'windmill_sails', 'scale_beam', 'saw_blade'}         # move in 2D: no shadow
 FRONT = {'windmill_sails'}                                     # rendered face-on, they spin in the screen plane
 SKIP = {'plot'}                                                # the square bed is replaced by bed9 on the iso grid

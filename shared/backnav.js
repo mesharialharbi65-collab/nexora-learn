@@ -52,4 +52,6 @@
     addEventListener('resize', function () { settle(n); });
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+  // المحفظة + حبة «ارجع لديرتي» لما الطفل طالع من ديرتي يجمع نقاط
+  if (!window.dmWallet) { var ws = document.createElement('script'); ws.src = '/play/shared/wallet.js?v=1'; ws.defer = true; (document.head || document.documentElement).appendChild(ws); }
 })();
