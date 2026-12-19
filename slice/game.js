@@ -3,7 +3,7 @@
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
 import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
 import { GameShell, REGISTRY } from './shell.js?v=1';
-import * as A from './art.js?v=7';
+import * as A from './art.js?v=8';
 import ISOL from './iso-layout.js?v=1';
 import IA from './iso-art.js?v=1';
 import * as AUD from './audio.js?v=2';

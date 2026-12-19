@@ -37,7 +37,7 @@ async function loadManifest() {
   try {
     const r = await fetch(MANIFEST, { cache: 'no-cache' }); if (!r.ok) return [];
     const m = await r.json(), jobs = [];
-    for (const [k, v] of Object.entries(m.sprites || {})) { if (!v) continue; ASSETS[k] = typeof v === 'string' ? v : v.src; if (v.size) SIZES[k] = v.size; if (v.anchor) ANCHOR[k] = v.anchor; }
+    for (const [k, v] of Object.entries(m.sprites || {})) { if (!v) continue; ASSETS[k] = typeof v === 'string' ? v : v.src; if (typeof v === 'object') { if (v.size) SIZES[k] = v.size; if (Array.isArray(v.anchor)) ANCHOR[k] = v.anchor; } }   // (strings have a built-in .anchor method)
     for (const url of m.atlases || []) jobs.push((async () => {
       const a = await (await fetch(url)).json(), base = url.replace(/[^/]*$/, '');
       const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = base + a.meta.image; });
