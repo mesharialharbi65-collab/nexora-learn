@@ -26,7 +26,9 @@ func _init() -> void:
 	await setup()
 	var todo: Array = args if args.size() > 0 and args[0] != "all" else BUILDS.keys()
 	for n in todo:
-		if n == "island": await render_island()
+		if n == "glbs": await export_glbs()
+		elif n == "scene": await render_scene()
+		elif n == "island": await render_island()
 		else: await render(n)
 	var f := FileAccess.open(OUT + "meta_%s.json" % str(Time.get_ticks_msec()), FileAccess.WRITE)
 	f.store_string(JSON.stringify(meta)); f.close()
@@ -720,3 +722,186 @@ func render_island() -> void:
 	var c0 := cam.unproject_position(Vector3.ZERO)
 	meta["island"] = {"w": vp.size.x, "h": vp.size.y, "ox": c0.x, "oy": c0.y, "ss": SS}
 	print("rendered island ", vp.size, " centre ", c0)
+
+# ---------------------------------------------------------------- Hay Day-style look test (isometric 45°)
+func tree(p: Node3D, pos: Vector3, s := 1.0, fruit := true, seed := 1) -> void:
+	var n := node(p, pos, Vector3(0, seed * 37, 0), Vector3(s, s, s))
+	cyl(n, 0.35, 0.55, 3.2, M(Color("#8A5A34"), "wood", 0.8), Vector3(0, 1.6, 0), Vector3.ZERO, 14)
+	var rng := RandomNumberGenerator.new(); rng.seed = seed
+	var greens := [Color("#4FA83A"), Color("#62B944"), Color("#76C84E"), Color("#3F9533")]
+	for i in 6:
+		var a := i * 1.05 + rng.randf(); var rr := 0.0 if i == 0 else 1.5
+		lumpy(n, 1.9 - (0.0 if i == 0 else 0.4), M(greens[i % 4], "fine", 0.7), Vector3(cos(a) * rr, 4.6 + (0.9 if i == 0 else rng.randf_range(-0.3, 0.5)), sin(a) * rr), Vector3(1, 0.9, 1), 0.22, seed * 10 + i, 18)
+	if fruit:
+		for i in 12:
+			var a := rng.randf() * TAU; var h := rng.randf_range(3.6, 6.2)
+			sph(n, 0.22, M(Color("#E8322E"), "", 1, 0.4), Vector3(cos(a) * 2.2, h, sin(a) * 2.2), Vector3.ONE, 10)
+
+func pine(p: Node3D, pos: Vector3, s := 1.0) -> void:
+	var n := node(p, pos, Vector3.ZERO, Vector3(s, s, s))
+	cyl(n, 0.25, 0.35, 1.6, M(Color("#7A4E2C")), Vector3(0, 0.8, 0), Vector3.ZERO, 10)
+	for i in 4: cyl(n, 0.1, 2.3 - i * 0.45, 2.2, M(Color("#1F8A3A").lightened(i * 0.06), "fine", 0.8), Vector3(0, 2.2 + i * 1.25, 0), Vector3.ZERO, 14)
+
+func picket(p: Node3D, a: Vector3, b: Vector3) -> void:
+	var d := b - a; var L := d.length(); var yaw := rad_to_deg(atan2(d.x, d.z))
+	var n := node(p, a, Vector3(0, yaw, 0)); var wh := M(Color("#FBFAF5"), "fine", 0.8)
+	var k := int(L / 0.55)
+	for i in k + 1:
+		box(n, Vector3(0.28, 1.3, 0.1), wh, Vector3(0, 0.65, i * L / k), Vector3(0, 90, 0), 0.05)
+		prism(n, Vector3(0.28, 0.25, 0.1), wh, Vector3(0, 1.42, i * L / k), Vector3(0, 90, 0))
+	for yy in [0.45, 1.0]: box(n, Vector3(0.08, 0.14, L), wh, Vector3(0.08, yy, L / 2), Vector3.ZERO, 0.03)
+
+func stones(p: Node3D, a: Vector3, b: Vector3, w := 1.6, seed := 3) -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = seed
+	var d := b - a; var L := d.length(); var side := Vector3(-d.z, 0, d.x).normalized()
+	var n := int(L * 2.2)
+	for i in n:
+		var t := (i + rng.randf()) / n; var off := rng.randf_range(-w / 2, w / 2)
+		var col: Color = [Color("#D8D2C4"), Color("#C7BFAE"), Color("#E6E0D2")][i % 3]
+		box(p, Vector3(rng.randf_range(0.6, 0.95), 0.22, rng.randf_range(0.5, 0.75)), M(col, "fine", 1.0), a + d * t + side * off + Vector3(0, 0.1, 0), Vector3(0, rng.randf() * 90, 0), 0.06)
+
+func crops(p: Node3D, pos: Vector3, col: Color, seed: int) -> void:
+	var kind := seed % 3
+	var rng := RandomNumberGenerator.new(); rng.seed = seed
+	for ix in 4:
+		for iz in 5:
+			var q := pos + Vector3(-3.3 + ix * 2.2, 0.6, -1.5 - iz * 2.1)
+			if kind == 0:     # wheat: a golden bunch of chunky ears
+				for k in 5:
+					var a := k * 1.26; var o2 := Vector3(cos(a) * 0.32, 0, sin(a) * 0.32)
+					cyl(p, 0.05, 0.08, 1.6, M(Color("#C9A034")), q + o2 + Vector3(0, 0.8, 0), Vector3(cos(a) * 8, 0, sin(a) * 8), 6)
+					sph(p, 0.22, M(Color("#F4C542"), "fine", 1.5), q + o2 * 1.3 + Vector3(0, 1.75, 0), Vector3(0.8, 1.9, 0.8), 10)
+			elif kind == 1:   # cabbage heads
+				lumpy(p, 0.75, M(Color("#7CC444"), "fine", 1.2), q + Vector3(0, 0.45, 0), Vector3(1, 0.8, 1), 0.3, seed * 50 + ix * 5 + iz, 16)
+				for k in 4: sph(p, 0.5, M(Color("#5FAE36")), q + Vector3(cos(k * 1.57) * 0.55, 0.25, sin(k * 1.57) * 0.55), Vector3(1.1, 0.35, 0.8), 10)
+			else:             # tomato plants
+				lumpy(p, 0.7, M(Color("#4E9E34"), "fine", 1.2), q + Vector3(0, 0.9, 0), Vector3(1, 1.2, 1), 0.35, seed * 70 + ix * 5 + iz, 14)
+				for k in 4: sph(p, 0.22, M(Color("#E8322E"), "", 1, 0.35), q + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.6, 1.4), 0.45 + rng.randf() * 0.2), Vector3.ONE, 10)
+
+func render_scene() -> void:
+	for c in holder.get_children(): c.free()
+	var o := Node3D.new(); holder.add_child(o)
+	var gtex := ctex(12, 0.02, [Color("#4E9E2E"), Color("#62B33A"), Color("#74C243"), Color("#86CE4C")], [0.0, 0.4, 0.7, 1.0])
+	await gtex.changed
+	var gm := StandardMaterial3D.new(); gm.albedo_texture = gtex; gm.uv1_triplanar = true; gm.uv1_scale = Vector3(0.03, 0.03, 0.03); gm.roughness = 1.0
+	gm.detail_enabled = true; gm.detail_albedo = T.fine; gm.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	var g := BoxMesh.new(); g.size = Vector3(90, 0.2, 90); put(o, g, gm, Vector3(0, -0.1, 0))
+	# fields
+	for ix in 3:
+		for iz in 2:
+			var bp := Vector3(-14 + ix * 11.2, 0, 6 + iz * 12.8)
+			var b := node(o, bp); m_bed(b)
+			if (ix + iz) % 3 != 2: crops(o, bp, [Color("#F2C23C"), Color("#8CC63F"), Color("#E5483A")][(ix + iz) % 3], ix * 7 + iz)
+	# farmhouse, coop, well
+	var h := node(o, Vector3(-6, 0, -12)); m_barn(h)
+	var cp := node(o, Vector3(12, 0, -8)); m_coop(cp)
+	for k in 4: chick(node(o, Vector3(9 + k * 1.6, 0, -2.5 + (k % 2) * 1.5), Vector3(0, k * 70, 0), Vector3(0.6, 0.6, 0.6)))
+	var w := node(o, Vector3(18, 0, 6)); m_well(w)
+	# fences, paths, hedges
+	picket(o, Vector3(6, 0, -12), Vector3(20, 0, -12)); picket(o, Vector3(20, 0, -12), Vector3(20, 0, 0)); picket(o, Vector3(6, 0, 0), Vector3(20, 0, 0))
+	picket(o, Vector3(-20, 0, 21), Vector3(14, 0, 21))
+	stones(o, Vector3(-3, 0, -5), Vector3(-3, 0, 22), 2.0, 3); stones(o, Vector3(-3, 0, 1.5), Vector3(24, 0, 1.5), 1.8, 4)
+	for i in 6: box(o, Vector3(3.6, 1.3, 1.3), M(Color("#4E9E38"), "fine", 0.8), Vector3(-26 + i * 3.7, 0.65, -4), Vector3.ZERO, 0.55)
+	# trees, palms, bushes, flowers, rocks
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	for i in 9: tree(o, Vector3(-30 + i * 3.5 + rng.randf() * 2, 0, -24 - rng.randf() * 6), rng.randf_range(0.9, 1.3), i % 3 == 0, i + 1)
+	for i in 6: pine(o, Vector3(26 + rng.randf() * 6, 0, -22 + i * 5), rng.randf_range(0.9, 1.3))
+	tree(o, Vector3(-22, 0, -8), 1.2, true, 22); tree(o, Vector3(24, 0, 14), 1.1, true, 23)
+	var pl := node(o, Vector3(-24, 0, 12), Vector3(0, 30, 0), Vector3(0.75, 0.75, 0.75)); m_palm(pl)
+	var pl2 := node(o, Vector3(4, 0, -20), Vector3(0, 100, 0), Vector3(0.7, 0.7, 0.7)); m_palm(pl2)
+	for i in 10: flowers(o, Vector3(-28 + i * 5.5, 0.4, 24 + rng.randf() * 3), 0.7, [Color("#F2667C"), Color("#FFD34E"), Color("#FFFFFF")][i % 3], 7, 50 + i)
+	for i in 5: lumpy(o, 0.8, M(Color("#D9D4CA"), "stone", 0.6), Vector3(-26 + i * 12, 0.3, 28 - (i % 2) * 2), Vector3(1.2, 0.7, 1), 0.25, 70 + i, 9, true)
+	var pt := node(o, Vector3(-9, 0, -4)); m_pot(pt)
+	# fill the ground the way Hay Day does: no empty grass
+	for i in 26:
+		var q := Vector3(rng.randf_range(-34, 34), 0, rng.randf_range(-30, 32))
+		if abs(q.x + 3) < 20 and q.z > -2 and q.z < 22: continue
+		if q.x > 4 and q.x < 22 and q.z < 2 and q.z > -14: continue
+		match i % 5:
+			0: tree(o, q, rng.randf_range(0.8, 1.2), i % 2 == 0, 100 + i)
+			1: pine(o, q, rng.randf_range(0.8, 1.2))
+			2: lumpy(o, 1.2, M(Color("#4C9A35"), "fine", 0.8), q + Vector3(0, 0.8, 0), Vector3(1.3, 0.8, 1), 0.28, 200 + i)
+			3: flowers(o, q + Vector3(0, 0.4, 0), 0.9, [Color("#F2667C"), Color("#FFD34E"), Color("#C9A6FF")][i % 3], 9, 300 + i)
+			4: lumpy(o, 0.9, M(Color("#D9D4CA"), "stone", 0.6), q + Vector3(0, 0.3, 0), Vector3(1.2, 0.7, 1), 0.25, 400 + i, 9, true)
+	for k in 3: cyl(o, 0.9, 0.9, 1.8, M(GOLD.darkened(0.05), "fine", 1.2), Vector3(2 + k * 2.0, 0.9, -3.0), Vector3(90, 0, 0))
+	box(o, Vector3(3.2, 0.25, 1.0), M(WOOD, "wood", 0.6), Vector3(-12, 1.0, 1.0), Vector3.ZERO, 0.08)
+	for px in [-13.2, -10.8]: box(o, Vector3(0.25, 1.0, 0.8), M(WOOD2), Vector3(px, 0.5, 1.0), Vector3.ZERO, 0.05)
+	# camera: Hay Day angle (45° turn, ~38° down), ortho
+	cam.rotation_degrees = Vector3(-38, 45, 0)
+	await process_frame
+	var F := -cam.global_transform.basis.z
+	vp.size = Vector2i(1800, 1100); cam.size = 40.0
+	cam.global_position = Vector3(1, 0, 0) - F * 120.0
+	for i in 5: await process_frame
+	await RenderingServer.frame_post_draw
+	vp.get_texture().get_image().save_png(OUT + "scene.png")
+	var doc := GLTFDocument.new(); var gs := GLTFState.new()
+	var e := doc.append_from_scene(o, gs)
+	print("gltf append ", e, " write ", doc.write_to_filesystem(gs, OUT + "scene.glb"))
+	var cf := FileAccess.open(OUT + "scene_cam.json", FileAccess.WRITE); cf.store_string(JSON.stringify({"pos": [cam.global_position.x, cam.global_position.y, cam.global_position.z], "rot": [cam.rotation_degrees.x, cam.rotation_degrees.y, cam.rotation_degrees.z], "size": cam.size, "w": vp.size.x, "h": vp.size.y})); cf.close()
+	print("rendered scene")
+
+# ---------------------------------------------------------------- iso (wide land) props + glb export for Blender
+func m_tree_a(o: Node3D) -> void: tree(o, Vector3.ZERO, 1.0, true, 3)
+func m_tree_b(o: Node3D) -> void: tree(o, Vector3.ZERO, 1.0, false, 8)
+func m_pine(o: Node3D) -> void: pine(o, Vector3.ZERO, 1.0)
+func m_picket(o: Node3D) -> void: picket(o, Vector3(-2, 0, 0), Vector3(2, 0, 0))
+func m_hedge(o: Node3D) -> void:
+	box(o, Vector3(4.0, 1.5, 1.4), M(Color("#4E9E38"), "fine", 0.8), Vector3(0, 0.75, 0), Vector3.ZERO, 0.6)
+	for i in 5: lumpy(o, 0.55, M(Color("#5BAA40"), "fine", 0.8), Vector3(-1.6 + i * 0.8, 1.4, 0.1), Vector3(1, 0.7, 1), 0.3, 500 + i, 12)
+func m_bed9(o: Node3D) -> void:
+	var W := 9.0
+	box(o, Vector3(W - 0.4, 0.5, W - 0.4), M(SOIL, "soft", 0.7), Vector3(0, 0.3, 0), Vector3.ZERO, 0.2)
+	for i in 4: box(o, Vector3(W - 1.6, 0.32, 1.2), M(SOIL.lightened(0.06), "fine", 0.9), Vector3(0, 0.6, -3.0 + i * 2.0), Vector3.ZERO, 0.16)
+	for sx in [-1, 1]: box(o, Vector3(0.6, 1.0, W + 0.6), M(WOOD, "wood", 0.5), Vector3(sx * W / 2, 0.5, 0), Vector3.ZERO, 0.15)
+	for sz in [-1, 1]: box(o, Vector3(W + 0.6, 1.0, 0.6), M(WOOD3.lerp(WOOD, 0.4), "wood", 0.5), Vector3(0, 0.5, sz * W / 2), Vector3.ZERO, 0.15)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]: cyl(o, 0.42, 0.42, 1.3, M(WOOD2, "wood", 0.5), Vector3(sx * W / 2, 0.65, sz * W / 2), Vector3.ZERO, 14)
+func wheat_at(o: Node3D, stage: int) -> void:
+	var gold := stage == 2
+	var stem := M(Color("#C9A034") if gold else Color("#5FA83A"))
+	var head := M(Color("#F4C542") if gold else Color("#8FCB4E"), "fine", 1.5)
+	var hgt: float = [0.7, 1.3, 1.9][stage]
+	for k in 7:
+		var a := k * 0.9; var rr: float = 0.0 if k == 0 else 0.42
+		var o2 := Vector3(cos(a) * rr, 0, sin(a) * rr)
+		cyl(o, 0.05, 0.09, hgt, stem, o2 + Vector3(0, hgt / 2, 0), Vector3(cos(a) * 10, 0, sin(a) * 10), 6)
+		if stage == 0: sph(o, 0.22, head, o2 + Vector3(0, hgt, 0), Vector3(1.4, 0.5, 0.7), 8)
+		else: sph(o, 0.2 if stage == 1 else 0.24, head, o2 * 1.25 + Vector3(0, hgt + 0.1, 0), Vector3(0.8, 2.0, 0.8), 10)
+	if stage == 2:
+		for k in 4: box(o, Vector3(0.12, 0.05, 0.9), M(Color("#E2B23A")), Vector3(cos(k * 1.6) * 0.5, 0.5, sin(k * 1.6) * 0.5), Vector3(0, k * 45, 30), 0.02)
+func m_wheat_0(o: Node3D) -> void: wheat_at(o, 0)
+func m_wheat_1(o: Node3D) -> void: wheat_at(o, 1)
+func m_wheat_2(o: Node3D) -> void: wheat_at(o, 2)
+func m_flowerbed(o: Node3D) -> void:
+	box(o, Vector3(4.0, 0.5, 1.6), M(SOIL, "soft", 0.7), Vector3(0, 0.25, 0), Vector3.ZERO, 0.2)
+	for i in 4: flowers(o, Vector3(-1.5 + i * 1.0, 0.6, 0), 0.6, [Color("#F2667C"), Color("#FFD34E"), Color("#C9A6FF"), Color("#FF9A4E")][i], 6, 600 + i)
+func m_hay(o: Node3D) -> void:
+	for k in 3: cyl(o, 0.9, 0.9, 1.8, M(GOLD.darkened(0.05), "fine", 1.2), Vector3(-1.0 + k * 2.0, 0.9, 0), Vector3(90, 0, 0))
+	cyl(o, 0.9, 0.9, 1.8, M(GOLD.darkened(0.08), "fine", 1.2), Vector3(0, 2.4, 0), Vector3(90, 0, 0))
+func m_barrel(o: Node3D) -> void:
+	cyl(o, 0.75, 0.82, 2.0, M(WOOD, "wood", 0.6), Vector3(0, 1.0, 0))
+	for yy in [0.35, 1.65]: torus(o, 0.74, 0.88, M(STONE2, "", 1, 0.5, 0.5), Vector3(0, yy, 0))
+func m_bench2(o: Node3D) -> void:
+	box(o, Vector3(3.2, 0.25, 1.0), M(Color("#F4EFE6"), "wood", 0.6), Vector3(0, 1.0, 0), Vector3.ZERO, 0.08)
+	box(o, Vector3(3.2, 0.9, 0.2), M(Color("#F4EFE6"), "wood", 0.6), Vector3(0, 1.6, -0.45), Vector3.ZERO, 0.06)
+	for px in [-1.3, 1.3]: box(o, Vector3(0.2, 1.0, 0.8), M(Color("#E6DED0")), Vector3(px, 0.5, 0), Vector3.ZERO, 0.05)
+
+var EXTRA := ["tree_a", "tree_b", "pine", "picket", "hedge", "bed9", "wheat_0", "wheat_1", "wheat_2", "flowerbed", "hay", "barrel", "bench2"]
+func export_glbs() -> void:
+	var piv := {}
+	var names: Array = BUILDS.keys() + EXTRA
+	DirAccess.make_dir_recursive_absolute("/home/claude/gd/iso/glb")
+	for n in names:
+		for c in holder.get_children(): c.free()
+		var obj := Node3D.new(); holder.add_child(obj)
+		if BUILDS.has(n):
+			call(BUILDS[n].fn, obj)
+			if BUILDS[n].has("pivot"): var p: Vector3 = BUILDS[n].pivot; piv[n] = [p.x, p.y, p.z]
+		else: call("m_" + n, obj)
+		await process_frame
+		var doc := GLTFDocument.new(); var gs := GLTFState.new()
+		doc.append_from_scene(obj, gs)
+		doc.write_to_filesystem(gs, "/home/claude/gd/iso/glb/" + n + ".glb")
+	var f := FileAccess.open("/home/claude/gd/iso/glb/pivots.json", FileAccess.WRITE); f.store_string(JSON.stringify(piv)); f.close()
+	print("exported ", names.size())

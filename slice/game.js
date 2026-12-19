@@ -3,7 +3,9 @@
 // Layers: [HUD] [world canvas, camera-transformed] [callout/tools] [order board] [prompt] — each owns its own screen area.
 import { QuestionEngine, ar, MODE_NAMES } from './qe.js?v=2';
 import { GameShell, REGISTRY } from './shell.js?v=1';
-import * as A from './art.js?v=6';
+import * as A from './art.js?v=7';
+import ISOL from './iso-layout.js?v=1';
+import IA from './iso-art.js?v=1';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
@@ -14,7 +16,9 @@ import { syncRule } from './mastery.js?v=1';
 
 // ---------- config ----------
 const W = 1200, H = 820;
-const VIEW = { x: 110, y: 215, w: 980, h: 545 };          // the part of the world that must always fit on screen
+const ISO = A.ISO;
+const ISOP = (gx, gy, h = 0) => ({ x: ISOL.origin[0] + 7.0711 * (gx + gy), y: ISOL.origin[1] + 3.5355 * (gx - gy) - 8.6603 * h });   // ground metres → world units
+const VIEW = ISO ? { x: ISOL.view[0], y: ISOL.view[1], w: ISOL.view[2], h: ISOL.view[3] } : { x: 110, y: 215, w: 980, h: 545 };          // the part of the world that must always fit on screen
 const ISL = { cx: 600, cy: 470, rx: 545, ry: 255 };
 const GROW_MS = 25000, EGG_MS = 15000;                     // slice timings (production: minutes)
 const YOUNG = ['k1', 'p1', 'p2'];                          // voice-over narration on by default
@@ -25,14 +29,17 @@ const TIERS = [
   { n: 'طاحونة حجر', plots: 6, cost: { coins: 70, wheat: 12, egg: 4, iron: 6, wood: 6 }, grow: 0.75 },
   { n: 'سوق عامر', plots: 8, cost: { coins: 120, wheat: 20, egg: 8, iron: 10, wood: 10 }, bonus: 3 }
 ];
-const PERCH = [{ k: 'barn', x: 774, y: 248 }, { k: 'fence', x: 756, y: 634 }, { k: 'mill', x: 446, y: 336 }, { k: 'stall', x: 1047, y: 396 }, { k: 'well', x: 582, y: 244 }, { k: 'coop', x: 970, y: 274 }];
+const PERCH = ISO ? IA.perch : [{ k: 'barn', x: 774, y: 248 }, { k: 'fence', x: 756, y: 634 }, { k: 'mill', x: 446, y: 336 }, { k: 'stall', x: 1047, y: 396 }, { k: 'well', x: 582, y: 244 }, { k: 'coop', x: 970, y: 274 }];
 const perchOK = i => i < S.tier || i >= 4;     // roofs of the storehouse, well and coop are always there
 // layout follows the art reference: mine left, windmill back-left, well back, farmhouse back-right, market right, scale front-right, fields centre-left
-const MINE = { x: 150, y: 405, s: 0.8 }, SCALEP = { x: 820, y: 640, s: 0.9 }, SAW = { x: 165, y: 578, s: 0.8 };
+const at = (k, s = 1) => ({ ...ISOP(...ISOL[k]), s });
+const MINE = ISO ? at('mine') : { x: 150, y: 405, s: 0.8 }, SCALEP = ISO ? at('scale') : { x: 820, y: 640, s: 0.9 }, SAW = ISO ? at('saw') : { x: 165, y: 578, s: 0.8 };
 const STATION = { mine: MINE, scale: SCALEP, saw: SAW };
-const BARN = { x: 800, y: 365, s: 0.85 }, COOP = { x: 960, y: 352, s: 1.0 }, WELL = { x: 590, y: 305, s: 0.9 }, STALL = { x: 1010, y: 500, s: 0.9 }, MILL = { x: 400, y: 330, s: 0.85 };
+const BARN = ISO ? at('barn') : { x: 800, y: 365, s: 0.85 }, COOP = ISO ? at('coop') : { x: 960, y: 352, s: 1.0 }, WELL = ISO ? at('well') : { x: 590, y: 305, s: 0.9 }, STALL = ISO ? at('stall') : { x: 1010, y: 500, s: 0.9 }, MILL = ISO ? at('mill') : { x: 400, y: 330, s: 0.85 };
+if (ISO) { A.PIV.mill = IA.pivot.windmill; A.PIV.scale = IA.pivot.scale; A.PIV.saw = [8, -47]; A.PIV.beam = 0; A.FLAGS.shadows = false; }
 const POND = null;   // the sea surrounds the island now
 const VILL = [{ x: 925, y: 590, n: 'أم سعد', c: '#2E7D6B' }, { x: 1002, y: 606, n: 'أبو فهد', c: '#B5468B' }, { x: 1075, y: 572, n: 'نورة', c: '#3B6FB6' }];
+if (ISO) VILL.forEach((v, i) => Object.assign(v, ISOP(...ISOL.vill[i])));
 const PRICE = { wheat: 4, egg: 6 };                        // Saqqour's market trade fallback (in-game coins only)
 const NAMES = { wheat: 'قمح', egg: 'بيض', coins: 'عملات', iron: 'حديد', wood: 'خشب' };
 const DECO = [{ k: 'flower', n: 'ورد', cost: 3 }, { k: 'palm', n: 'نخلة', cost: 10 }, { k: 'rock', n: 'صخرة', cost: 2 }];
@@ -93,7 +100,18 @@ async function loadGens() {
 
 // ---------- world model ----------
 const PLOT_GAP = 26;   // room for the water channels between beds
+// iso beds: diamonds on the ground grid; x/y/w/h is the diamond's bounding box (anchor = its bottom tip), cx/cy its centre
+const EX = { x: 7.0711, y: 3.5355 }, EY = { x: 7.0711, y: -3.5355 };          // one ground metre along +x / +y, in world units
+function isoPlotRects(n) {
+  const F = ISOL.field, cols = n <= 4 ? 2 : n <= 6 ? 3 : 4, out = [], hs = F.size / 2, w = 4 * hs * EX.x, h = 4 * hs * EX.y;
+  for (let r = 0; r < 2; r++) for (let c = 0; c < cols; c++) {
+    const gx = F.x + c * F.step, gy = F.y - r * F.step, C = ISOP(gx, gy);
+    out.push({ x: C.x - w / 2, y: C.y - h / 2, w, h, cx: C.x, cy: C.y, gx, gy });
+  }
+  return out.slice(0, n);
+}
 function plotRects(n) {
+  if (ISO) return isoPlotRects(n);
   const cols = n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = 2, w = 100, h = 74, g = PLOT_GAP, tw = cols * w + (cols - 1) * g;
   const x0 = 455 - tw / 2, y0 = 430, out = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push({ x: x0 + c * (w + g), y: y0 + r * (h + g), w, h });
@@ -116,18 +134,19 @@ function tickState(now) {
 // seeded scenery
 const rng = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
 const SCN = { palms: [[92, 470, 0.8], [690, 255, 0.72], [905, 262, 0.72], [1108, 430, 0.82], [1062, 318, 0.68], [318, 298, 0.7]], bushes: [], rocks: [], tufts: [] };
-for (let i = 0; i < 70; i++) { const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.92, x = ISL.cx + Math.cos(a) * ISL.rx * r, y = ISL.cy + Math.sin(a) * ISL.ry * r; if ((x > 180 && x < 730 && y > 395 && y < 650) || Math.abs(x - 760) < 26 || (y > 505 && y < 540 && x > 740 && x < 960)) continue; SCN.tufts.push([x, y]); }
-for (const [x, y] of [[255, 300], [515, 292], [1110, 560], [575, 700], [885, 678]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
-SCN.pots = [[628, 318, 0.6, 1], [540, 712, 0.7, 1], [676, 706, 0.65, 0], [880, 380, 0.6, 1]];
-SCN.fences = [[598, 670, 672, 664], [724, 658, 786, 650], [390, 708, 470, 712]];   // the low fence at the island's front (Saqqour likes to sit on it)
-for (const [x, y] of [[110, 610], [1118, 520], [720, 712], [330, 700], [960, 648]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
-const chick = { x: COOP.x - 30, y: COOP.y + 34, vx: 18, flip: false, peckAt: 2, peck: 0, blinkAt: 1.5, jump: 0 };
+if (ISO) { SCN.palms = ISOL.palms.map(([gx, gy]) => { const p = ISOP(gx, gy); return [p.x, p.y, 1]; }); }
+for (let i = 0; i < (ISO ? 0 : 70); i++) { const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * 0.92, x = ISL.cx + Math.cos(a) * ISL.rx * r, y = ISL.cy + Math.sin(a) * ISL.ry * r; if ((x > 180 && x < 730 && y > 395 && y < 650) || Math.abs(x - 760) < 26 || (y > 505 && y < 540 && x > 740 && x < 960)) continue; SCN.tufts.push([x, y]); }
+if (!ISO) for (const [x, y] of [[255, 300], [515, 292], [1110, 560], [575, 700], [885, 678]]) SCN.bushes.push([x, y, 0.8 + rng() * 0.3]);
+SCN.pots = ISO ? [] : [[628, 318, 0.6, 1], [540, 712, 0.7, 1], [676, 706, 0.65, 0], [880, 380, 0.6, 1]];
+SCN.fences = ISO ? [] : [[598, 670, 672, 664], [724, 658, 786, 650], [390, 708, 470, 712]];   // the low fence at the island's front (Saqqour likes to sit on it)
+if (!ISO) for (const [x, y] of [[110, 610], [1118, 520], [720, 712], [330, 700], [960, 648]]) SCN.rocks.push([x, y, 0.8 + rng() * 0.4]);
+const chick = { x: COOP.x - 30, y: COOP.y + (ISO ? 48 : 34), vx: 18, flip: false, peckAt: 2, peck: 0, blinkAt: 1.5, jump: 0 };
 const saqLife = { blinkAt: 2.5, blink: 0, tilt: 0, tiltTo: 0, tiltAt: 4, hopAt: 14, moveAt: 40, fly: null };
 
 // ---------- canvas + camera ----------
 let cv = $('cv'), cx = null;   // cx: the 2D context (fallback renderer only)
 const stage = $('stage');
-const cam = { s: 1, ox: 0, oy: 0, px: 0, py: 0, tpx: 0, tpy: 0 };
+const cam = { s: 1, ox: 0, oy: 0, px: 0, py: 0, tpx: 0, tpy: 0, z: 1 };
 let dpr = 1, cssW = 0, cssH = 0;
 function resize() {
   const r = stage.getBoundingClientRect(); cssW = r.width; cssH = r.height; dpr = Math.min(2, devicePixelRatio || 1);
@@ -145,7 +164,16 @@ function visibleH() {
 function updateCam(dt) {
   const a = availRect();
   cam.s = Math.min(a.w / VIEW.w, a.h / VIEW.h);
-  if (phone()) cam.s = Math.max(cam.s, 0.6);          // phones: plots stay ≥44px; one-finger drag pans, Next Glow focuses
+  if (phone()) cam.s = Math.max(cam.s, ISO ? 0.5 : 0.6);
+  if (ISO) {   // wide land: pinch / wheel zoom on top of the fit, pan anywhere on the painted land
+    const k0 = RM ? 1 : Math.min(1, dt * 6), Wd = ISOL.world[0], Hd = ISOL.world[1];
+    cam.s *= cam.z; cam.s = Math.max(cam.s, a.w / Wd, a.h / Hd);
+    cam.px += (cam.tpx - cam.px) * k0; cam.py += (cam.tpy - cam.py) * k0;
+    let ox = a.w / 2 - (VIEW.x + VIEW.w / 2) * cam.s + cam.px, oy = a.h / 2 - (VIEW.y + VIEW.h / 2) * cam.s + cam.py;
+    const cx2 = Math.min(0, Math.max(a.w - Wd * cam.s, ox)), cy2 = Math.min(0, Math.max(a.h - Hd * cam.s, oy));
+    cam.px += cx2 - ox; cam.tpx += cx2 - ox; cam.py += cy2 - oy; cam.tpy += cy2 - oy;
+    cam.ox = cx2; cam.oy = cy2; return;
+  }          // phones: plots stay ≥44px; one-finger drag pans, Next Glow focuses
   const k = RM ? 1 : Math.min(1, dt * 6);
   // clamp the pan to the island
   const maxX = Math.max(0, (ISL.rx * 2 + 80) * cam.s / 2 - a.w / 2), maxY = Math.max(0, (VIEW.h + 120) * cam.s / 2 - a.h / 2);
@@ -224,7 +252,31 @@ const dayPhase = () => ((Date.now() / 1000) % 360) / 360;
 const goldOf = ph => ph > 0.55 && ph < 0.9 ? Math.sin((ph - 0.55) / 0.35 * Math.PI) : 0;
 const wobW = (k, now) => { const t0 = fx.sq[k]; if (!t0) return 0; const u = (now - t0) / 520; if (u >= 1) { delete fx.sq[k]; return 0; } return Math.sin(u * Math.PI * 3) * (1 - u) * 0.14; };
 const happyChick = () => S.coop.egg || (S.coop.fedAt && Date.now() - S.coop.fedAt < 3000);
-const PALM_BOX = s => [-74 * s, -152 * s, 74 * s, 8];
+const BX = (key, def, s = 1, pad = 4) => { if (!ISO || !IA.size[key]) return def; const [w, h] = IA.size[key], [ax, ay] = IA.anchor[key]; return [-w * ax * s - pad, -h * ay * s - pad, w * (1 - ax) * s + pad, h * (1 - ay) * s + pad]; };
+const PALM_BOX = s => BX('palm', [-74 * s, -152 * s, 74 * s, 8], s);
+// iso: a diamond bed with its crops in rows × columns (the multiplication array), drawn back to front
+function isoPlot(c, p, t, sway, gh) {
+  A.sprite(c, 'plot', p.cx, p.cy, 1);
+  const off = (gx, gy) => ({ x: p.cx + gx * EX.x + gy * EY.x, y: p.cy + gx * EX.y + gy * EY.y - 3 });
+  const B = 3.4, pts = [];
+  if (p.state !== 'empty') {
+    const r = p.rows || 2, cc = p.cols || 3, grow = p.state === 'ripe' ? 1 : Math.min(1, p.g || 0), st = p.state === 'ripe' ? 2 : grow < 0.45 ? 0 : 1;
+    const sc = Math.min(1, 2.7 / Math.max(r, cc, 2)) * (p.state === 'ripe' ? 1 : 0.65 + 0.35 * grow);
+    for (let i = 0; i < r; i++) for (let j = 0; j < cc; j++) pts.push({ ...off(-B + (j + 0.5) * 2 * B / cc, B - (i + 0.5) * 2 * B / r), k: 'wheat_' + st, sc, i, j });
+  }
+  pts.sort((a, b) => a.y - b.y).forEach(q => { c.save(); if (sway) { c.translate(q.x, q.y); c.transform(1, 0, Math.sin(t * 2 + q.i + q.j) * 0.05, 1, 0, 0); c.translate(-q.x, -q.y); } A.sprite(c, q.k, q.x, q.y, q.sc); c.restore(); });
+  if (gh) {
+    c.save(); c.globalAlpha = 0.92;
+    const seed = (x, y) => { c.fillStyle = '#8B5A2B'; c.beginPath(); c.ellipse(x, y, 3.6, 2.4, -0.4, 0, 7); c.fill(); c.fillStyle = 'rgba(255,235,200,.7)'; c.beginPath(); c.ellipse(x - 1, y - 0.8, 1.2, 0.8, 0, 0, 7); c.fill(); };
+    if (gh.pile) {
+      for (let k = 0; k < gh.pile; k++) { const a = k * 2.4, rad = 0.3 + Math.sqrt(k) * 0.55, q = off(Math.cos(a) * rad, Math.sin(a) * rad); seed(q.x, q.y); }
+      c.setLineDash([6, 6]); c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2;
+      for (let i = 1; i < gh.rows; i++) { const yb = B - i * 2 * B / gh.rows, a = off(-B - 0.4, yb), b = off(B + 0.4, yb); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+      c.setLineDash([]);
+    } else for (let i = 0; i < gh.rows; i++) for (let j = 0; j < gh.cols; j++) { const q = off(-B + (j + 0.5) * 2 * B / gh.cols, B - (i + 0.5) * 2 * B / gh.rows); seed(q.x, q.y); }
+    c.restore();
+  }
+}
 // ---------- the scene: one list of drawables, each knows how to draw itself in 2D and as Pixi sprites ----------
 function sceneItems(now, t) {
   const D = [], fb = fieldBox();
@@ -234,15 +286,19 @@ function sceneItems(now, t) {
     const gh = ghost && ghost.i === i ? ghost : null, ax = p.x + p.w / 2, ay = p.y + p.h, w = wobW('plot' + i, now);
     const sway = p.state === 'empty' || RM ? 0 : Math.floor(t * 6) % 24;
     const key = `${p.state}:${p.rows}x${p.cols}:${p.state === 'growing' ? Math.floor((p.g || 0) * 12) : 0}:${gh ? (gh.pile || 0) + '/' + gh.rows + 'x' + gh.cols : ''}:${sway}`;
+    if (ISO) { const bz = p.cy + p.h / 2, bx = [-p.w / 2 - 12, -p.h / 2 - 70, p.w / 2 + 12, p.h / 2 + 14];
+      D.push({ z: bz, d2: () => wob('plot' + i, p.cx, bz, now, () => isoPlot(cx, p, t, SWAY, gh)),
+        px: V => V.obj('plot' + i, 'objs', key, bx, c => isoPlot(c, { ...p, cx: 0, cy: 0 }, sway / 6, SWAY, gh), { x: p.cx, y: p.cy, sx: 1 + w, sy: 1 - w, z: bz }) });
+      return; }
     D.push({ z: ay, d2: () => wob('plot' + i, ax, ay, now, () => A.plot(cx, p, t, SWAY, gh)),
       px: V => { V.shadow('plot' + i, ax, ay + 3, p.w * 0.54, 8, 0.16); V.obj('plot' + i, 'objs', key, [-p.w / 2 - 10, -p.h - 46, p.w / 2 + 10, 10], c => A.plot(c, { ...p, x: -p.w / 2, y: -p.h }, sway / 6, SWAY, gh), { x: ax, y: ay, sx: 1 + w, sy: 1 - w, z: ay }); } });
   });
   // water channels: from the well down to the field, along its back, and between the beds (the reference's irrigation cross)
   { const segs = canalSegs(), q = RM ? 0 : Math.floor(t * 10), y0 = fb.y0;
     D.push({ z: y0 + 6, d2: () => segs.forEach(p => A.canal(cx, p, t, RM)),
-      px: V => V.obj('canal', 'objs', `canal:${fb.x0}:${fb.x1}:${q}`, [fb.x0 - 30, WELL.y - 10, Math.max(fb.x1, WELL.x) + 30, fb.y1 + 10], c => segs.forEach(p => A.canal(c, p, q / 10, RM)), { x: 0, y: 0, z: y0 + 6 }) }); }
+      px: V => V.obj('canal', 'objs', `canal:${fb.x0}:${fb.x1}:${q}`, ISO ? [Math.min(fb.x0, WELL.x) - 30, Math.min(fb.y0, WELL.y) - 30, fb.x1 + 30, fb.y1 + 10] : [fb.x0 - 30, WELL.y - 10, Math.max(fb.x1, WELL.x) + 30, fb.y1 + 10], c => segs.forEach(p => A.canal(c, p, q / 10, RM)), { x: 0, y: 0, z: y0 + 6 }) }); }
   SCN.fences.forEach(([a, b, c2, d], i) => D.push({ z: Math.max(b, d), d2: () => A.fence(cx, a, b, c2, d), px: V => V.obj('ffence' + i, 'objs', 'ffence' + i, [Math.min(a, c2) - 8, Math.min(b, d) - 30, Math.max(a, c2) + 8, Math.max(b, d) + 4], c => A.fence(c, a, b, c2, d), { x: 0, y: 0, z: Math.max(b, d) }) }));
-  if (S.tier >= 2) {
+  if (S.tier >= 2 && !ISO) {
     D.push({ z: fb.y0, d2: () => A.fence(cx, fb.x0, fb.y0, fb.x1, fb.y0), px: V => V.obj('fenceB', 'objs', `fb:${fb.x0}`, [fb.x0 - fb.cx - 4, -26, fb.x1 - fb.cx + 4, 4], c => A.fence(c, fb.x0 - fb.cx, 0, fb.x1 - fb.cx, 0), { x: fb.cx, y: fb.y0, z: fb.y0 }) });
     const fy = fb.y1 + 6;
     D.push({ z: fy, d2: () => { A.fence(cx, fb.x0, fy, fb.cx - 40, fy); A.fence(cx, fb.cx + 40, fy, fb.x1, fy); },
@@ -255,44 +311,44 @@ function sceneItems(now, t) {
   // the storehouse (المخزن) and the coop
   { const w = wobW('barn', now), sq = fx.squash.barn, lq = S.tier >= 3 && !RM ? Math.floor(t * 6) % 12 : 0;
     D.push({ z: BARN.y, d2: () => wob('barn', BARN.x, BARN.y, now, () => A.barn(cx, BARN.x, BARN.y, BARN.s, sq, S.tier, t)),
-      px: sprite('barn', `barn:${S.tier}:${lq}`, [-110, -160, 112, 14], c => A.barn(c, 0, 0, BARN.s, 0, S.tier, lq / 6), { x: BARN.x, y: BARN.y, sx: (1 + w) * (1 + sq * 0.05), sy: (1 - w) * (1 - sq * 0.06) }, [BARN.x, BARN.y + 4, 104 * BARN.s, 22 * BARN.s, 0.24]) }); }
+      px: sprite('barn', `barn:${S.tier}:${lq}`, BX('barn', [-110, -160, 112, 14]), c => A.barn(c, 0, 0, BARN.s, 0, S.tier, lq / 6), { x: BARN.x, y: BARN.y, sx: (1 + w) * (1 + sq * 0.05), sy: (1 - w) * (1 - sq * 0.06) }, [BARN.x, BARN.y + 4, 104 * BARN.s, 22 * BARN.s, 0.24]) }); }
   { const w = wobW('coop', now); D.push({ z: COOP.y, d2: () => wob('coop', COOP.x, COOP.y, now, () => A.coop(cx, COOP.x, COOP.y, COOP.s)),
-      px: sprite('coop', 'coop', [-52, -92, 52, 8], c => A.coop(c, 0, 0, COOP.s), { x: COOP.x, y: COOP.y, sx: 1 + w, sy: 1 - w }, [COOP.x, COOP.y + 4, 52 * COOP.s, 12 * COOP.s, 0.22]) }); }
+      px: sprite('coop', 'coop', BX('coop', [-52, -92, 52, 8]), c => A.coop(c, 0, 0, COOP.s), { x: COOP.x, y: COOP.y, sx: 1 + w, sy: 1 - w }, [COOP.x, COOP.y + 4, 52 * COOP.s, 12 * COOP.s, 0.22]) }); }
   { const st = { peck: chick.peck, blink: chick.blink > 0, jump: chick.jump }, happy = happyChick();
     const hop = (happy ? Math.abs(Math.sin(t * 8)) * 6 : 0) + (chick.jump > 0 ? Math.sin(chick.jump * Math.PI) * 16 : 0), jq = chick.jump > 0.85 ? (1 - chick.jump) * 1.2 : 0;
     D.push({ z: chick.y, d2: () => A.chicken(cx, chick.x, chick.y, 1.15, t, happy, chick.flip, st),
       px: V => { V.shadow('chick', chick.x, chick.y + 2, 11 * 1.15 * (1 - hop / 40), 4 * 1.15, 0.22);
-        V.obj('chick', 'objs', `ch:${Math.round(st.peck * 8)}:${st.blink ? 1 : 0}`, [-26, -44, 26, 8], c => A.chicken(c, 0, 0, 1.15, 0, false, false, { peck: st.peck, blink: st.blink }), { x: chick.x, y: chick.y - hop, sx: (chick.flip ? -1 : 1) * (1 + jq * 0.25), sy: 1 - jq * 0.25, z: chick.y }); } }); }
+        V.obj('chick', 'objs', `ch:${Math.round(st.peck * 8)}:${st.blink ? 1 : 0}`, BX('chicken', [-26, -44, 26, 8], 1.15), c => A.chicken(c, 0, 0, 1.15, 0, false, false, { peck: st.peck, blink: st.blink }), { x: chick.x, y: chick.y - hop, sx: (chick.flip ? -1 : 1) * (1 + jq * 0.25), sy: 1 - jq * 0.25, z: chick.y }); } }); }
   if (S.coop.egg) D.push({ z: COOP.y + 1, d2: () => A.icon(cx, 'egg', COOP.x + 34, COOP.y - 6, 1.2), px: V => V.inst('egg', 'objs', 'icon:egg:1.2', [-14, -16, 14, 16], c => A.icon(c, 'egg', 0, 0, 1.2), { x: COOP.x + 34, y: COOP.y - 6, z: COOP.y + 1 }) });
   { const w = wobW('well', now), q = RM ? 0 : Math.floor(t * 10) % 20;
     D.push({ z: WELL.y, d2: () => wob('well', WELL.x, WELL.y, now, () => A.well(cx, WELL.x, WELL.y, WELL.s, t, RM)),
-      px: sprite('well', `well:${q}`, [-40, -90, 40, 12], c => A.well(c, 0, 0, WELL.s, q / 10, RM), { x: WELL.x, y: WELL.y, sx: 1 + w, sy: 1 - w }, [WELL.x, WELL.y + 4, 36 * WELL.s, 9 * WELL.s, 0.22]) }); }
+      px: sprite('well', `well:${q}`, BX('well', [-40, -90, 40, 12]), c => A.well(c, 0, 0, WELL.s, q / 10, RM), { x: WELL.x, y: WELL.y, sx: 1 + w, sy: 1 - w }, [WELL.x, WELL.y + 4, 36 * WELL.s, 9 * WELL.s, 0.22]) }); }
   // the three stations: static body + moving parts as their own sprites
   { const w = wobW('mine', now), k = RM ? 0 : kickK('mine', now, 600), jx = k > 0 ? Math.sin(k * 60) * 3 * k : 0;
     D.push({ z: MINE.y, d2: () => wob('mine', MINE.x, MINE.y, now, () => A.mine(cx, MINE.x, MINE.y, MINE.s, t, k)),
       px: V => { V.shadow('mine', MINE.x, MINE.y + 4, 86 * MINE.s, 16 * MINE.s, 0.24);
-        V.obj('mine', 'objs', 'mine', [-72, -92, 72, 26], c => A.mine(c, 0, 0, MINE.s, 0, 0, 'base'), { x: MINE.x + jx, y: MINE.y, sx: 1 + w, sy: 1 - w });
+        V.obj('mine', 'objs', 'mine', BX('mine', [-72, -92, 72, 26]), c => A.mine(c, 0, 0, MINE.s, 0, 0, 'base'), { x: MINE.x + jx, y: MINE.y, sx: 1 + w, sy: 1 - w });
         A.MINE_GLINTS.forEach(([a, b, ph], gi) => { const g = Math.max(0, Math.sin(t * 2 + ph)); V.inst('glint' + gi, 'objs', 'glint', [-10, -10, 10, 10], c => A.sparkle(c, 0, 0, 8, 1, '#E8F1FA'), { x: MINE.x + jx + a * MINE.s, y: MINE.y + b * MINE.s, sx: (3 + g * 5 * MINE.s) / 8, sy: (3 + g * 5 * MINE.s) / 8, alpha: 0.35 + 0.65 * g, z: MINE.y + 0.5 }); }); } }); }
   { const w = wobW('scale', now), sk = kickK('scale', now, 1100), tilt = RM ? 0 : Math.sin(t * 1.5) * 0.06 + Math.sin(sk * 22) * sk * 0.22, s2 = SCALEP.s;
     D.push({ z: SCALEP.y, d2: () => wob('scale', SCALEP.x, SCALEP.y, now, () => A.scale(cx, SCALEP.x, SCALEP.y, s2, tilt, sk)),
       px: V => { V.shadow('scale', SCALEP.x, SCALEP.y + 4, 62 * s2, 12 * s2, 0.22);
-        V.obj('scale', 'objs', 'scale', [-40, -68, 40, 10], c => A.scale(c, 0, 0, s2, 0, 0, 'base'), { x: SCALEP.x, y: SCALEP.y, sx: 1 + w, sy: 1 - w });
-        V.obj('beam', 'objs', `beam:${sk > 0 ? Math.round(sk * 8) : 0}`, [-76, -40, 76, 40], c => A.scale(c, 0, 0, s2, 0, sk > 0 ? Math.round(sk * 8) / 8 : 0, 'beam'), { x: SCALEP.x, y: SCALEP.y - 66 * s2 * (1 - w), rot: tilt, sx: 1 + w, sy: 1 - w, z: SCALEP.y + 0.5 }); } }); }
+        V.obj('scale', 'objs', 'scale', BX('scale', [-40, -68, 40, 10]), c => A.scale(c, 0, 0, s2, 0, 0, 'base'), { x: SCALEP.x, y: SCALEP.y, sx: 1 + w, sy: 1 - w });
+        V.obj('beam', 'objs', `beam:${sk > 0 ? Math.round(sk * 8) : 0}`, BX('scale_beam', [-76, -40, 76, 40]), c => A.scale(c, 0, 0, s2, 0, sk > 0 ? Math.round(sk * 8) / 8 : 0, 'beam'), { x: SCALEP.x + A.PIV.scale[0] * s2, y: SCALEP.y + A.PIV.scale[1] * s2 * (1 - w), rot: tilt, sx: 1 + w, sy: 1 - w, z: SCALEP.y + 0.5 }); } }); }
   { const w = wobW('saw', now), k = RM ? 0 : kickK('saw', now, 900), slide = k > 0 ? Math.sin(k * 26) * 16 * k : 0, s2 = SAW.s, wd = Math.min(4, S.inv.wood || 0);
     D.push({ z: SAW.y, d2: () => wob('saw', SAW.x, SAW.y, now, () => A.sawbench(cx, SAW.x, SAW.y, s2, t, S.inv.wood, k)),
       px: V => { V.shadow('saw', SAW.x, SAW.y + 4, 66 * s2, 12 * s2, 0.22);
-        V.obj('saw', 'objs', `saw:${wd}`, [-84, -64, 66, 8], c => A.sawbench(c, 0, 0, s2, 0, wd, 0, 'bench'), { x: SAW.x, y: SAW.y, sx: 1 + w, sy: 1 - w });
-        V.obj('blade', 'objs', 'blade', [-48, -24, 48, 24], c => A.sawbench(c, 0, 0, s2, 0, 0, 0, 'saw'), { x: SAW.x + (10 + slide) * s2, y: SAW.y - 54 * s2 * (1 - w), rot: RM ? 0 : Math.sin(t * 2) * 0.03, z: SAW.y + 0.5 }); } }); }
+        V.obj('saw', 'objs', `saw:${wd}`, BX('sawbench', [-84, -64, 66, 8]), c => A.sawbench(c, 0, 0, s2, 0, wd, 0, 'bench'), { x: SAW.x, y: SAW.y, sx: 1 + w, sy: 1 - w });
+        V.obj('blade', 'objs', 'blade', BX('saw_blade', [-48, -24, 48, 24]), c => A.sawbench(c, 0, 0, s2, 0, 0, 0, 'saw'), { x: SAW.x + (A.PIV.saw[0] + slide) * s2, y: SAW.y + A.PIV.saw[1] * s2 * (1 - w), rot: RM ? 0 : Math.sin(t * 2) * 0.03, z: SAW.y + 0.5 }); } }); }
   // سوق الديرة
   { const w = wobW('stall', now);
     D.push({ z: STALL.y, d2: () => wob('stall', STALL.x, STALL.y, now, () => A.stall(cx, STALL.x, STALL.y, STALL.s, S.tier)),
-      px: sprite('stall', `stall:${S.tier}`, [-122, -104, 122, 14], c => A.stall(c, 0, 0, STALL.s, S.tier), { x: STALL.x, y: STALL.y, sx: 1 + w, sy: 1 - w }, [STALL.x, STALL.y + 4, 110 * STALL.s, 18 * STALL.s, 0.22]) }); }
+      px: sprite('stall', `stall:${S.tier}`, BX('market', [-122, -104, 122, 14]), c => A.stall(c, 0, 0, STALL.s, S.tier), { x: STALL.x, y: STALL.y, sx: 1 + w, sy: 1 - w }, [STALL.x, STALL.y + 4, 110 * STALL.s, 18 * STALL.s, 0.22]) }); }
   if (S.tier >= 3) { const w = wobW('mill', now);
     D.push({ z: MILL.y, d2: () => wob('mill', MILL.x, MILL.y, now, () => A.windmill(cx, MILL.x, MILL.y, MILL.s, t, RM)),
       px: V => { V.shadow('mill', MILL.x, MILL.y + 4, 42 * MILL.s, 10 * MILL.s, 0.22);
-        V.obj('mill', 'objs', 'mill', [-34, -150, 34, 8], c => A.windmill(c, 0, 0, MILL.s, 0, true, 'body'), { x: MILL.x, y: MILL.y, sx: 1 + w, sy: 1 - w });
-        V.obj('sails', 'objs', 'sails', [-70, -70, 70, 70], c => A.windmill(c, 0, 0, MILL.s, 0, true, 'sails'), { x: MILL.x, y: MILL.y - 118 * MILL.s * (1 - w), rot: RM ? 0.3 : t * 0.9, z: MILL.y + 0.5 }); } }); }
-  if (S.tier >= 4) { const q = RM ? 0 : Math.floor(t * 6) % 12;
+        V.obj('mill', 'objs', 'mill', BX('windmill', [-34, -150, 34, 8]), c => A.windmill(c, 0, 0, MILL.s, 0, true, 'body'), { x: MILL.x, y: MILL.y, sx: 1 + w, sy: 1 - w });
+        V.obj('sails', 'objs', 'sails', BX('windmill_sails', [-70, -70, 70, 70], MILL.s), c => A.windmill(c, 0, 0, MILL.s, 0, true, 'sails'), { x: MILL.x + A.PIV.mill[0] * MILL.s, y: MILL.y + A.PIV.mill[1] * MILL.s * (1 - w), rot: RM ? 0.3 : t * 0.9, z: MILL.y + 0.5 }); } }); }
+  if (S.tier >= 4 && !ISO) { const q = RM ? 0 : Math.floor(t * 6) % 12;
     D.push({ z: STALL.y - 120, d2: () => A.bunting(cx, STALL.x - 100, STALL.y - 104, STALL.x + 100, STALL.y - 104, t),
       px: V => V.obj('bunting', 'objs', 'bunt:' + q, [-106, -112, 106, -60], c => A.bunting(c, -100, -104, 100, -104, q / 6), { x: STALL.x, y: STALL.y, z: STALL.y - 120 }) }); }
   // palms sway by skewing the whole tree from its base (no re-draw); a tap shakes the crown
@@ -306,11 +362,12 @@ function sceneItems(now, t) {
       : o.k === 'rock' ? sprite('deco' + i, 'rock:0.9', [-16, -17, 16, 4], c => A.rock(c, 0, 0, 0.9), { x: o.x, y: o.y }, [o.x, o.y + 2, 13, 4.5, 0.15])
       : sprite('deco' + i, 'flower:' + (Math.floor(o.x) % 3), [-12, -28, 12, 4], c => flowerOn(c, 0, 0, 0, Math.floor(o.x) % 3), { x: o.x, y: o.y, skx: -Math.sin(t * 2 + o.x) * 2 * SWAY / 16 }, [o.x, o.y + 2, 10, 3, 0.15]) }));
   // villagers bob while they wait; their need bubbles float above
+  const VH = ISO ? Math.round(IA.size.villager_0[1] * IA.anchor.villager_0[1] * 1.1) + 4 : 74;
   S.orders.forEach((o, i) => { const v = VILL[i]; if (!o) return; const w = wobW('vill' + i, now), items = Object.keys(o.need), ok = canFill(o), bw = 18 + items.length * 30, bob = Math.sin(t * 2 + i) * 2;
-    D.push({ z: v.y, d2: () => { wob('vill' + i, v.x, v.y, now, () => A.villager(cx, v.x, v.y, 1.1, i, t, true)); A.needBubble(cx, v.x, v.y - 74, items, ok); },
+    D.push({ z: v.y, d2: () => { wob('vill' + i, v.x, v.y, now, () => A.villager(cx, v.x, v.y, 1.1, i, t, true)); A.needBubble(cx, v.x, v.y - VH, items, ok); },
       px: V => { V.shadow('vill' + i, v.x, v.y + 2, 16 * 1.1, 5 * 1.1, 0.2);
-        V.obj('vill' + i, 'objs', 'vill' + i, [-22, -76, 22, 6], c => A.villager(c, 0, 0, 1.1, i, -i / 2, true), { x: v.x, y: v.y, sx: 1 + w, sy: (1 - w) * (1 + bob / 60) });
-        V.obj('need' + i, 'objs', `need:${items.join(',')}:${ok}`, [-bw / 2 - 4, -38, bw / 2 + 4, 8], c => A.needBubble(c, 0, 0, items, ok), { x: v.x, y: v.y - 74 - bob, z: v.y + 0.5 }); } }); });
+        V.obj('vill' + i, 'objs', 'vill' + i, BX('villager_' + i, [-22, -76, 22, 6], 1.1), c => A.villager(c, 0, 0, 1.1, i, -i / 2, true), { x: v.x, y: v.y, sx: 1 + w, sy: (1 - w) * (1 + bob / 60) });
+        V.obj('need' + i, 'objs', `need:${items.join(',')}:${ok}`, [-bw / 2 - 4, -38, bw / 2 + 4, 8], c => A.needBubble(c, 0, 0, items, ok), { x: v.x, y: v.y - VH - bob, z: v.y + 0.5 }); } }); });
   // Saqqour: one sprite, alive through transforms — breathing, blinking, head tilt, hop / wing-hop, roof-to-roof flights
   { const sp = saqPos(now), pose = saqLife.fly ? 'jump' : fx.saqPose, hop = saqLife.fly ? 0 : fx.saqHop, blink = saqLife.blink > 0 && pose === 'idle';
     const H = A.hopShape(hop), br = RM ? 0 : Math.sin(t * 2.4) * 0.025, F = saqLife.fly, gy = F ? F.a.y + (F.b.y - F.a.y) * Math.min(1, (now - F.t0) / F.dur) : sp.y;
@@ -323,15 +380,16 @@ function sceneItems(now, t) {
 function draw2d(now, t) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const phase = dayPhase();
-  A.sky(cx, cssW, cssH, phase);
   const drift = RM ? 0 : t * 6;
+  if (ISO) { cx.fillStyle = '#4E8B36'; cx.fillRect(0, 0, cssW, cssH); } else {
+  A.sky(cx, cssW, cssH, phase);
   A.farIsland(cx, ((cssW * 0.15 + drift * 0.3) % (cssW + 200)) - 100, cssH * 0.22, 0.8);
   A.farIsland(cx, ((cssW * 0.8 + drift * 0.2) % (cssW + 200)) - 100, cssH * 0.3, 0.6);
-  for (let i = 0; i < 5; i++) A.cloud(cx, ((i * 260 + drift * (0.6 + i * 0.15)) % (cssW + 300)) - 150, 40 + i * 37 % 120, 0.7 + (i % 3) * 0.2, 0.85);
+  for (let i = 0; i < 5; i++) A.cloud(cx, ((i * 260 + drift * (0.6 + i * 0.15)) % (cssW + 300)) - 150, 40 + i * 37 % 120, 0.7 + (i % 3) * 0.2, 0.85); }
   cx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, dpr * cam.ox, dpr * cam.oy);
   groundOn(cx);
   if (!A.hasImg('island')) for (const [x, y] of SCN.tufts) A.grassTuft(cx, x, y, t, SWAY);
-  if (!RM) { cx.save(); cx.globalAlpha = 0.07; cx.fillStyle = '#123'; for (let i = 0; i < 2; i++) { const x = ((t * 14 + i * 600) % 1500) - 150; cx.beginPath(); cx.ellipse(x, 380 + i * 180, 150, 40, 0, 0, 7); cx.fill(); } cx.restore(); }
+  if (!RM) { cx.save(); cx.globalAlpha = 0.07; cx.fillStyle = '#123'; for (let i = 0; i < 2; i++) { const x = ISO ? ((t * 14 + i * 1300) % 2800) - 200 : ((t * 14 + i * 600) % 1500) - 150; cx.beginPath(); cx.ellipse(x, ISO ? 620 + i * 380 : 380 + i * 180, ISO ? 220 : 150, ISO ? 60 : 40, 0, 0, 7); cx.fill(); } cx.restore(); }
   for (const r of ringList()) A.ring(cx, r.x, r.y, r.r, r.state, t);
   if (glow) A.glowTarget(cx, glow.x, glow.y, glow.r, t);
   sceneItems(now, t).sort((a, b) => a.z - b.z).forEach(o => o.d2());
@@ -352,6 +410,7 @@ const PATHS = fb => [
 // island, cliff, shore and cobblestone paths (fields, canals, buildings and everything else still draw on top)
 const GROUND_RECT = [30, 190, 1140, 640];
 function groundOn(c) {
+  if (ISO) { A.drawGround(c, [0, 0, ISOL.world[0], ISOL.world[1]]); return; }   // the painted land already has its paths, fences and trees
   if (A.hasImg('island')) A.drawGround(c, GROUND_RECT); else A.island(c, ISL.cx, ISL.cy, ISL.rx, ISL.ry);
   const fb = fieldBox();   // the paths follow the field as it grows, so they stay procedural over the painted ground
   for (const p of PATHS(fb)) A.cobble(c, p, 30);
@@ -365,6 +424,14 @@ function ringList() {
 // ---------- PixiJS renderer ----------
 const PART_BOX = [-12, -12, 12, 12];
 function canalSegs() {
+  if (ISO) {
+    const F = ISOL.field, P = S.plots, cols = Math.max(...P.map(p => Math.round((p.gx - F.x) / F.step))) + 1, hs = F.size / 2, g = (F.step - F.size) / 2;
+    const xL = F.x - hs - g, xR = F.x + (cols - 1) * F.step + hs + g, yB = F.y + hs + g, yF = F.y - F.step - hs, P2 = (a, b) => { const q = ISOP(a, b); return [q.x, q.y]; };
+    const segs = [[P2(...ISOL.well), P2(ISOL.well[0], yB), P2(xL, yB)], [P2(xL, yB), P2(xR, yB)]];
+    for (let k = 1; k < cols; k++) { const gx = F.x + (k - 0.5) * F.step; segs.push([P2(gx, yB), P2(gx, yF)]); }
+    segs.push([P2(xL, F.y - F.step / 2), P2(xR, F.y - F.step / 2)]);
+    return segs;
+  }
   const P = S.plots, fb = fieldBox(), top = Math.min(...P.map(p => p.y)) - 12, bot = Math.max(...P.map(p => p.y + p.h)) + 2;
   const xs = [...new Set(P.map(p => p.x))].sort((a, b) => a - b), rowsY = [...new Set(P.map(p => p.y))].sort((a, b) => a - b);
   const segs = [[[WELL.x, WELL.y + 8], [WELL.x, top], [xs[0] - 6, top]]];
@@ -379,7 +446,7 @@ async function pickRenderer() {
   let off = false; try { off = sessionStorage.getItem('dm_px_off') === '1'; } catch (e) {}
   if (want !== '2d' && !off) {
     try {
-      const { createPixiView } = await import('./pixi-view.js?v=1');
+      const { createPixiView } = await import('./pixi-view.js?v=2');
       resize();
       PX = await Promise.race([createPixiView(cv, { A, w: cssW, h: cssH, dpr, onLost: () => { try { sessionStorage.setItem('dm_px_off', '1'); } catch (e) {} fallback2d(); } }),
         new Promise((_, no) => setTimeout(() => no(new Error('pixi timeout')), 9000))]);
@@ -400,6 +467,13 @@ function fallback2d() {
 function drawPixi(now, t) {
   const V = PX; V.begin(cam, dpr);
   const phase = dayPhase(), drift = RM ? 0 : t * 6;
+  if (ISO && !V._iso) {   // shadows are baked into the iso renders: keep the drawn ones only for Saqqour and things in flight
+    const sh = V.shadow.bind(V); V.shadow = (slot, ...a) => (slot === 'saq' || /^[fpqo]\d/.test(slot)) ? sh(slot, ...a) : null; V._iso = true; }
+  if (ISO) {
+    V.rect('sky', 'bg', 0, 0, cssW, cssH, 0x4E8B36, 1);
+    const im = A.img('island'); if (im) V.image('ground', 'ground', im.img || im, 0, 0, ISOL.world[0], ISOL.world[1]);
+    if (!RM) for (let i = 0; i < 2; i++) V.inst('cshadow' + i, 'ground', 'cshadow', [-150, -40, 150, 40], c => { c.fillStyle = '#123'; c.beginPath(); c.ellipse(0, 0, 150, 40, 0, 0, 7); c.fill(); }, { x: ((t * 14 + i * 1300) % 2800) - 200, y: 620 + i * 380, sx: 1.5, sy: 1.5, alpha: 0.07 });
+  } else {
   // sky (re-drawn every 2 s; time of day moves slowly) + far islands + clouds, in screen space
   V.obj('sky', 'bg', `sky:${Math.floor(Date.now() / 2000)}:${cssW}x${cssH}`, [0, 0, cssW, cssH], c => A.sky(c, cssW, cssH, phase), { x: 0, y: 0 });
   [[0.15, 0.22, 0.8, 0.3], [0.8, 0.3, 0.6, 0.2]].forEach(([fx0, fy, s2, sp], i) => V.inst('far' + i, 'bg', 'far:' + s2, [-80 * s2, -24 * s2, 80 * s2, 74 * s2], c => A.farIsland(c, 0, 0, s2), { x: ((cssW * fx0 + drift * sp) % (cssW + 200)) - 100, y: cssH * fy }));
@@ -409,6 +483,7 @@ function drawPixi(now, t) {
   V.obj('ground', 'ground', `ground:${fb.x0}:${fb.x1}:${A.hasImg('island') ? 'art' : 'p'}`, [20, 180, 1180, 880], c => groundOn(c), { x: 0, y: 0, z: 0 });
   if (!A.hasImg('island')) SCN.tufts.forEach(([x, y], i) => V.inst('tuft' + i, 'ground', 'tuft', [-10, -14, 10, 2], c => A.grassTuft(c, 0, 0, 0, 0), { x, y, skx: -Math.sin(t * 2 + x * 0.05) * 2 * SWAY / 12 }));
   if (!RM) for (let i = 0; i < 2; i++) V.inst('cshadow' + i, 'ground', 'cshadow', [-150, -40, 150, 40], c => { c.fillStyle = '#123'; c.beginPath(); c.ellipse(0, 0, 150, 40, 0, 0, 7); c.fill(); }, { x: ((t * 14 + i * 600) % 1500) - 150, y: 380 + i * 180, alpha: 0.07 });
+  }
   // kid-facing rings + the Next Glow target
   for (const r of ringList()) { const pulse = r.state === 'glow' ? 0.55 + 0.45 * Math.sin(t * 3) : 1;
     V.obj('ring:' + r.k, 'rings', `ring:${r.state}:${Math.round(r.r)}`, [-r.r - 28, -r.r * 0.38 - 40, r.r + 28, r.r * 0.38 + 28], c => A.ring(c, 0, 0, r.r, r.state, Math.PI / 6), { x: r.x, y: r.y, alpha: r.state === 'glow' ? 0.6 + 0.4 * pulse : 1 }); }
@@ -470,15 +545,31 @@ function flowerOn(c, x, y, t, col) { c.save(); c.translate(x, y); A.shadow(c, 0,
 
 // ---------- input: tap, swipe-to-harvest, drag-to-pan ----------
 let ptr = null, ghost = null, decoMode = null;
+const touches = new Map(); let pinch = null;
+function zoomAt(z, sx, sy) {   // keep the world point under (sx, sy) where it is while the zoom changes
+  const wpt = toWorld(sx, sy), a = availRect(), base = cam.s / cam.z;
+  cam.z = Math.max(0.55, Math.min(1.8, z));
+  const s2 = base * cam.z; cam.tpx = cam.px = sx - wpt.x * s2 - (a.w / 2 - (VIEW.x + VIEW.w / 2) * s2); cam.tpy = cam.py = sy - wpt.y * s2 - (a.h / 2 - (VIEW.y + VIEW.h / 2) * s2);
+}
 function bindInput(cv) {
+if (ISO) {
+  cv.addEventListener('wheel', e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(cam.z * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  cv.addEventListener('pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { const [a, b] = [...touches.values()], r = stage.getBoundingClientRect(); pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top }; ptr = null; } });
+  cv.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size === 2) { const [a, b] = [...touches.values()]; zoomAt(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, pinch.mx, pinch.my); } });
+  const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) { if (pinch) ptr = null; pinch = null; } };
+  cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+}
 cv.addEventListener('pointerdown', e => {
+  if (pinch) return;
   try { cv.setPointerCapture(e.pointerId); } catch (x) {}
   const r = stage.getBoundingClientRect(), w = toWorld(e.clientX - r.left, e.clientY - r.top);
   const p = plotAt(w); ptr = { x: e.clientX, y: e.clientY, moved: false, harvest: !!(p && p.state === 'ripe'), sx: cam.tpx, sy: cam.tpy, got: 0 };
   if (ptr.harvest) ptr.got += harvest(p);
 });
 cv.addEventListener('pointermove', e => {
-  if (!ptr) return;
+  if (!ptr || pinch) return;
   const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
   if (Math.hypot(dx, dy) > 8) ptr.moved = true;
   const r = stage.getBoundingClientRect(), w = toWorld(e.clientX - r.left, e.clientY - r.top);
@@ -494,8 +585,10 @@ cv.addEventListener('pointerup', e => {
 cv.addEventListener('pointercancel', () => { ptr = null; });
 }
 bindInput(cv);
-const plotAt = w => S.plots.find(p => w.x >= p.x - 6 && w.x <= p.x + p.w + 6 && w.y >= p.y - 30 && w.y <= p.y + p.h + 6);
+const plotAt = w => S.plots.find(p => ISO ? Math.abs(w.x - p.cx) / (p.w / 2 + 8) + Math.abs(w.y - p.cy + 8) / (p.h / 2 + 14) <= 1 : (w.x >= p.x - 6 && w.x <= p.x + p.w + 6 && w.y >= p.y - 30 && w.y <= p.y + p.h + 6));
 const near = (w, o, rx, ry) => Math.abs(w.x - o.x) < rx && w.y < o.y + 20 && w.y > o.y - ry;
+// iso: tap anywhere on the rendered building (its sprite rectangle, trimmed of shadow), classic: the old reach
+const HIT = (w, o, key, rx, ry, s = 1) => { if (!ISO || !IA.size[key]) return near(w, o, rx, ry); const [x0, y0, x1, y1] = BX(key, null, s, 0); return w.x > o.x + x0 * 0.85 && w.x < o.x + x1 * 0.75 && w.y > o.y + y0 && w.y < o.y + Math.max(14, y1 * 0.5); };
 function tap(w) {
   if (!$('prompt').hidden) return;
   if (decoMode) return placeDeco(w);
@@ -508,17 +601,17 @@ function tap(w) {
     if (p.state === 'growing') return toast(`القمح قاعد يكبر… باقي ${ar(Math.ceil((p.dur - (Date.now() - p.at)) / 1000))} ثانية`);
     return;
   }
-  if (near(w, COOP, 80, 100)) { squash('coop'); return coopTap(); }
-  if (near(w, MINE, 80, 110)) { squash('mine'); return station('mine'); }
-  if (near(w, SCALEP, 62, 100)) { squash('scale'); return station('scale'); }
-  if (near(w, SAW, 72, 84)) { squash('saw'); return station('saw'); }
-  for (let i = 0; i < VILL.length; i++) if (S.orders[i] && near(w, VILL[i], 34, 110)) { squash('vill' + i); return showOrder(i); }
-  if (near(w, BARN, 95, 150)) { fx.squash.barn = 1; squash('barn'); sfx('tap.pop'); return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب`); }
-  if (near(w, WELL, 40, 70)) { squash('well'); puff(WELL.x, WELL.y - 16); sfx('pond.splash'); return; }
+  if (HIT(w, COOP, 'coop', 80, 100)) { squash('coop'); return coopTap(); }
+  if (HIT(w, MINE, 'mine', 80, 110)) { squash('mine'); return station('mine'); }
+  if (HIT(w, SCALEP, 'scale', 62, 100)) { squash('scale'); return station('scale'); }
+  if (HIT(w, SAW, 'sawbench', 72, 84)) { squash('saw'); return station('saw'); }
+  for (let i = 0; i < VILL.length; i++) if (S.orders[i] && HIT(w, VILL[i], 'villager_' + i, 34, 110, 1.1)) { squash('vill' + i); return showOrder(i); }
+  if (HIT(w, BARN, 'barn', 95, 150)) { fx.squash.barn = 1; squash('barn'); sfx('tap.pop'); return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب`); }
+  if (HIT(w, WELL, 'well', 40, 70)) { squash('well'); puff(WELL.x, WELL.y - 16); sfx('pond.splash'); return; }
   if (POND && ((w.x - POND.x) / (POND.rx + 8)) ** 2 + ((w.y - POND.y) / (POND.ry + 8)) ** 2 < 1) { kick('pond'); burst('dust', w.x, w.y, 0); sfx('pond.splash'); buzz(8); return; }
-  for (let i = 0; i < SCN.palms.length; i++) { const [x, y, s2] = SCN.palms[i]; if (Math.hypot(w.x - x, (w.y - (y - 100 * s2)) * 1.3) < 60 * s2 || (Math.abs(w.x - x) < 14 && w.y < y && w.y > y - 100 * s2)) return palmTap(i); }
-  if (S.tier >= 3 && near(w, MILL, 40, 150)) { squash('mill'); sfx('tap.pop'); return; }
-  if (near(w, STALL, 80, 120)) { squash('stall'); sfx('tap.pop'); for (let i = 0; i < VILL.length; i++) if (S.orders[i]) return showOrder(i); }
+  for (let i = 0; i < SCN.palms.length; i++) { const [x, y, s2] = SCN.palms[i]; if (ISO ? HIT(w, { x, y }, 'palm', 0, 0, s2) : Math.hypot(w.x - x, (w.y - (y - 100 * s2)) * 1.3) < 60 * s2 || (Math.abs(w.x - x) < 14 && w.y < y && w.y > y - 100 * s2)) return palmTap(i); }
+  if (S.tier >= 3 && HIT(w, MILL, 'windmill', 40, 150)) { squash('mill'); sfx('tap.pop'); return; }
+  if (HIT(w, STALL, 'market', 80, 120)) { squash('stall'); sfx('tap.pop'); for (let i = 0; i < VILL.length; i++) if (S.orders[i]) return showOrder(i); }
 }
 function greet() {
   cheer('wave'); squash('saq'); sfx('saq.hello'); buzz(10);
@@ -877,7 +970,7 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
   addEventListener('resize', () => { resize(); if (!$('prompt').hidden && promptAPI) placePrompt(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); requestAnimationFrame(frame); } });
   requestAnimationFrame(frame);
-  if (phone()) { updateCam(1); const n = nextGlow(); const fb = fieldBox(); focus(n.at ? n.at.x : fb.cx, n.at ? n.at.y : fb.cy); }
+  if (phone()) { updateCam(1); const n = nextGlow(); const fb = fieldBox(), tx = n.at ? n.at.x : fb.cx, ty = n.at ? n.at.y : fb.cy; if (ISO) focus((fb.cx + tx) / 2, (fb.cy + ty) / 2); else focus(tx, ty); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
   if (TEST) window.__slice = { S, QE, cam, toScreen, plots: () => S.plots, nextGlow, prompt: () => promptAPI, station, STATION, openIslandMap, plant: i => { plant(S.plots[i]); return 1; }, menu: () => MENU, renderer: () => PX ? 'pixi' : '2d', pixi: () => PX, world: { chick, POND, PALMS: SCN.palms, saq: () => saqPos(performance.now()), COOP }, fx };   // for automated layout checks
 })();

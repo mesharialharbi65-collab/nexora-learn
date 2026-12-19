@@ -28,12 +28,16 @@ export const FLAGS = { shadows: true };
 // ---- art drop-in: art/manifest.json (optional). Single files and/or TexturePacker-style atlases (JSON "hash" or "array").
 //   { "sprites": { "plot": "art/plot.webp", "market": { "src": "art/market.webp", "size": [170,130] } },
 //     "atlases": [ "art/village.json" ] }                  ← frame names in the atlas = slot keys (e.g. "barn", "saqqor_idle")
-export const MANIFEST = 'art/manifest.json';
+export const ISO = new URLSearchParams(location.search).get('iso') === '1';   // Hay Day-style wide land (preview)
+export const MANIFEST = ISO ? 'art/iso/manifest.json' : 'art/manifest.json';
+export const ANCHOR = {};   // slot → [ax, ay] fractions of the sprite (default bottom-centre; centre for spriteC parts)
+// where moving parts attach, in world units at scale 1 (iso sets these from its renders)
+export const PIV = { mill: [0, -118], scale: [0, -66], saw: [10, -54], beam: 14 };
 async function loadManifest() {
   try {
     const r = await fetch(MANIFEST, { cache: 'no-cache' }); if (!r.ok) return [];
     const m = await r.json(), jobs = [];
-    for (const [k, v] of Object.entries(m.sprites || {})) { if (!v) continue; ASSETS[k] = typeof v === 'string' ? v : v.src; if (v.size) SIZES[k] = v.size; }
+    for (const [k, v] of Object.entries(m.sprites || {})) { if (!v) continue; ASSETS[k] = typeof v === 'string' ? v : v.src; if (v.size) SIZES[k] = v.size; if (v.anchor) ANCHOR[k] = v.anchor; }
     for (const url of m.atlases || []) jobs.push((async () => {
       const a = await (await fetch(url)).json(), base = url.replace(/[^/]*$/, '');
       const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = base + a.meta.image; });
@@ -56,11 +60,12 @@ function drawIm(x, im, dx, dy, dw, dh) { if (im.img) x.drawImage(im.img, im.sx, 
 // draws a final sprite if one was supplied for this slot; returns false so the procedural drawing runs otherwise
 export function sprite(x, key, px, py, s = 1, top = false) {
   const im = IMG[key]; if (!im) return false;
-  const [w, h] = SIZES[key] || [im.width / 2, im.height / 2];
+  const [w, h] = SIZES[key] || [im.width / 2, im.height / 2], an = ANCHOR[key];
+  if (an && !top) { drawIm(x, im, px - w * s * an[0], py - h * s * an[1], w * s, h * s); return true; }
   drawIm(x, im, px - w * s / 2, top ? py : py - h * s, w * s, h * s); return true;
 }
 // centre-anchored variant for parts that rotate or slide (scale beam, windmill sails, saw blade)
-function spriteC(x, key, px, py, s = 1) { const im = IMG[key]; if (!im) return false; const [w, h] = SIZES[key] || [im.width / 2, im.height / 2]; drawIm(x, im, px - w * s / 2, py - h * s / 2, w * s, h * s); return true; }
+function spriteC(x, key, px, py, s = 1) { const im = IMG[key]; if (!im) return false; const [w, h] = SIZES[key] || [im.width / 2, im.height / 2], an = ANCHOR[key] || [0.5, 0.5]; drawIm(x, im, px - w * s * an[0], py - h * s * an[1], w * s, h * s); return true; }
 
 export const C = { ink: '#2A1708', outline: 'rgba(84,50,22,.5)', sea: '#2BB3CF', sea2: '#1B93B6', shallow: '#7FE0E6', foam: '#F4FFFC', terra: '#D46A3C', terra2: '#B4532C', sandstone: '#E8CFA2', sandstone2: '#CFAE7C', rockg: '#B9B3A8', rockg2: '#8F887E', grass: '#9FD064', grass2: '#7DB548', grass3: '#5E9A3A', dirt: '#B9814E', dirt2: '#9C6A3D', sand: '#F2D59C', sand2: '#E3BC7C', cliff: '#D9A066', cliff2: '#B97B45', cliff3: '#9A6236',
   mud: '#DDB487', mud2: '#C0905F', mud3: '#9E6F45', plaster: '#FFF2DA', clay: '#C8693F', clay2: '#A04F2C', leaf: '#3E9B47', leaf2: '#2D7A38', date: '#E0A23A',
@@ -484,7 +489,7 @@ export function windmill(x, px, py, s, t, still, part) {
   const rg = x.createLinearGradient(0, -150 * s, 0, -108 * s); rg.addColorStop(0, '#E07A48'); rg.addColorStop(1, C.terra2);
   x.fillStyle = rg; x.beginPath(); x.moveTo(-32 * s, -106 * s); x.quadraticCurveTo(0, -170 * s, 32 * s, -106 * s); x.closePath(); x.fill(); x.stroke();
   x.fillStyle = 'rgba(0,0,0,.08)'; x.beginPath(); x.ellipse(0, -107 * s, 30 * s, 5 * s, 0, 0, 7); x.fill();
-  if (part !== 'body') { x.translate(0, -118 * s); x.rotate(still ? 0.3 : t * 0.9); millSails(x, s); }
+  if (part !== 'body') { x.translate(PIV.mill[0] * s, PIV.mill[1] * s); x.rotate(still ? 0.3 : t * 0.9); millSails(x, s); }
   x.restore();
 }
 function millSails(x, s) {
@@ -667,10 +672,10 @@ export function scale(x, px, py, s, tilt, glowK = 0, part) {
       const pg = x.createLinearGradient(-4 * s, 0, 4 * s, 0); pg.addColorStop(0, '#E8C25A'); pg.addColorStop(1, '#B98A2B');
       x.fillStyle = pg; rr(x, -3.5 * s, -66 * s, 7 * s, 34 * s, 2); x.fill(); x.stroke(); }
     if (part === 'base') { x.restore(); return; }
-    x.translate(0, -66 * s);
+    x.translate(PIV.scale[0] * s, PIV.scale[1] * s);
   }
   x.rotate(tilt || 0);
-  if (spriteC(x, 'scale_beam', 0, 14 * s, s)) { x.restore(); return; }
+  if (spriteC(x, 'scale_beam', 0, PIV.beam * s, s)) { x.restore(); return; }
   x.strokeStyle = glowK > 0 ? '#E0A800' : C.ink; x.lineWidth = 4; x.beginPath(); x.moveTo(-56 * s, 0); x.lineTo(56 * s, 0); x.stroke();
   for (const sx of [-1, 1]) {
     x.strokeStyle = C.outline; x.lineWidth = 2; x.beginPath(); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 40 * s, 26 * s); x.moveTo(sx * 52 * s, 0); x.lineTo(sx * 64 * s, 26 * s); x.stroke();
@@ -690,7 +695,7 @@ export function sawbench(x, px, py, s, t, wood, kick = 0, part) {
   x.strokeStyle = 'rgba(120,70,30,.35)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-56 * s, -35 * s); x.lineTo(56 * s, -35 * s); x.stroke();
   // the saw slides back and forth after a cut
   const slide = kick > 0 ? Math.sin(kick * 26) * 16 * kick : 0;
-  if (part !== 'bench') { x.save(); x.translate(10 * s + slide * s, -54 * s); x.rotate(-0.25 + Math.sin(t * 2) * 0.03); sawBlade(x, s); x.restore(); }
+  if (part !== 'bench') { x.save(); x.translate(PIV.saw[0] * s + slide * s, PIV.saw[1] * s); x.rotate(-0.25 + Math.sin(t * 2) * 0.03); sawBlade(x, s); x.restore(); }
   for (let i = 0; i < Math.min(4, wood || 0); i++) { x.save(); x.translate(-70 * s + i * 4, -6 * s - i * 9 * s); icon(x, 'wood', 0, 0, 1.1 * s); x.restore(); }
   x.restore();
 }

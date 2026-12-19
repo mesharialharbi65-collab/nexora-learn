@@ -1,0 +1,297 @@
+{
+ "sprites": {
+  "barn": {
+   "src": "art/iso/barn.webp",
+   "size": [
+    236.5,
+    258.0
+   ],
+   "anchor": [
+    0.248,
+    0.7194
+   ]
+  },
+  "plot": {
+   "src": "art/iso/plot.webp",
+   "size": [
+    152.5,
+    94.0
+   ],
+   "anchor": [
+    0.482,
+    0.532
+   ]
+  },
+  "bush": {
+   "src": "art/iso/bush.webp",
+   "size": [
+    82.5,
+    71.5
+   ],
+   "anchor": [
+    0.4103,
+    0.7254
+   ]
+  },
+  "chicken": {
+   "src": "art/iso/chicken.webp",
+   "size": [
+    37.0,
+    53.0
+   ],
+   "anchor": [
+    0.3767,
+    0.6344
+   ]
+  },
+  "chicken_blink": {
+   "src": "art/iso/chicken_blink.webp",
+   "size": [
+    37.0,
+    53.0
+   ],
+   "anchor": [
+    0.3767,
+    0.6344
+   ]
+  },
+  "chicken_peck": {
+   "src": "art/iso/chicken_peck.webp",
+   "size": [
+    38.0,
+    51.0
+   ],
+   "anchor": [
+    0.3668,
+    0.6213
+   ]
+  },
+  "coop": {
+   "src": "art/iso/coop.webp",
+   "size": [
+    122.0,
+    131.0
+   ],
+   "anchor": [
+    0.2516,
+    0.7044
+   ]
+  },
+  "crate": {
+   "src": "art/iso/crate.webp",
+   "size": [
+    60.5,
+    60.0
+   ],
+   "anchor": [
+    0.2648,
+    0.6928
+   ]
+  },
+  "market": {
+   "src": "art/iso/market.webp",
+   "size": [
+    231.0,
+    189.0
+   ],
+   "anchor": [
+    0.3999,
+    0.6451
+   ]
+  },
+  "mine": {
+   "src": "art/iso/mine.webp",
+   "size": [
+    253.0,
+    207.0
+   ],
+   "anchor": [
+    0.2423,
+    0.7528
+   ]
+  },
+  "palm": {
+   "src": "art/iso/palm.webp",
+   "size": [
+    162.0,
+    222.0
+   ],
+   "anchor": [
+    0.3089,
+    0.6445
+   ]
+  },
+  "pot": {
+   "src": "art/iso/pot.webp",
+   "size": [
+    54.0,
+    75.5
+   ],
+   "anchor": [
+    0.3644,
+    0.7064
+   ]
+  },
+  "rock": {
+   "src": "art/iso/rock.webp",
+   "size": [
+    49.5,
+    40.5
+   ],
+   "anchor": [
+    0.4287,
+    0.7518
+   ]
+  },
+  "saw_blade": {
+   "src": "art/iso/saw_blade.webp",
+   "size": [
+    86.0,
+    20.5
+   ],
+   "anchor": [
+    0.5058,
+    0.4989
+   ]
+  },
+  "sawbench": {
+   "src": "art/iso/sawbench.webp",
+   "size": [
+    155.0,
+    76.5
+   ],
+   "anchor": [
+    0.4387,
+    0.7427
+   ]
+  },
+  "scale": {
+   "src": "art/iso/scale.webp",
+   "size": [
+    96.5,
+    110.5
+   ],
+   "anchor": [
+    0.4352,
+    0.6638
+   ]
+  },
+  "scale_beam": {
+   "src": "art/iso/scale_beam.webp",
+   "size": [
+    142.0,
+    41.0
+   ],
+   "anchor": [
+    0.5,
+    0.1816
+   ]
+  },
+  "villager_0": {
+   "src": "art/iso/villager_0.webp",
+   "size": [
+    71.0,
+    106.0
+   ],
+   "anchor": [
+    0.3598,
+    0.6766
+   ]
+  },
+  "villager_1": {
+   "src": "art/iso/villager_1.webp",
+   "size": [
+    71.5,
+    106.0
+   ],
+   "anchor": [
+    0.3573,
+    0.6788
+   ]
+  },
+  "villager_2": {
+   "src": "art/iso/villager_2.webp",
+   "size": [
+    70.5,
+    104.5
+   ],
+   "anchor": [
+    0.3623,
+    0.6816
+   ]
+  },
+  "well": {
+   "src": "art/iso/well.webp",
+   "size": [
+    108.0,
+    116.0
+   ],
+   "anchor": [
+    0.3426,
+    0.7562
+   ]
+  },
+  "wheat_0": {
+   "src": "art/iso/wheat_0.webp",
+   "size": [
+    26.0,
+    25.5
+   ],
+   "anchor": [
+    0.4254,
+    0.5709
+   ]
+  },
+  "wheat_1": {
+   "src": "art/iso/wheat_1.webp",
+   "size": [
+    30.0,
+    38.0
+   ],
+   "anchor": [
+    0.3717,
+    0.6099
+   ]
+  },
+  "wheat_2": {
+   "src": "art/iso/wheat_2.webp",
+   "size": [
+    34.0,
+    47.0
+   ],
+   "anchor": [
+    0.3409,
+    0.6231
+   ]
+  },
+  "windmill": {
+   "src": "art/iso/windmill.webp",
+   "size": [
+    152.0,
+    258.0
+   ],
+   "anchor": [
+    0.2644,
+    0.7172
+   ]
+  },
+  "windmill_sails": {
+   "src": "art/iso/windmill_sails.webp",
+   "size": [
+    132.5,
+    132.5
+   ],
+   "anchor": [
+    0.5007,
+    0.5007
+   ]
+  },
+  "island": {
+   "src": "art/iso/ground.webp",
+   "size": [
+    2400,
+    1700
+   ]
+  }
+ }
+}

@@ -28,7 +28,7 @@ export async function createPixiView(cv, { A, w, h, dpr, onLost }) {
     const resized = canvas.width !== W || canvas.height !== H;
     if (resized) { canvas.width = W; canvas.height = H; }
     const c = canvas.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.setTransform(scale, 0, 0, scale, -l * scale, -t * scale);
-    A.FLAGS.shadows = false; try { draw(c); } finally { A.FLAGS.shadows = true; }
+    const was = A.FLAGS.shadows; A.FLAGS.shadows = false; try { draw(c); } finally { A.FLAGS.shadows = was; }
     return resized;
   }
   const scaleOf = layer => (layer === 'bg' || layer === 'fg') ? Rs : R;
@@ -82,6 +82,12 @@ export async function createPixiView(cv, { A, w, h, dpr, onLost }) {
         const g = c.createRadialGradient(0, 0, 0, 0, 0, 32); g.addColorStop(0, 'rgba(42,23,8,.95)'); g.addColorStop(0.55, 'rgba(42,23,8,.55)'); g.addColorStop(1, 'rgba(42,23,8,0)');
         c.save(); c.scale(1, 0.5); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 32, 0, 7); c.fill(); c.restore();
       }, { x, y, sx: rx / 26, sy: ry / 13, alpha: a * 1.6 });
+    },
+    // a big picture (the painted land) straight from its image: no re-bake when the zoom changes
+    image(slot, layer, img, x, y, w, h) {
+      let s = slots.get(slot);
+      if (!s || s.img !== img) { if (s) { s.sp.destroy(); } s = { sp: new PIXI.Sprite(PIXI.Texture.from(img)), layer, shared: true, img }; L[layer].addChild(s.sp); slots.set(slot, s); }
+      const sp = s.sp; sp.position.set(x, y); sp.width = w; sp.height = h; sp.visible = true; sp._seen = frameNo; return sp;
     },
     rect(slot, layer, x, y, w, h, color, alpha) {   // a flat colour quad (golden-hour tint)
       let s = slots.get(slot);

@@ -18,3 +18,16 @@ perches in `game.js` (`PERCH`) can follow.
 Each model is one function (`m_barn`, `m_market`, `m_mill`, `render_island` …) made of rounded boxes, cylinders,
 lumpy rocks and tile courses. Edit it, re-render that one name, run `post.py`, reload.
 This folder is blocked from the web by `tools/.htaccess`.
+
+## Wide land, Hay Day angle (`?iso=1`)
+The land, buildings and characters are rendered in Blender (Cycles, painted shading) from the Godot models.
+```
+pip install bpy                                                  # Blender as a Python module
+godot … -s kit.gd -- glbs                                        # every model + prop → glb (and pivots.json)
+python3 iso_sprites.py <glb dir> <raw dir>                       # sprites at 45°/30°, soft baked shadows, anchors + pivots
+python3 iso_ground.py <glb dir> ground.png 1.25 24               # the whole land: paths, fences, forest, wadi, mesas, dunes
+python3 post_iso.py <raw dir> <slice dir> ground.png             # → slice/art/iso/*.webp, manifest.json, slice/iso-art.js
+```
+`slice/iso-layout.js` is the one layout both the game and the renders read (ground metres). Props inside the play
+area are only baked into the ground where no building or character stands behind them (so drawing order stays right).
+`blend_render.py` + `grade.py` are the style test (colour match to the reference: green hue ~82°, value ~0.65).
