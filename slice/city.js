@@ -1,7 +1,7 @@
 // درس ومرح — ديرتي: طبقة المدينة (الأرض الواسعة فقط، ?classic=1 ما يتغيّر).
 // أراضي ومباني بثلاث مستويات · إنتاج سريع بدون مؤقتات مملة · نقاط رياضيات/إنجليزي من المحفظة المشتركة ·
 // بوابة صقّور لما تنقص النقاط (روح الجزيرة أو تحدي سريع هنا) · طلبات أهل الديرة · ناس تمشي وحيوانات · نهار/غروب/ليل.
-import { ITEMS, VALUE, BUILDINGS, TIER_NAMES, tierSpeed, tierBonus, cityLevel, LEVEL_XP, price, materials, expandMaterials, ROSTER } from './data/diratiCatalog.js?v=1';
+import { ITEMS, VALUE, BUILDINGS, TIER_NAMES, tierSpeed, tierBonus, cityLevel, LEVEL_XP, price, materials, expandMaterials, ROSTER } from './data/diratiCatalog.js?v=2';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
@@ -11,6 +11,22 @@ const SUBJ_IC = { math: '🔢', english: '🔤' };
 const ISLAND_NAME = { math: 'مملكة الأرقام', english: 'جزيرة الكلمات' };
 const TOD = ['auto', 'day', 'sunset', 'night'], TOD_NAME = { auto: 'حسب الوقت', day: 'نهار', sunset: 'غروب', night: 'ليل' }, TOD_IC = { auto: '🕰️', day: '☀️', sunset: '🌇', night: '🌙' };
 
+// ---------- رسم البكسل: أهل الديرة والحيوانات (art/pix/*.png من tools/artkit/pix.py) ----------
+const PIX = { people: null, animals: null, meta: null };
+(() => { const load = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  fetch('art/pix/pix.json?v=1').then(r => r.json()).then(m => Promise.all([load('art/pix/people.png?v=1'), load('art/pix/animals.png?v=1')]).then(([a, b]) => { PIX.meta = m; PIX.people = a; PIX.animals = b; })).catch(() => {}); })();
+const PS = 1.9;                       // world units per pixel
+const pixShadow = (c, rx) => { c.fillStyle = 'rgba(40,26,12,.28)'; c.beginPath(); c.ellipse(0, 0, rx, rx * 0.32, 0, 0, 7); c.fill(); };
+function drawPerson(c, id, col, s = PS) {
+  if (!PIX.people) return; const p = PIX.meta.people.find(x => x.id === id); if (!p) return;
+  c.save(); pixShadow(c, 9 * s); c.imageSmoothingEnabled = false; c.drawImage(PIX.people, col * 32, p.row * 48, 32, 48, -16 * s, -46 * s, 32 * s, 48 * s); c.restore();
+}
+function drawAnimal(c, kind, f, s = PS) {
+  if (!PIX.animals) return; const a = PIX.meta.animals[kind]; if (!a) return;
+  c.save(); pixShadow(c, a.w * 0.34 * s); c.imageSmoothingEnabled = false; c.drawImage(PIX.animals, f * a.w, a.y, a.w, a.h, -a.w / 2 * s, -(a.h - 2) * s, a.w * s, a.h * s); c.restore();
+}
+const pixReady = () => PIX.people ? 1 : 0;
+
 export function initCity(api) {
   const { S, L, ISOP, A, IA, BX, ar, RM } = api;
   const W = () => window.dmWallet;
@@ -19,6 +35,7 @@ export function initCity(api) {
   const LOT = Object.fromEntries(LOTS.map(l => [l.id, l]));
   const C = S.city || (S.city = { lots: {}, open: LOTS.filter(l => !l.locked).map(l => l.id), orders: [], seq: 1, tod: 'auto', starDay: '' });
   for (const l of LOTS) if (!C.lots[l.id]) C.lots[l.id] = { b: null, t: 0, job: null, stock: 0, last: Date.now() };
+  C.orders = C.orders.map(o => o && ROSTER.some(r => r.id === o.who) && !(api.reserved || []).includes(o.who) ? o : null);   // orders from the old roster go
   for (const k of ['dates', 'stone', 'water', 'cotton', 'milk', 'wool']) S.inv[k] = S.inv[k] || 0;
   const level = () => cityLevel(S.xp || 0);
   const lotType = l => l.special || (l.big ? 'big' : 'std');
@@ -217,7 +234,7 @@ export function initCity(api) {
     return [...set];
   }
   function newOrder(exclude = []) {
-    const busy = new Set(C.orders.filter(Boolean).map(o => o.who).concat(exclude));
+    const busy = new Set(C.orders.filter(Boolean).map(o => o.who).concat(exclude, [...(api.reserved || [])]));
     const free = ROSTER.filter(r => !busy.has(r.id)), who = free[(C.seq * 7) % free.length] || ROSTER[C.seq % ROSTER.length];
     const av = available(), pool = who.likes.filter(k => av.includes(k)).concat(av.filter(k => !who.likes.includes(k)).slice(0, 2));
     const n = 1 + (C.seq % 3 === 0 ? 2 : C.seq % 2), need = {};
@@ -258,7 +275,8 @@ export function initCity(api) {
   // ---------- life: walkers on the sidewalks, animals, Saqqour ----------
   const routes = L.walks.concat(L.paths).filter(p => p.length >= 2).map(p => { const segs = []; let len = 0; for (let i = 1; i < p.length; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); segs.push({ a: p[i - 1], b: p[i], d, s0: len }); len += d; } return { segs, len }; }).filter(r => r.len > 6);
   const along = (rt, u) => { const s = rt.segs.find(s => u <= s.s0 + s.d) || rt.segs[rt.segs.length - 1], k = Math.max(0, Math.min(1, (u - s.s0) / s.d)); return [s.a[0] + (s.b[0] - s.a[0]) * k, s.a[1] + (s.b[1] - s.a[1]) * k]; };
-  const walkers = ROSTER.slice(3).map((r, i) => ({ r, rt: routes[(i * 5 + 1) % routes.length], u: 3 + i * 4, dir: i % 2 ? -1 : 1, v: 1.1 + i * 0.12, wait: 0, wave: 0, say: null, flip: false, p: { x: 0, y: 0 } }));
+  const walkers = ROSTER.map((r, i) => { const rt = routes[(i * 5 + 1) % routes.length]; return { r, rt, u: (i * 7.3) % rt.len, dir: i % 2 ? -1 : 1, v: 0.75 + (i % 5) * 0.1, wait: 0, wave: 0, say: null, flip: false, front: true, p: ISOP(...along(rt, (i * 7.3) % rt.len)) }; });
+  const reserved = new Set(api.reserved || []);          // the three who carry the old village orders
   const critters = [
     { k: 'cat', area: [L.square[0] - 9, L.square[1] - 9, L.square[0] + 9, L.square[1] + 9] },
     { k: 'rabbit', area: [-20, 18, -2, 34] }, { k: 'rabbit', area: [44, -30, 60, -16] },
@@ -279,7 +297,7 @@ export function initCity(api) {
       w.u += w.dir * w.v * dt;
       if (w.u > w.rt.len || w.u < 0) { w.u = Math.max(0, Math.min(w.rt.len, w.u)); w.dir *= -1; w.wait = 1 + Math.random() * 3;
         if (Math.random() < 0.4) { w.rt = routes[Math.floor(Math.random() * routes.length)]; w.u = w.dir > 0 ? 0 : w.rt.len; } }
-      if (Math.random() < dt * 0.04) { w.wave = 1.4; w.say = w.r.hi; }
+      if (Math.random() < dt * 0.02) { w.wave = 1.4; w.say = w.r.hi; }
     }
     for (const c of critters) {
       const ar0 = critterArea(c); if (!ar0) { c.init = false; continue; }
@@ -330,15 +348,33 @@ export function initCity(api) {
       if (ic) { const bob = RM ? 0 : Math.sin(t * 3 + l.g[1]) * 4, pq = prog == null ? 'r' : Math.round(prog * 12);
         D.push(cnv('bub:' + l.id, `bub:${ic}:${pq}`, [-30, -30, 30, 30], c => bubble(c, ic, prog == null ? null : Math.round(prog * 12) / 12), p.x, p.y - top - 26 - bob, p.y + 1)); }
     }
+    const pr = pixReady(), cityOrder = id => C.orders.find(o => o && o.who === id);
     for (const [i, w] of walkers.entries()) {
-      const [gx, gy] = along(w.rt, w.u), q = ISOP(gx, gy), key = w.r.sprite, hop = w.wave > 0 && !RM ? Math.abs(Math.sin(w.wave * 9)) * 5 : (w.wait > 0 ? 0 : Math.abs(Math.sin(t * 8 + i)) * 2);
-      const sgn = w.dir * 1; w.flip = sgn < 0; w.p = { x: q.x, y: q.y };
-      D.push(spr('wk' + i, key, q.x, q.y - hop, 1.1, q.y, { sx: w.flip ? -1 : 1 }));
-      if (w.wave > 0 && w.say) { const txt = w.say; D.push(cnv('say' + i, 'say:' + txt, [-70, -16, 70, 16], c => sayBox(c, txt), q.x, q.y - 104, q.y + 0.6)); }
+      const [gx, gy] = along(w.rt, w.u), q = ISOP(gx, gy), [hx2, hy2] = along(w.rt, Math.max(0, Math.min(w.rt.len, w.u + w.dir * 0.3))), q2 = ISOP(hx2, hy2);
+      if (Math.abs(q2.y - q.y) > 0.2) w.front = q2.y > q.y; if (Math.abs(q2.x - q.x) > 0.2) w.flip = q2.x < q.x;
+      w.p = { x: q.x, y: q.y };
+      const still = RM || w.wait > 0 || w.wave > 0, col = w.wave > 0 ? 8 : (w.front ? 0 : 4) + (still ? 1 : Math.floor(w.u * 5) % 4);
+      const id = w.r.id, key = `pp:${pr}:${id}:${col}`;
+      D.push({ z: q.y, d2: () => { const c = cx(); c.save(); c.translate(q.x, q.y); if (w.flip) c.scale(-1, 1); drawPerson(c, id, col); c.restore(); },
+        px: V => V.obj('wk' + i, 'objs', key, [-16 * PS - 2, -48 * PS, 16 * PS + 2, 6], c => drawPerson(c, id, col), { x: q.x, y: q.y, sx: w.flip ? -1 : 1, z: q.y }) });
+      const top = q.y - 50 * PS + (PIX.meta && PIX.meta.people[i] && PIX.meta.people[i].kid ? 12 * PS : 0);
+      const o = !reserved.has(id) && cityOrder(id);
+      if (o && !(w.wave > 0)) { const ic = ITEMS[Object.keys(o.need)[0]].ic, ok = haveAll(o.need), bob = RM ? 0 : Math.sin(t * 3 + i) * 3;
+        D.push(cnv('ob' + i, `ob:${ic}:${ok}`, [-30, -30, 30, 30], c => { c.save(); c.scale(.8, .8); bubble(c, ic, ok ? 1 : null); c.restore(); }, q.x, top - 6 + bob, q.y + 0.5)); }
+      const oo = reserved.has(id) && api.oldOrder && api.oldOrder(id);
+      if (oo && !(w.wave > 0)) { const bw = 18 + oo.items.length * 30, bob = RM ? 0 : Math.sin(t * 2 + i) * 2;
+        D.push(cnv('nb' + i, `nb:${oo.items.join(',')}:${oo.ok}`, [-bw / 2 - 4, -38, bw / 2 + 4, 8], c => A.needBubble(c, 0, 0, oo.items, oo.ok), q.x, top + 4 - bob, q.y + 0.5)); }
+      if (w.wave > 0 && w.say) { const txt = w.say; D.push(cnv('say' + i, 'say:' + txt, [-70, -16, 70, 16], c => sayBox(c, txt), q.x, top - 8, q.y + 0.6)); }
     }
     for (const [i, c] of critters.entries()) { if (!c.init) continue; const q = ISOP(c.gx, c.gy), j = c.hop > 0 ? Math.sin(c.hop * Math.PI) * 10 : 0;
-      D.push(spr('cr' + i, c.k, q.x, q.y - j, 1, q.y, { sx: c.flip ? -1 : 1 })); }
+      const moving = Math.hypot(c.tx - c.gx, c.ty - c.gy) > 0.05, f = RM || !moving ? 1 : Math.floor(t * 8 + i) % 4;
+      D.push(pixAnimal('cr' + i, c.k, f, q.x, q.y - j, c.flip, q.y)); }
     return D;
+  }
+  function pixAnimal(slot, kind, f, x, y, flip, z = y, s = PS) {
+    const key = `pa:${pixReady()}:${kind}:${f}:${s}`, a = PIX.meta && PIX.meta.animals[kind], w = a ? a.w : 30, h = a ? a.h : 30;
+    return { z, d2: () => { const c = api.ctx(); c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); drawAnimal(c, kind, f, s); c.restore(); },
+      px: V => V.obj(slot, 'objs', key, [-w / 2 * s - 2, -h * s, w / 2 * s + 2, 6], c => drawAnimal(c, kind, f, s), { x, y, sx: flip ? -1 : 1, z }) };
   }
   // tint + lamp glows (screen-space tint, world-space glows)
   function tod() { const m = C.tod === 'auto' ? (h => h >= 6 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'sunset' : 'night')(new Date().getHours()) : C.tod; return m; }
@@ -361,7 +397,17 @@ export function initCity(api) {
   // ---------- taps ----------
   const toGround = wpt => { const a = (wpt.x - L.origin[0]) / 7.0711, b = (wpt.y - L.origin[1]) / 3.5355; return [(a + b) / 2, (a - b) / 2]; };
   function tap(wpt) {
-    for (const w of walkers) { const q = w.p; if (Math.abs(wpt.x - q.x) < 22 && wpt.y < q.y + 8 && wpt.y > q.y - 80) { w.wave = 1.6; w.say = w.r.hi; api.sfx('tap.pop'); api.buzz(8); ordersSheet(w.r.id); return true; } }
+    // something ready to collect wins over a passer-by
+    { const [gx, gy] = toGround(wpt);
+      for (const l of LOTS) { const st = C.lots[l.id]; if (!st.b || !(ready(st) || (BUILDINGS[st.b].passive && st.stock > 0))) continue;
+        const h = l.big ? 6.6 : 5.2, p = P(l), key = `b_${st.b}_${st.t}`; let hit = Math.abs(gx - l.g[0]) < h && Math.abs(gy - l.g[1]) < h;
+        if (!hit && IA.size[key]) { const [x0, y0, x1] = BX(key, null, SC(st.b), 0); hit = wpt.x > p.x + x0 * 0.8 && wpt.x < p.x + x1 * 0.8 && wpt.y > p.y + y0 && wpt.y < p.y; }
+        if (hit) { sq['lot:' + l.id] = performance.now(); api.sfx('tap.pop'); collect(l.id, true); return true; } } }
+    for (const w of walkers) { const q = w.p; if (Math.abs(wpt.x - q.x) < 18 && wpt.y < q.y + 8 && wpt.y > q.y - 84) {
+      w.wave = 1.6; w.say = w.r.hi; api.sfx('tap.pop'); api.buzz(8);
+      if (reserved.has(w.r.id)) { if (api.onWalker && api.onWalker(w.r.id)) return true; api.toast(`${w.r.n}: هلا!`); return true; }
+      if (C.orders.some(o => o && o.who === w.r.id)) ordersSheet(w.r.id); else api.toast(`${w.r.n}: ${w.r.hi}`);
+      return true; } }
     for (const [i, c] of critters.entries()) { if (!c.init) continue; const q = ISOP(c.gx, c.gy); if (Math.abs(wpt.x - q.x) < 22 && wpt.y < q.y + 8 && wpt.y > q.y - 40) { c.hop = 0.001; api.sfx(c.k === 'goat' || c.k === 'sheep' ? 'chicken.cluck' : 'tap.pop'); api.buzz(8); api.burst('leaf', q.x, q.y - 20, 3, { v: 50, up: 40, life: 700 }); return true; } }
     // the bubble above a building collects straight away
     const [gx, gy] = toGround(wpt);
@@ -392,7 +438,7 @@ export function initCity(api) {
   return {
     items, tick, tap, award, gate, overlayPixi, overlay2d, cycleTod, tod: () => C.tod, arrive, closeSheet,
     openOrders: () => ordersSheet(), open: id => lotSheet(id), level, lots: LOTS, lot: id => C.lots[id], P, orders: () => C.orders, has, slots,
-    walkers: () => walkers, critters: () => critters, levelXP: LEVEL_XP, isOpen: () => !!sheet,
+    walkers: () => walkers, critters: () => critters, pixAnimal, walkerPos: id => { const w = walkers.find(x => x.r.id === id); return w ? w.p : null; }, pixReady, levelXP: LEVEL_XP, isOpen: () => !!sheet,
     store: () => { const g = Object.keys(ITEMS).filter(k => !['wheat', 'egg', 'iron', 'wood'].includes(k) && S.inv[k] > 0); return g.length ? '، ' + g.map(k => `${ar(S.inv[k])} ${ITEMS[k].n}`).join('، ') : ''; }
   };
 }

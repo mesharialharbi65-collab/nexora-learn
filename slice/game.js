@@ -7,7 +7,7 @@ import * as A from './art.js?v=9';
 import ISOL from './iso-layout.js?v=3';
 import IA from './iso-art.js?v=3';
 import '/play/shared/wallet.js?v=2';   // window.dmWallet: نقاط رياضيات/إنجليزي مشتركة مع عالم الجزر
-import { initCity } from './city.js?v=2';
+import { initCity } from './city.js?v=3';
 import * as AUD from './audio.js?v=2';
 import { openParent } from './parent.js?v=3';
 import { BOARD_GAMES } from './board.js?v=5';
@@ -41,6 +41,8 @@ const BARN = ISO ? at('barn') : { x: 800, y: 365, s: 0.85 }, COOP = ISO ? at('co
 if (ISO) { A.PIV.mill = IA.pivot.windmill; A.PIV.scale = IA.pivot.scale; A.PIV.saw = [8, -47]; A.PIV.beam = 0; A.FLAGS.shadows = false; }
 const POND = null;   // the sea surrounds the island now
 const VILL = [{ x: 925, y: 590, n: 'أم سعد', c: '#2E7D6B' }, { x: 1002, y: 606, n: 'أبو فهد', c: '#B5468B' }, { x: 1075, y: 572, n: 'نورة', c: '#3B6FB6' }];
+// على الأرض الواسعة ما فيه أحد واقف: أصحاب طلبات السوق يتمشّون مع الباقين، ومكانهم يلحقهم
+const VILL_ID = ['manahel', 'mashari', 'noura'];
 if (ISO) VILL.forEach((v, i) => Object.assign(v, ISOP(...ISOL.vill[i])));
 const PRICE = { wheat: 4, egg: 6 };                        // Saqqour's market trade fallback (in-game coins only)
 const NAMES = { wheat: 'قمح', egg: 'بيض', coins: 'عملات', iron: 'حديد', wood: 'خشب' };
@@ -331,12 +333,11 @@ function sceneItems(now, t) {
       D.push({ z: P.y, d2: () => A.sprite(cx, along === 'x' ? 'picket_x' : 'picket_y', P.x, P.y, sc), px: V => V.obj(id, 'objs', 'pk' + along + sc.toFixed(2), BX(along === 'x' ? 'picket_x' : 'picket_y', [-30, -40, 30, 10], sc), c => A.sprite(c, along === 'x' ? 'picket_x' : 'picket_y', 0, 0, sc), { x: P.x, y: P.y, z: P.y }) }); } };
     run('f', xL, xR, yF, 'x'); run('l', yF, yB, xL, 'y'); run('r', yF, yB, xR, 'y');
   }
-  if (ISO) {
-    const p = camelPos(), key = camel.dir < 0 ? 'camel_dn' : 'camel_up', jl = camel.jump > 0 ? Math.sin(camel.jump * Math.PI) * 18 : 0;
-    D.push({ z: p.y, d2: () => A.sprite(cx, key, p.x, p.y - camel.bob - jl, 1), px: V => V.obj('camel', 'objs', key, BX(key, [-50, -110, 50, 20]), c => A.sprite(c, key, 0, 0, 1), { x: p.x, y: p.y - camel.bob - jl, z: p.y }) });
-    hens.forEach((h, i) => { const p2 = ISOP(h.gx, h.gy), k2 = h.peck > 0.2 && h.peck < 0.8 ? 'chicken_peck' : 'chicken';
-      D.push({ z: p2.y, d2: () => { cx.save(); cx.translate(p2.x, p2.y); if (h.flip) cx.scale(-1, 1); A.sprite(cx, k2, 0, 0, 0.9); cx.restore(); },
-        px: V => V.obj('hen' + i, 'objs', k2, BX(k2, [-20, -40, 20, 8], 0.9), c => A.sprite(c, k2, 0, 0, 0.9), { x: p2.x, y: p2.y, sx: h.flip ? -1 : 1, z: p2.y }) }); });
+  if (ISO && CITY) {   // pixel animals
+    const p = camelPos(), jl = camel.jump > 0 ? Math.sin(camel.jump * Math.PI) * 18 : 0, cf = RM || camel.wait > 0 ? 1 : Math.floor(t * 6) % 4;
+    D.push(CITY.pixAnimal('camel', 'camel', cf, p.x, p.y - jl, camel.dir < 0, p.y));
+    hens.forEach((h, i) => { const p2 = ISOP(h.gx, h.gy), pk = h.peck > 0.2 && h.peck < 0.8, f = RM ? 1 : Math.floor(t * 7 + i) % 4;
+      D.push(CITY.pixAnimal('hen' + i, pk ? 'hen_peck' : 'hen', f, p2.x, p2.y, h.flip, p2.y)); });
   }
   // the storehouse (المخزن) and the coop
   { const w = wobW('barn', now), sq = fx.squash.barn, lq = S.tier >= 3 && !RM ? Math.floor(t * 6) % 12 : 0;
@@ -344,7 +345,9 @@ function sceneItems(now, t) {
       px: sprite('barn', `barn:${S.tier}:${lq}`, BX('barn', [-110, -160, 112, 14]), c => A.barn(c, 0, 0, BARN.s, 0, S.tier, lq / 6), { x: BARN.x, y: BARN.y, sx: (1 + w) * (1 + sq * 0.05), sy: (1 - w) * (1 - sq * 0.06) }, [BARN.x, BARN.y + 4, 104 * BARN.s, 22 * BARN.s, 0.24]) }); }
   { const w = wobW('coop', now); D.push({ z: COOP.y, d2: () => wob('coop', COOP.x, COOP.y, now, () => A.coop(cx, COOP.x, COOP.y, COOP.s)),
       px: sprite('coop', 'coop', BX('coop', [-52, -92, 52, 8]), c => A.coop(c, 0, 0, COOP.s), { x: COOP.x, y: COOP.y, sx: 1 + w, sy: 1 - w }, [COOP.x, COOP.y + 4, 52 * COOP.s, 12 * COOP.s, 0.22]) }); }
-  { const st = { peck: chick.peck, blink: chick.blink > 0, jump: chick.jump }, happy = happyChick();
+  if (ISO && CITY) { const happy = happyChick(), hop = (happy && !RM ? Math.abs(Math.sin(t * 8)) * 6 : 0) + (chick.jump > 0 ? Math.sin(chick.jump * Math.PI) * 16 : 0), f = RM ? 1 : Math.floor(t * 7) % 4;
+    D.push(CITY.pixAnimal('chick', chick.peck > 0.3 ? 'hen_peck' : 'hen', f, chick.x, chick.y - hop, chick.flip, chick.y, 2.2)); }
+  else { const st = { peck: chick.peck, blink: chick.blink > 0, jump: chick.jump }, happy = happyChick();
     const hop = (happy ? Math.abs(Math.sin(t * 8)) * 6 : 0) + (chick.jump > 0 ? Math.sin(chick.jump * Math.PI) * 16 : 0), jq = chick.jump > 0.85 ? (1 - chick.jump) * 1.2 : 0;
     D.push({ z: chick.y, d2: () => A.chicken(cx, chick.x, chick.y, 1.15, t, happy, chick.flip, st),
       px: V => { V.shadow('chick', chick.x, chick.y + 2, 11 * 1.15 * (1 - hop / 40), 4 * 1.15, 0.22);
@@ -395,7 +398,7 @@ function sceneItems(now, t) {
       : sprite('deco' + i, 'flower:' + (Math.floor(o.x) % 3), [-12, -28, 12, 4], c => flowerOn(c, 0, 0, 0, Math.floor(o.x) % 3), { x: o.x, y: o.y, skx: -Math.sin(t * 2 + o.x) * 2 * SWAY / 16 }, [o.x, o.y + 2, 10, 3, 0.15]) }));
   // villagers bob while they wait; their need bubbles float above
   const VH = ISO ? Math.round(IA.size.villager_0[1] * IA.anchor.villager_0[1] * 1.1) + 4 : 74;
-  S.orders.forEach((o, i) => { const v = VILL[i]; if (!o) return; const w = wobW('vill' + i, now), items = Object.keys(o.need), ok = canFill(o), bw = 18 + items.length * 30, bob = Math.sin(t * 2 + i) * 2;
+  if (!(ISO && CITY)) S.orders.forEach((o, i) => { const v = VILL[i]; if (!o) return; const w = wobW('vill' + i, now), items = Object.keys(o.need), ok = canFill(o), bw = 18 + items.length * 30, bob = Math.sin(t * 2 + i) * 2;
     D.push({ z: v.y, d2: () => { wob('vill' + i, v.x, v.y, now, () => A.villager(cx, v.x, v.y, 1.1, i, t, true)); A.needBubble(cx, v.x, v.y - VH, items, ok); },
       px: V => { V.shadow('vill' + i, v.x, v.y + 2, 16 * 1.1, 5 * 1.1, 0.2);
         V.obj('vill' + i, 'objs', 'vill' + i, BX('villager_' + i, [-22, -76, 22, 6], 1.1), c => A.villager(c, 0, 0, 1.1, i, -i / 2, true), { x: v.x, y: v.y, sx: 1 + w, sy: (1 - w) * (1 + bob / 60) });
@@ -656,7 +659,7 @@ function tap(w) {
   if (HIT(w, MINE, 'mine', 80, 110)) { squash('mine'); return station('mine'); }
   if (HIT(w, SCALEP, 'scale', 62, 100)) { squash('scale'); return station('scale'); }
   if (HIT(w, SAW, 'sawbench', 72, 84)) { squash('saw'); return station('saw'); }
-  for (let i = 0; i < VILL.length; i++) if (S.orders[i] && HIT(w, VILL[i], 'villager_' + i, 34, 110, 1.1)) { squash('vill' + i); return showOrder(i); }
+  if (!CITY) for (let i = 0; i < VILL.length; i++) if (S.orders[i] && HIT(w, VILL[i], 'villager_' + i, 34, 110, 1.1)) { squash('vill' + i); return showOrder(i); }
   if (HIT(w, BARN, 'barn', 95, 150)) { fx.squash.barn = 1; squash('barn'); sfx('tap.pop'); return toast(`المخزن: ${ar(S.inv.wheat)} قمح، ${ar(S.inv.egg)} بيض (${ar(invCount())} من ${ar(S.cap)})، ${ar(S.inv.iron)} حديد، ${ar(S.inv.wood)} خشب` + (CITY ? CITY.store() : '')); }
   if (HIT(w, WELL, 'well', 40, 70)) { squash('well'); puff(WELL.x, WELL.y - 16); sfx('pond.splash'); return; }
   if (POND && ((w.x - POND.x) / (POND.rx + 8)) ** 2 + ((w.y - POND.y) / (POND.ry + 8)) ** 2 < 1) { kick('pond'); burst('dust', w.x, w.y, 0); sfx('pond.splash'); buzz(8); return; }
@@ -1031,7 +1034,11 @@ function setGrade(g) { S.grade = g; try { const s = JSON.parse(localStorage.getI
   await Promise.all([loadGens(), A.loadAssets(), pickRenderer()]);
   syncPlots();
   if (ISO) {
-    CITY = initCity({ S, L: ISOL, ISOP, A, IA, BX, ar, RM, toast, save: () => save(), refresh: () => refreshAll(), sfx, buzz, cheer, squash, puff, burst, pop, bump, focus, say, dayKey,
+    [['مناهل', '#8E2F45'], ['مشاري', '#C8302E'], ['نوره', '#3D7DD8']].forEach(([n, c], i) => { const v = VILL[i]; v.n = n; v.c = c;
+      Object.defineProperty(v, 'x', { get: () => (CITY && CITY.walkerPos(VILL_ID[i]) || STALL).x }); Object.defineProperty(v, 'y', { get: () => (CITY && CITY.walkerPos(VILL_ID[i]) || STALL).y }); });
+    CITY = initCity({ S, L: ISOL, ISOP, A, IA, BX, ar, RM, toast, reserved: VILL_ID,
+      onWalker: id => { const i = VILL_ID.indexOf(id); if (i < 0 || !S.orders[i]) return false; showOrder(i); return true; },
+      oldOrder: id => { const i = VILL_ID.indexOf(id), o = i >= 0 && S.orders[i]; return o ? { items: Object.keys(o.need), ok: canFill(o) } : null; }, save: () => save(), refresh: () => refreshAll(), sfx, buzz, cheer, squash, puff, burst, pop, bump, focus, say, dayKey,
       play: o => play(o), saqPos: () => saqPos(performance.now()), saqCircle: (x, y, ms) => { const n = performance.now(); saqLife.orbit = { x, y, t0: n, end: n + ms }; },
       ctx: () => cx, dpr: () => dpr, beforeSheet: () => { closeDrawer(); if (promptAPI) promptAPI.cancel(); MENU && MENU.close(); } });
     document.body.classList.add('city');

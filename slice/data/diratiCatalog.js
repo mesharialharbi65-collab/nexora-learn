@@ -73,14 +73,20 @@ export function materials(key, tier) {
 }
 export const expandMaterials = big => big ? { wood: 3, stone: 3 } : { wood: 2, stone: 2 };
 
-// ---------- أهل الديرة ----------
-// sprite: صورة الماشي · subj: مادة سؤال التسليم · likes: وش يطلبون عادة
+// ---------- أهل الديرة: كلهم يتمشّون (رسم بكسل: art/pix/people.png، الصف = ترتيبهم هنا) ----------
 export const ROSTER = [
-  { id: 'umsaad', n: 'أم سعد', role: 'مزارعة', sprite: 'villager_0', c: '#2E7D6B', subj: 'math', likes: ['wheat', 'egg', 'flour', 'water', 'dates'], hi: 'Hello!' },
-  { id: 'abufahad', n: 'أبو فهد', role: 'تاجر', sprite: 'villager_1', c: '#B5468B', subj: 'math', likes: ['iron', 'lumber', 'chair', 'coffee', 'garment'], hi: 'Hi there!' },
-  { id: 'noura', n: 'نورة', role: 'طالبة', sprite: 'villager_2', c: '#3B6FB6', subj: 'english', likes: ['notebook', 'book', 'juice', 'kleeja', 'bread'], hi: 'Good morning!' },
-  { id: 'baker', n: 'الخباز سالم', role: 'خبّاز', sprite: 'npc_baker', c: '#C9A57A', subj: 'math', likes: ['flour', 'water', 'dates', 'milk', 'egg'], hi: 'Fresh bread!' },
-  { id: 'engineer', n: 'المهندسة ريم', role: 'مهندسة', sprite: 'npc_engineer', c: '#2F6FB0', subj: 'math', likes: ['stone', 'iron', 'lumber', 'wood', 'chair'], hi: 'Let’s build!' },
-  { id: 'teacher', n: 'الأستاذة هيا', role: 'معلّمة إنجليزي', sprite: 'npc_teacher', c: '#5A4A8A', subj: 'english', likes: ['book', 'notebook', 'coffee', 'cheese', 'juice'], hi: 'Well done!' },
-  { id: 'doctor', n: 'الدكتور فيصل', role: 'طبيب', sprite: 'npc_doctor', c: '#2E8C7A', subj: 'english', likes: ['milk', 'juice', 'cheese', 'garment', 'water'], hi: 'Stay healthy!' }
+  { id: 'manahel', n: 'مناهل', c: '#8E2F45', subj: 'math', likes: ['wheat', 'egg', 'flour', 'water', 'dates'], hi: 'Hello!' },
+  { id: 'mashari', n: 'مشاري', c: '#C8302E', subj: 'math', likes: ['iron', 'lumber', 'chair', 'coffee', 'garment'], hi: 'Salam!' },
+  { id: 'sara', n: 'ساره', c: '#F27BA6', subj: 'english', likes: ['notebook', 'book', 'juice', 'kleeja', 'bread'], hi: 'Hi!' },
+  { id: 'aljohara', n: 'الجوهره', c: '#9C8BD8', subj: 'english', likes: ['flour', 'water', 'dates', 'milk', 'egg'], hi: 'Good morning!' },
+  { id: 'athari', n: 'عذاري', c: '#E77FA0', subj: 'english', likes: ['stone', 'iron', 'lumber', 'wood', 'chair'], hi: 'Hello there!' },
+  { id: 'noura', n: 'نوره', c: '#3D7DD8', subj: 'english', likes: ['book', 'notebook', 'coffee', 'cheese', 'juice'], hi: 'Hi friend!' },
+  { id: 'rawan', n: 'روان', c: '#FFCF3F', subj: 'math', likes: ['milk', 'juice', 'cheese', 'garment', 'water'], hi: 'Yay!' },
+  { id: 'reem', n: 'ريم', c: '#D9C2A0', subj: 'math', likes: ['bread', 'kleeja', 'juice', 'egg', 'wheat'], hi: 'Welcome!' },
+  { id: 'dana', n: 'دانا', c: '#9B6BD8', subj: 'english', likes: ['cloth', 'garment', 'notebook', 'dates', 'milk'], hi: 'Hi!' },
+  { id: 'fares', n: 'فارس', c: '#4C9A5A', subj: 'math', likes: ['wood', 'stone', 'iron', 'chair', 'lumber'], hi: 'Let’s go!' },
+  { id: 'retaj', n: 'رتاج', c: '#6FBF73', subj: 'english', likes: ['coffee', 'dates', 'bread', 'cheese', 'water'], hi: 'Nice town!' },
+  { id: 'jood', n: 'جود', c: '#FFB38A', subj: 'math', likes: ['juice', 'kleeja', 'book', 'egg', 'flour'], hi: 'Hello!' },
+  { id: 'jouri', n: 'جوري', c: '#E5484D', subj: 'english', likes: ['garment', 'cloth', 'cheese', 'bread', 'notebook'], hi: 'Good job!' },
+  { id: 'saud', n: 'سعود', c: '#B89B6E', subj: 'math', likes: ['coffee', 'chair', 'lumber', 'iron', 'dates'], hi: 'Salam!' }
 ];
